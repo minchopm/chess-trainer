@@ -1021,7 +1021,10 @@ public final class OnlineMatchDriver {
     }
 
     public func begin(whiteIsHost: Bool? = nil) {
-        session.begin(whiteIsHost: whiteIsHost)
+        // The service gives each pairing a random hex ID. Reopening that pairing
+        // must produce the same deal, even if the host has lost its local state.
+        let assignedWhite = info.id.last?.hexDigitValue.map { $0.isMultiple(of: 2) }
+        session.begin(whiteIsHost: whiteIsHost ?? assignedWhite)
     }
 
     public func handle(_ event: OnlineEvent) {

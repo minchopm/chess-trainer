@@ -279,6 +279,12 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
     Screen(title = null, onBack = onBack, trailing = {
         Label(if (session.unratedByMatch == null) t("online.android.rated", "Rated game") else t("online.android.friendly", "Friendly game"), color = Theatre.brass)
     }) {
+        if (phase == MatchSession.Phase.Waiting) {
+            val status = if (session.opponentLeft) t("online.opponentLeft", "%@ has left.", opponentName)
+                         else t("online.joining", "Joining %@…", opponentName)
+            Body(status, color = Theatre.ivoryDim)
+            return@Screen
+        }
         BoardScreenLayout(
             board = {
                 Column {
@@ -307,7 +313,7 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
             panel = {
                 Panel(Modifier.fillMaxWidth()) {
                     when (phase) {
-                        MatchSession.Phase.Waiting -> Body(t("online.joining", "Joining %@…", opponentName), color = Theatre.ivoryDim)
+                        MatchSession.Phase.Waiting -> Unit
                         MatchSession.Phase.Playing -> {
                             BasicText(
                                 if (session.isMyTurn) t("play.yourMove", "Your move.")

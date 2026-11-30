@@ -49,7 +49,11 @@ struct OnlineScreen: View {
         ZStack {
             Group {
                 if let session = matchmaker.session {
-                    game(session)
+                    if session.phase == .waiting {
+                        connecting(session)
+                    } else {
+                        game(session)
+                    }
                 } else {
                     VStack(spacing: 0) {
                         if !activity.isActive {
@@ -673,6 +677,26 @@ struct OnlineScreen: View {
     }
 
     // MARK: - The Game
+
+    private func connecting(_ session: MatchSession) -> some View {
+        let opponent = matchmaker.serviceMatch?.info.opponent.alias ?? L.t("online.opponent", "Opponent")
+        return VStack(spacing: 16) {
+            BrassNavigationHeader(title: navigator.playMode.label, backShortcut: .cancelAction, onBack: matchmaker.leaveMatch)
+            HStack(spacing: 8) {
+                if session.opponentLeft {
+                    Text(L.t("online.opponentLeft", "%@ has left.", opponent))
+                } else {
+                    BrassActivityIndicator(size: 16)
+                    Text(L.t("online.joining", "Joining %@…", opponent))
+                }
+            }
+            .appFont(.subheadline)
+            .foregroundStyle(Theatre.ivoryDim)
+            Spacer()
+        }
+        .screenWidth(.reading)
+        .accessibilityAction(.escape, matchmaker.leaveMatch)
+    }
 
     private func game(_ session: MatchSession) -> some View {
         let opponentName = session.opponent?.name

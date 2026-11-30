@@ -32,13 +32,15 @@ struct PlayTab: View {
     private var mode: Mode { navigator.playMode }
 
     private var clocks: ClockStrip? {
-        guard mode == .online || mode == .privateGame, let session = app.matchmaker.session else { return nil }
+        guard mode == .online || mode == .privateGame, let session = app.matchmaker.session,
+              session.phase != .waiting else { return nil }
         return ClockStrip(session: session, now: app.matchmaker.now)
     }
 
     var body: some View {
+        let clocks = self.clocks
         VStack(spacing: 0) {
-            if (mode != .online && mode != .privateGame) || app.matchmaker.session != nil || activity.isActive {
+            if (mode != .online && mode != .privateGame) || clocks != nil || activity.isActive {
                 TopBar(clocks: clocks) {
                     Text(mode.label)
                         .appFont(.headline, weight: .semibold)

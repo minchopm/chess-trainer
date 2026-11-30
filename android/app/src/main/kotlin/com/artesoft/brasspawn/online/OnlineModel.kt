@@ -323,6 +323,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
     }
 
     private fun begin(info: MatchInfo) {
+        if (game?.info?.id == info.id) return
         val service = api ?: return
         // Packets go out one at a time, in the order the session produced them.
         val queue = Channel<String>(Channel.UNLIMITED)
@@ -363,7 +364,9 @@ class OnlineModel(context: Context, private val player: String? = null) {
         session.onChange = { started.revision++ }
         game = started
         state = State.Playing
-        session.begin()
+        // The service's random match ID keeps the opening deal stable across reconnects.
+        val hostPlaysWhite = info.id.lastOrNull()?.digitToIntOrNull(16)?.let { it % 2 == 0 }
+        session.begin(whiteIsHost = hostPlaysWhite)
         ticker?.cancel()
         ticker = scope.launch {
             while (isActive) {

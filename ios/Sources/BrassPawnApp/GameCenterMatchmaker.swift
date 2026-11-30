@@ -355,7 +355,7 @@ public final class GameCenterMatchmaker: NSObject {
     public func handleServiceEvent(_ event: OnlineEvent) {
         switch event {
         case .matched(let info):
-            guard let svc = service else { return }
+            guard let svc = service, serviceMatch?.info.id != info.id else { return }
             offerWaitTask?.cancel()
             offerWaitTask = nil
             offeredFriendKey = nil

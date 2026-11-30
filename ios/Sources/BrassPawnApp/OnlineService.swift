@@ -167,6 +167,7 @@ public final class OnlineService {
                 guard let self else { return }
                 do {
                     let batch = try await self.api.events(after: self.cursor, waitSeconds: 25)
+                    try Task.checkCancellation()
                     self.cursor = batch.next
                     failures = 0
                     self.offlineReason = nil
