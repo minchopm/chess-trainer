@@ -385,6 +385,7 @@
  "online.removeFriend": "Pašalinti iš draugų",
  "online.requestSent": "Prašymas išsiųstas",
  "online.resign": "Pasiduoti",
+ "online.resignPrompt": "Ar norite pasiduoti šioje partijoje?",
  "online.scope.around": "Šalia jūsų lentelėje",
  "online.scope.friends": "Draugai",
  "online.scope.top": "Lyderiai",

@@ -2745,6 +2745,13 @@
   ]
  },
  {
+  "key": "online.resignPrompt",
+  "english": "Resign this game?",
+  "files": [
+   "PlayTab.swift"
+  ]
+ },
+ {
   "key": "online.scope.around",
   "english": "Around you",
   "files": [

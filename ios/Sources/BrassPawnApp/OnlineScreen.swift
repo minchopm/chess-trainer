@@ -5,6 +5,7 @@ import SwiftUI
 
 /// Playing a real person on the clock over the Brass Pawn online service.
 struct OnlineScreen: View {
+    let requestResignation: (MatchSession) -> Void
     @Environment(AppModel.self) private var app
     @Environment(ActivityGuard.self) private var activity
     @Environment(Navigator.self) private var navigator
@@ -877,7 +878,7 @@ struct OnlineScreen: View {
         ActionBar(items: isPlaying(session)
             ? [
                 ActionItem(title: L.t("online.resign", "Resign"), iconName: "flag.fill", emphasis: .destructive) {
-                    session.resign()
+                    requestResignation(session)
                 },
                 ActionItem(title: L.t("online.offerDraw", "Offer draw"), iconName: "equal.circle",
                            isEnabled: !session.drawOfferSent) {

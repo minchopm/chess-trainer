@@ -385,6 +385,7 @@
  "online.removeFriend": "Remover dos amigos",
  "online.requestSent": "Pedido enviado",
  "online.resign": "Abandonar",
+ "online.resignPrompt": "Quer abandonar esta partida?",
  "online.scope.around": "Perto de você",
  "online.scope.friends": "Amigos",
  "online.scope.top": "Melhor",

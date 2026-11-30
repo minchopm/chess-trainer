@@ -385,6 +385,7 @@
  "online.removeFriend": "Poista kavereista",
  "online.requestSent": "Pyyntö lähetetty",
  "online.resign": "Luovuta",
+ "online.resignPrompt": "Haluatko luovuttaa tämän pelin?",
  "online.scope.around": "Ympärillä",
  "online.scope.friends": "Kaverit",
  "online.scope.top": "Yllä olevat",

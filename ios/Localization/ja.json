@@ -385,6 +385,7 @@
  "online.removeFriend": "フレンドから削除",
  "online.requestSent": "リクエストを送信しました",
  "online.resign": "投了",
+ "online.resignPrompt": "この対局で投了しますか？",
  "online.scope.around": "周辺にいる人",
  "online.scope.friends": "フレンド",
  "online.scope.top": "トップ",

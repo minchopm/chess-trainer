@@ -385,6 +385,7 @@
  "online.removeFriend": "Ukloni prijatelja",
  "online.requestSent": "Zahtjev poslan",
  "online.resign": "Predaja",
+ "online.resignPrompt": "Želite li predati ovu partiju?",
  "online.scope.around": "Pored vas",
  "online.scope.friends": "Prijatelji",
  "online.scope.top": "Gornji dio",

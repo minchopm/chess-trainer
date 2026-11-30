@@ -385,6 +385,7 @@
  "online.removeFriend": "സുഹൃത്തിനെ നീക്കം ചെയ്യുക",
  "online.requestSent": "അഭ്യർത്ഥന അയച്ചു",
  "online.resign": "രാജി വയ്ക്കുക",
+ "online.resignPrompt": "ഈ കളിയിൽ തോൽവി സമ്മതിക്കണോ?",
  "online.scope.around": "നിങ്ങളുടെ ചുറ്റുപ്പാടിലുള്ളത്",
  "online.scope.friends": "സുഹൃത്തുകൾ",
  "online.scope.top": "മുഖ്യം",

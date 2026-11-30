@@ -385,6 +385,7 @@
  "online.removeFriend": "मित्रों से हटाएँ",
  "online.requestSent": "अनुरोध भेजा गया",
  "online.resign": "हार मानें",
+ "online.resignPrompt": "क्या आप इस बाज़ी में हार मानना चाहते हैं?",
  "online.scope.around": "आपके आस-पास",
  "online.scope.friends": "मित्र",
  "online.scope.top": "शीर्ष",

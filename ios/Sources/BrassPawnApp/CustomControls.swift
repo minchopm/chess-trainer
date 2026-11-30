@@ -600,6 +600,7 @@ struct BrassConfirmationOverlay: View {
                     }
                     HStack(spacing: 9) {
                         Button(cancelTitle, action: onCancel)
+                            .keyboardShortcut(.cancelAction)
                             .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
                             .frame(maxWidth: .infinity)
                         Button(confirmTitle, action: onConfirm)

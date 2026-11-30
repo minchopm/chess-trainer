@@ -385,6 +385,7 @@
  "online.removeFriend": "Arkadaşlardan çıkar",
  "online.requestSent": "İstek gönderildi",
  "online.resign": "Terk et",
+ "online.resignPrompt": "Bu oyunda teslim olmak istiyor musun?",
  "online.scope.around": "etrafında",
  "online.scope.friends": "Arkadaşlar",
  "online.scope.top": "En üstü",

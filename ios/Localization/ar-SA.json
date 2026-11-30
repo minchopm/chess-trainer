@@ -385,6 +385,7 @@
  "online.removeFriend": "إزالة من الأصدقاء",
  "online.requestSent": "أُرسل الطلب",
  "online.resign": "استسلام",
+ "online.resignPrompt": "هل تريد الاستسلام في هذه المباراة؟",
  "online.scope.around": "حولك",
  "online.scope.friends": "الأصدقاء",
  "online.scope.top": "الأعلى",

@@ -385,6 +385,7 @@
  "online.removeFriend": "移除好友",
  "online.requestSent": "请求已发送",
  "online.resign": "认输",
+ "online.resignPrompt": "要在这局棋中认输吗？",
  "online.scope.around": "周围的用户",
  "online.scope.friends": "好友",
  "online.scope.top": "顶尖",

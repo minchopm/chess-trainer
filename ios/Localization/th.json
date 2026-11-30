@@ -385,6 +385,7 @@
  "online.removeFriend": "ลบออกจากเพื่อน",
  "online.requestSent": "ส่งคำขอแล้ว",
  "online.resign": "ยอมแพ้",
+ "online.resignPrompt": "ต้องการยอมแพ้ในเกมนี้หรือไม่?",
  "online.scope.around": "รอบตัวคุณ",
  "online.scope.friends": "เพื่อน",
  "online.scope.top": "ดีที่สุด",
