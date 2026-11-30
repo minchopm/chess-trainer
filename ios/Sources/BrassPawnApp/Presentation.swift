@@ -37,6 +37,8 @@ private struct CarriedEnvironment: ViewModifier {
     let pieceSet: PieceSet
     let showsCoordinates: Bool
     let typeface: AppTypeface
+    let locale: Locale
+    let layoutDirection: LayoutDirection
 
     func body(content: Content) -> some View {
         content
@@ -46,6 +48,8 @@ private struct CarriedEnvironment: ViewModifier {
             .environment(\.boardTheme, boardTheme)
             .environment(\.pieceSet, pieceSet)
             .environment(\.showsBoardCoordinates, showsCoordinates)
+            .environment(\.locale, locale)
+            .environment(\.layoutDirection, layoutDirection)
             .appTypeface(typeface)
             // The same width rule the screens behind it keep, for the same
             // reason: a purchase screen spread across a thirty-inch display is
@@ -74,6 +78,8 @@ private struct Surroundings: DynamicProperty {
     @Environment(\.pieceSet) private var pieceSet
     @Environment(\.showsBoardCoordinates) private var showsCoordinates
     @Environment(\.appTypeface) private var typeface
+    @Environment(\.locale) private var locale
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init() {}
 
@@ -81,7 +87,8 @@ private struct Surroundings: DynamicProperty {
         CarriedEnvironment(
             app: app, activity: activity, navigator: navigator,
             boardTheme: boardTheme, pieceSet: pieceSet,
-            showsCoordinates: showsCoordinates, typeface: typeface
+            showsCoordinates: showsCoordinates, typeface: typeface,
+            locale: locale, layoutDirection: layoutDirection
         )
     }
 }

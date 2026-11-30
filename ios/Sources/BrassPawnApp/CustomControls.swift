@@ -1,3 +1,4 @@
+import ChessTraining
 import ChessCore
 import SwiftUI
 
@@ -85,7 +86,7 @@ struct BrassBackButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(BrassPressStyle())
-        .accessibilityLabel("Back")
+        .accessibilityLabel(L.t("common.back", "Back"))
     }
 }
 
@@ -195,7 +196,6 @@ struct BrassSegmentedPicker<Value: Hashable, Label: View>: View {
                         }
                 }
                 .buttonStyle(BrassPressStyle())
-                .accessibilityLabel(labelText(for: option))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -209,10 +209,6 @@ struct BrassSegmentedPicker<Value: Hashable, Label: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
-    }
-
-    private func labelText(for option: Value) -> String {
-        String(describing: option)
     }
 }
 
@@ -339,7 +335,7 @@ struct BrassToggle: View {
         }
         .buttonStyle(BrassPressStyle())
         .accessibilityLabel(title)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(isOn ? L.t("common.on", "On") : L.t("common.off", "Off"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -441,8 +437,8 @@ struct BrassSlider: View {
         }
         .frame(height: 28)
         .accessibilityElement()
-        .accessibilityLabel("Slider")
-        .accessibilityValue("\(Int(fraction * 100)) percent")
+        .accessibilityLabel(L.t("access.slider", "Slider"))
+        .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0)).locale(L.language.locale)))
         .accessibilityAdjustableAction { direction in
             let increment = step ?? (range.upperBound - range.lowerBound) / 20
             value = clamped(value + (direction == .increment ? increment : -increment))
@@ -478,7 +474,7 @@ struct BrassActivityIndicator: View {
             .animation(.linear(duration: 0.8).repeatForever(autoreverses: false), value: rotates)
             .onAppear { rotates = true }
             .onDisappear { rotates = false }
-            .accessibilityLabel("Loading")
+            .accessibilityLabel(L.t("access.loading", "Loading"))
     }
 }
 
@@ -496,8 +492,8 @@ struct BrassProgressBar: View {
         }
         .frame(height: 5)
         .accessibilityElement()
-        .accessibilityLabel("Progress")
-        .accessibilityValue("\(Int((total > 0 ? value / total : 0) * 100)) percent")
+        .accessibilityLabel(L.t("progress.progress", "Progress"))
+        .accessibilityValue((total > 0 ? value / total : 0).formatted(.percent.precision(.fractionLength(0)).locale(L.language.locale)))
     }
 }
 
@@ -523,7 +519,7 @@ struct BrassSearchField: View {
                         }
                 }
                 .buttonStyle(BrassPressStyle())
-                .accessibilityLabel("Clear")
+                .accessibilityLabel(L.t("common.clear", "Clear"))
             }
         }
         .padding(.horizontal, 12)

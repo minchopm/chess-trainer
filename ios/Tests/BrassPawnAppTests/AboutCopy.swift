@@ -4,6 +4,16 @@ import Testing
 /// What About says, in every language it says it in.
 @Suite("About, in every language")
 struct AboutCopy {
+    static let supportedRegions: Set<String> = {
+        let url = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "BrassPawn.xcodeproj/project.pbxproj")
+        let project = try! PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as! [String: Any]
+        let objects = project["objects"] as! [String: Any]
+        let root = objects[project["rootObject"] as! String] as! [String: Any]
+        return Set(root["knownRegions"] as! [String]).subtracting(["Base"])
+    }()
+
     /// Every language's value for one key, read fresh: a JSON dictionary is
     /// not `Sendable`, so nothing of it is kept between tests.
     static func values(_ key: String) -> [String: String] {
@@ -51,7 +61,9 @@ struct AboutCopy {
         let intro = Self.values("about.intro3")
         let apart = Self.values("about.privacyApart")
         let online = Self.values("about.onlinePresence")
-        #expect(intro.count == 71 && apart.count == 71 && online.count == 71)
+        #expect(Set(intro.keys) == Self.supportedRegions)
+        #expect(Set(apart.keys) == Self.supportedRegions)
+        #expect(Set(online.keys) == Self.supportedRegions)
         for (lang, text) in online {
             #expect(text.contains("Game Center"), "\(lang): \(text)")
         }

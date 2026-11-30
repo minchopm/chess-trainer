@@ -34,6 +34,10 @@ elseif(ANDROID_ABI STREQUAL "x86_64")
     target_compile_options(brasspawn PRIVATE -msse4.1 -mssse3 -mpopcnt)
 endif()
 
-target_link_libraries(brasspawn log)
+set(RK_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../ios/Vendor/Reckless)
+add_library(reckless SHARED IMPORTED)
+set_target_properties(reckless PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/reckless/${ANDROID_ABI}/libreckless.so)
+target_include_directories(brasspawn PRIVATE ${RK_ROOT}/bridge/include)
+target_link_libraries(brasspawn log reckless)
 # 16 KB pages: required for devices from Android 15.
 target_link_options(brasspawn PRIVATE -Wl,-z,max-page-size=16384)

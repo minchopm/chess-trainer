@@ -20,6 +20,8 @@ struct MenuScreen: View {
 
     @State private var caption: ShowGame?
     @State private var showsPurchases = false
+    @State private var people: PeopleScreen.Kind?
+    @State private var showsPlayModes = false
     @State private var showsSettings = false
 
     init(carving: Carving, onChoose: @escaping (RootView.Tab) -> Void) {
@@ -96,8 +98,27 @@ struct MenuScreen: View {
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
+        .accessibilityHidden(showsPlayModes)
+        .overlay {
+            if showsPlayModes {
+                BrassModalBackdrop(onBackdropTap: { showsPlayModes = false }) {
+                    ViewThatFits(in: .vertical) {
+                        playModes
+                        ScrollView { playModes }
+                    }
+                }
+                .accessibilityAction(.escape) { showsPlayModes = false }
+            }
+        }
         .ignoresSafeArea(edges: .horizontal)
         .background(Theatre.ink)
+        .appCover(item: $people) { kind in
+            PeopleScreen(kind: kind, clock: .five) { player, control in
+                app.invite(player, on: control)
+                navigator.playMode = .online
+                onChoose(.play)
+            }
+        }
         .appCover(isPresented: $showsPurchases) { PaywallView() }
         .appCover(isPresented: $showsSettings) { SettingsScreen() }
         #if DEBUG
@@ -119,7 +140,17 @@ struct MenuScreen: View {
     /// the outside edge where it is quickest to find.
     private var menuActions: some View {
         HStack(spacing: 0) {
-            Spacer(minLength: 12)
+            HStack(spacing: 0) {
+                menuAction(symbol: "person.2", label: PeopleScreen.Kind.friends.title) {
+                    people = .friends
+                }
+                menuAction(symbol: "trophy.fill", label: PeopleScreen.Kind.ranks.title) {
+                    people = .ranks
+                }
+            }
+            .background { BrassPlateShape(cut: 11).fill(Theatre.ink3.opacity(0.94)) }
+            .overlay { BrassPlateShape(cut: 11).strokeBorder(Theatre.brassDeep.opacity(0.75), lineWidth: 0.8) }
+            Spacer(minLength: 4)
             accountActions
         }
         .padding(.horizontal, 18)
@@ -280,7 +311,7 @@ struct MenuScreen: View {
         .buttonStyle(BrassPressStyle())
         .accessibilityLabel(L.t("today.title", "Today"))
         .accessibilityValue(headline ?? L.t("menu.todayLine", "Stories from the day's top games"))
-        .task { await today.readCopyOnDisk() }
+        .task(id: ObjectIdentifier(today)) { await today.readCopyOnDisk() }
     }
 
     /// An icon over a very small label — a whole row of them fits where two
@@ -320,9 +351,43 @@ struct MenuScreen: View {
         .buttonStyle(BrassPressStyle())
     }
 
+    private var playModes: some View {
+        BrassModalPanel {
+            HStack {
+                Text(L.t("progress.play", "Play"))
+                    .appFont(.title, weight: .semibold)
+                    .foregroundStyle(Theatre.ivory)
+                Spacer()
+                menuAction(symbol: "xmark", label: L.t("common.cancel", "Cancel")) {
+                    showsPlayModes = false
+                }
+            }
+            playChoice(.online)
+            playChoice(.privateGame)
+            playChoice(.play)
+            playChoice(.board)
+        }
+    }
+
+    private func playChoice(_ mode: PlayTab.Mode) -> some View {
+        Button {
+            showsPlayModes = false
+            navigator.playMode = mode
+            onChoose(.play)
+        } label: {
+            HStack(spacing: 12) {
+                BrassIcon(mode.symbol, size: 20).frame(width: 24)
+                Text(mode.label)
+                Spacer()
+                Image(systemName: "chevron.forward").font(.caption)
+            }
+        }
+        .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+    }
+
     private var playEntry: some View {
         Button {
-            onChoose(.play)
+            showsPlayModes = true
         } label: {
             ZStack {
                 BrassPlateShape(cut: 12)

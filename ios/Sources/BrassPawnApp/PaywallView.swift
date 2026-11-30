@@ -475,6 +475,9 @@ struct PaywallView: View {
         @unknown default: return value.formatted()
         }
         let formatter = DateComponentsFormatter()
+        var calendar = Calendar.current
+        calendar.locale = L.language.locale
+        formatter.calendar = calendar
         formatter.unitsStyle = .full
         return formatter.string(from: components) ?? value.formatted()
     }
@@ -601,66 +604,6 @@ private struct SubscriptionActionButtonStyle: ButtonStyle {
     }
 }
 
-/// The row that keeps the offer visible without nagging: one line in Settings,
-/// asking for support rather than announcing a price. For somebody who already
-/// has Pro, a thank-you in its place.
-struct ProUpsellRow: View {
-    @Environment(AppModel.self) private var app
-    @State private var showsPaywall = false
-
-    var body: some View {
-        if app.store.isPro {
-            // The plan and when it renews or ends, and the way to change it.
-            Button { showsPaywall = true } label: {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(L.t("store.title", "Brass Pawn Pro"))
-                            Spacer()
-                            Text(L.t("store.active", "Active"))
-                                .foregroundStyle(Theatre.brass)
-                        }
-                        .appFont(.subheadline)
-                        if let ownership = app.store.ownership {
-                            OwnershipLines(ownership: ownership, compact: true)
-                        }
-                        Text(L.t("store.supportThanks", "Thank you for supporting Brass Pawn."))
-                            .appFont(.caption)
-                            .foregroundStyle(Theatre.ivoryDim)
-                    }
-                    Image(systemName: "chevron.forward").font(.caption).foregroundStyle(Theatre.ivoryFaint)
-                        .padding(.top, 4)
-                }
-            }
-            .buttonStyle(BrassPressStyle())
-            .appCover(isPresented: $showsPaywall) { PaywallView() }
-        } else {
-            Button { showsPaywall = true } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L.t("store.support", "Support Brass Pawn")).appFont(.body)
-                        Text(L.t("store.supportUpsell", "Unlimited training, and play on from any story in Today"))
-                            .appFont(.caption).foregroundStyle(Theatre.ivoryDim)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.forward").font(.caption).foregroundStyle(Theatre.ivoryFaint)
-                }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 9)
-                .background {
-                    BrassPlateShape(cut: 8).fill(Theatre.ink3)
-                }
-                .overlay {
-                    BrassPlateShape(cut: 8)
-                        .strokeBorder(Theatre.brassDeep.opacity(0.45), lineWidth: 0.65)
-                }
-            }
-            .buttonStyle(BrassPressStyle())
-            .appCover(isPresented: $showsPaywall) { PaywallView() }
-        }
-    }
-}
-
 /// A plan in two lines: which it is, and when it renews, ends or changes.
 struct OwnershipLines: View {
     @Environment(AppModel.self) private var app
@@ -692,7 +635,7 @@ struct OwnershipLines: View {
         guard !ownership.isLifetime else {
             return L.t("store.lifetimeOwned", "Yours for good. Thank you for supporting Brass Pawn.")
         }
-        guard let date = ownership.expires?.formatted(date: .long, time: .omitted) else {
+        guard let date = ownership.expires?.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: L.language.locale)) else {
             return L.t("store.renews", "Renews automatically")
         }
         if let next = ownership.nextProductID, ownership.willRenew {

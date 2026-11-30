@@ -46,6 +46,10 @@ data class GameSummary(val result: String, val accuracy: Int, val blunders: Int,
  * moves as it is made — the same game the iOS app's PlayModel runs.
  */
 class PlayModel(context: Context) {
+    private val store = com.artesoft.brasspawn.data.TrainingStore.shared(context)
+    private var gameID = java.util.UUID.randomUUID().toString()
+    private var recorded = false
+    private var opponent = ""
     private val sounds = SoundBoard.shared(context)
 
     var position by mutableStateOf(Position.start)
@@ -89,6 +93,9 @@ class PlayModel(context: Context) {
         }
 
     suspend fun start(engine: StockfishEngine) {
+        gameID = java.util.UUID.randomUUID().toString()
+        recorded = false
+        opponent = level.elo?.let { level.name + " (" + it + ")" } ?: engine.name
         position = Position.start
         moves = emptyList()
         arrows = emptyList()
@@ -137,6 +144,17 @@ class PlayModel(context: Context) {
             mistakes = graded.count { it == MoveGrade.MISTAKE },
             inaccuracies = graded.count { it == MoveGrade.INACCURACY },
         )
+        val result = summary ?: return
+        if (recorded) return
+        store.update {
+            it.record(com.artesoft.brasspawn.training.GameRecord(com.artesoft.brasspawn.match.nowSeconds(),
+                result.result, result.accuracy, result.blunders, level.elo ?: 3190))
+        }
+        recorded = true
+        store.saveGame(com.artesoft.brasspawn.training.SavedGame(
+            id = gameID, notation = moves.joinToString(" ") { it.san }, result = result.result,
+            white = if (side == PieceColor.WHITE) "" else opponent, black = if (side == PieceColor.BLACK) "" else opponent,
+            yourColor = side.name.lowercase(), opponentElo = level.elo, accuracy = result.accuracy, source = "play"))
     }
 
     private fun apply(move: Move) {

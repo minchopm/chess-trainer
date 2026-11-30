@@ -13,7 +13,7 @@ export type PieceSet = 'ebony' | 'emerald' | 'sapphire' | 'claret' | 'glyph';
 export type LightTone = 'snow' | 'chalk' | 'boxwood' | 'frost' | 'mist';
 export type Dimension = '2d' | '3d';
 /** The turned set in the round — Carving. The flat board's choices do not reach it. */
-export type Carving = 'banded' | 'plain' | 'parlour';
+export type Carving = 'banded' | 'plain' | 'parlour' | 'bronze';
 
 export interface BoardConfig {
   readonly dimension: Dimension;
@@ -77,6 +77,7 @@ export const CARVINGS: Record<Carving, { name: string }> = {
   banded: { name: 'Brass banded' },
   plain: { name: 'Boxwood & ebony' },
   parlour: { name: 'Boxwood & walnut' },
+  bronze: { name: 'Brass & bronze' },
 };
 
 /**

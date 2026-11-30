@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.artesoft.brasspawn.data.Settings
 import com.artesoft.brasspawn.data.Strings
 import com.artesoft.brasspawn.data.TrainingStore
+import com.artesoft.brasspawn.ui.*
+import com.artesoft.brasspawn.data.Billing
 import com.artesoft.brasspawn.ui.AboutScreen
 import com.artesoft.brasspawn.ui.BrassPawnTheme
 import com.artesoft.brasspawn.ui.Destination
@@ -78,6 +80,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Billing.shared(this).refreshOnResume()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -133,15 +140,29 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Root(navigator: Navigator) {
     BackHandler(enabled = navigator.canGoBack) { navigator.back() }
-    when (navigator.current) {
-        Destination.MENU -> MenuScreen(navigator)
-        Destination.ONLINE -> OnlineScreen(navigator)
-        Destination.PLAY -> PlayScreen(navigator)
-        Destination.TACTICS -> TacticsScreen(navigator)
-        Destination.POSITIONAL -> PositionalScreen(navigator)
-        Destination.ENDGAMES -> EndgameScreen(navigator)
-        Destination.PROGRESS -> ProgressScreen(navigator)
-        Destination.SETTINGS -> SettingsScreen(navigator)
-        Destination.ABOUT -> AboutScreen(navigator)
+    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    androidx.compose.runtime.DisposableEffect(navigator, holder) {
+        navigator.onPop = holder::removeState
+        onDispose { navigator.onPop = {} }
+    }
+    holder.SaveableStateProvider(navigator.entryID) {
+        when (navigator.current) {
+            Destination.MENU -> MenuScreen(navigator)
+            Destination.ONLINE -> OnlineScreen(navigator)
+            Destination.PLAY -> PlayScreen(navigator)
+            Destination.TACTICS -> TacticsScreen(navigator)
+            Destination.POSITIONAL -> PositionalScreen(navigator)
+            Destination.ENDGAMES -> EndgameScreen(navigator)
+            Destination.PROGRESS -> ProgressScreen(navigator)
+            Destination.SETTINGS -> SettingsScreen(navigator)
+            Destination.WATCH -> WatchLibrary(navigator)
+            Destination.GUESS -> GuessGame(navigator)
+            Destination.BOARD -> AnalysisBoard(navigator)
+            Destination.TODAY -> TodayScreen(navigator)
+            Destination.RUSH -> RushScreen(navigator)
+            Destination.PURCHASES -> Purchases(navigator)
+            Destination.SCAN -> ScanScreen(navigator)
+            Destination.ABOUT -> AboutScreen(navigator)
+        }
     }
 }

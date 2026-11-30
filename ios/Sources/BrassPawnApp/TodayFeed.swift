@@ -34,7 +34,7 @@ final class TodayFeed {
             return [url]
         }
         #endif
-        guard let folder = Bundle.main.preferredLocalizations.first.flatMap(FeedLink.folder(for:)) else {
+        guard let folder = FeedLink.folder(for: L.language.identifier) else {
             return [englishAddress]
         }
         var urls = [URL(string: "https://brasspawn.com/media/feed/v1/\(folder)/latest.json")!]
@@ -47,9 +47,18 @@ final class TodayFeed {
         return urls
     }
 
-    static let address: URL = candidateAddresses[0]
+    private let addresses: [URL]
+    private var activeAddress: URL
+    private let cacheFile: URL?
+    private let language: String
 
-    private var activeAddress: URL = TodayFeed.address
+    init() {
+        language = L.language.identifier
+        addresses = Self.candidateAddresses
+        activeAddress = addresses[0]
+        cacheFile = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("today-feed-v1-\(language).json")
+    }
 
     private(set) var stories: [FeedStory] = []
     private(set) var state = State.idle
@@ -82,20 +91,26 @@ final class TodayFeed {
         return URLSession(configuration: configuration)
     }()
 
-    private static var cacheFile: URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("today-feed-v1.json")
-    }
-
     /// What is on disk, and no request at all: for the menu, which shows the
     /// newest headline from the last copy that arrived without asking
     /// brasspawn.com for anything. Only opening Today does that.
     func readCopyOnDisk() async {
         guard !readDisk else { return }
         readDisk = true
-        if let file = Self.cacheFile, let data = try? Data(contentsOf: file),
-           let feed = try? await Self.decoded(data) {
+        guard let file = cacheFile else { return }
+        if let data = try? Data(contentsOf: file), let feed = try? await Self.decoded(data) {
             show(feed)
+            return
+        }
+        // Older builds kept one cache for every language. Reuse it only if
+        // its articles match the language of this feed.
+        let legacy = file.deletingLastPathComponent().appendingPathComponent("today-feed-v1.json")
+        if let data = try? Data(contentsOf: legacy), let feed = try? await Self.decoded(data),
+           !feed.stories.isEmpty, feed.stories.allSatisfy({
+               FeedLink.folder(for: $0.lang ?? "en") == FeedLink.folder(for: language)
+           }) {
+            show(feed)
+            try? data.write(to: file, options: .atomic)
         }
     }
 
@@ -109,7 +124,7 @@ final class TodayFeed {
         state = .loading
         var loadedData: Data?
         var resolvedURL: URL?
-        for candidate in Self.candidateAddresses {
+        for candidate in addresses {
             do {
                 var request = URLRequest(url: candidate)
                 request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -138,7 +153,7 @@ final class TodayFeed {
             show(feed)
             fetchedAt = Date()
             state = .loaded
-            if let file = Self.cacheFile { try? data.write(to: file, options: .atomic) }
+            if let file = cacheFile { try? data.write(to: file, options: .atomic) }
         } catch {
             state = .failed
         }

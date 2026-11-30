@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.artesoft.brasspawn.training.ContentLibrary
+import com.artesoft.brasspawn.training.TrainingActivity
 import com.artesoft.brasspawn.training.TrainingProgress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,17 @@ import java.io.IOException
  * main thread, through [update].
  */
 class TrainingStore private constructor(context: Context) {
+    private val billing = Billing.shared(context)
+    private val savedGames = context.getSharedPreferences("games", Context.MODE_PRIVATE)
+    var history by mutableStateOf(savedGames.all.values.filterIsInstance<String>().mapNotNull {
+        runCatching { com.artesoft.brasspawn.training.SavedGame.decode(it) }.getOrNull()
+    }.sortedByDescending { it.playedAt })
+        private set
+
+    fun saveGame(game: com.artesoft.brasspawn.training.SavedGame) {
+        savedGames.edit().putString(game.id, game.encode()).apply()
+        history = (listOf(game) + history.filter { it.id != game.id }).sortedByDescending { it.playedAt }
+    }
     private val assets = context.assets
     private val file = File(context.filesDir, FILE_NAME)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -81,6 +93,21 @@ class TrainingStore private constructor(context: Context) {
         if (next == progress) return
         progress = next
         pending.trySend(next)
+    }
+
+    fun hasAllowance(activity: TrainingActivity) = billing.hasAccess || progress.freeRemaining(activity) > 0
+
+    fun beginAttempt(activity: TrainingActivity): Boolean {
+        if (!hasAllowance(activity)) return false
+        if (!billing.hasAccess) update { it.recordFreeUse(activity) }
+        return true
+    }
+
+    fun useTacticsSkip(): Boolean {
+        if (billing.hasAccess) return true
+        if (progress.freeTacticsSkipsRemaining() == 0) return false
+        update { it.recordFreeTacticsSkip() }
+        return true
     }
 
     fun resetProgress() {

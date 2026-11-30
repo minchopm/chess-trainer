@@ -153,10 +153,10 @@ final class EndgameModel {
         isFinished = true
         legalDestinations = [:]
         var lines = [how + " " + (success
-            ? "That is the result you needed."
-            : "You needed to \(drill?.goal == .win ? "win" : "draw") this.")]
+            ? L.t("endgame.resultNeeded", "That is the result you needed.")
+            : (drill?.goal == .win ? L.t("endgame.neededWin", "You needed to win this.") : L.t("endgame.neededDraw", "You needed to draw this.")))]
         if let lostAt, !success { lines.append(L.t("endgame.wentWrongAt", "It went wrong at %@.", lostAt.move)) }
-        if let drill { lines.append(drill.idea) }
+        if let drill { lines.append(drill.localizedIdea) }
         outcome = Outcome(
             success: success,
             title: success ? L.t("endgame.drillPassed", "Drill passed") : L.t("endgame.drillFailed", "Drill failed"),
@@ -230,7 +230,7 @@ struct EndgameScreen: View {
         } panel: {
             if let drill = model.drill {
                 Card {
-                    Text(drill.name).appFont(size: 22, weight: .semibold)
+                    Text(drill.localizedName).appFont(size: 22, weight: .semibold)
                     Text(model.goalText).appFont(.subheadline).foregroundStyle(Theatre.ivoryDim)
                     TagRow(tags: [
                         drill.goal == .win ? L.t("endgame.mustWin", "Must win") : L.t("endgame.mustDraw", "Must draw"),
@@ -267,7 +267,7 @@ struct EndgameScreen: View {
 
                 Card {
                     Text(L.t("endgame.theIdea", "The idea")).appFont(.caption).textCase(.uppercase).foregroundStyle(Theatre.ivoryDim)
-                    Text(drill.idea).appFont(.footnote)
+                    Text(drill.localizedIdea).appFont(.footnote)
                 }
             } else {
                 Card { Text(L.t("endgame.noEndgameDrillsBundled", "No endgame drills bundled")).appFont(size: 22, weight: .semibold) }

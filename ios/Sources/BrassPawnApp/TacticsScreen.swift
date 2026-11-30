@@ -93,7 +93,7 @@ struct TacticsScreen: View {
             }
         } panel: {
             if model.puzzle == nil {
-                LibraryNotice(isLoaded: app.isLibraryLoaded, what: "puzzles", file: "tactics.json")
+                LibraryNotice(isLoaded: app.isLibraryLoaded, what: L.t("tactics.puzzlesNoun", "puzzles"), file: "tactics.json")
             } else {
                 puzzleDetails
             }

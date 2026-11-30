@@ -57,6 +57,9 @@ public struct EndgameDrill: Codable, Identifiable, Hashable, Sendable {
     public let goal: Goal
     public let rating: Int
     public let idea: String
+
+    public var localizedName: String { L.t("drill.\(id).name", name) }
+    public var localizedIdea: String { L.t("drill.\(id).idea", idea) }
     public let themes: [String]
 }
 
@@ -87,7 +90,13 @@ public struct AnnotatedGame: Codable, Identifiable, Hashable, Sendable {
     /// "Blitz · 5+0 · Sicilian Defense" — everything about the game that is not
     /// a clue to the players' strength.
     public var subtitle: String {
-        [speed, timeControl.map(Self.readableClock), opening]
+        let speedLabel = switch speed?.lowercased() {
+        case "blitz": L.t("clock.blitz", "Blitz")
+        case "classical": L.t("clock.classical", "Classical")
+        case "rapid": L.t("clock.rapid", "Rapid")
+        default: speed
+        }
+        return [speedLabel, timeControl.map(Self.readableClock), opening]
             .compactMap { $0 }
             .joined(separator: " · ")
     }

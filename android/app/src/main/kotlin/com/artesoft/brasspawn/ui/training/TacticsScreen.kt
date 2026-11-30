@@ -45,6 +45,8 @@ import com.artesoft.brasspawn.chess.Position
 import com.artesoft.brasspawn.chess.Square
 import com.artesoft.brasspawn.data.Settings
 import com.artesoft.brasspawn.data.SoundBoard
+import com.artesoft.brasspawn.ui.Destination
+import com.artesoft.brasspawn.training.TrainingActivity
 import com.artesoft.brasspawn.data.TrainingStore
 import com.artesoft.brasspawn.data.t
 import com.artesoft.brasspawn.match.L
@@ -148,6 +150,8 @@ class TacticsModel(context: Context) {
 
     private var step = 0
     private var mistakes = 0
+    private var aidUsed = false
+    fun noteAidUsed() { aidUsed = true }
     private var hintLevel = 0
 
     val orientation: PieceColor get() = puzzle?.sideToMove ?: PieceColor.WHITE
@@ -206,6 +210,7 @@ class TacticsModel(context: Context) {
         position = start
         step = 0
         mistakes = 0
+        aidUsed = false
         hintLevel = 0
         isFinished = false
         isReplying = false
@@ -269,6 +274,7 @@ class TacticsModel(context: Context) {
         position = start
         step = 0
         mistakes = 0
+        aidUsed = false
         hintLevel = 0
         isFinished = false
         isReplying = false
@@ -288,6 +294,7 @@ class TacticsModel(context: Context) {
     fun requestHint() {
         val current = puzzle ?: return
         if (isFinished || isReplying || step >= current.solution.size) return
+        aidUsed = true
         hintLevel += 1
         val uci = current.solution[step]
         val parsed = Move.fromUci(uci) ?: return
@@ -413,7 +420,7 @@ class TacticsModel(context: Context) {
             } else lineNotation.takeIf { it.isNotBlank() },
             themes = readableThemes,
         )
-        return Outcome(solved = counted, usedHint = hintLevel > 0)
+        return Outcome(solved = counted, usedHint = aidUsed)
     }
 
     fun notation(): String {
@@ -496,17 +503,25 @@ fun TacticsScreen(navigator: Navigator) {
     val store = remember { TrainingStore.shared(context) }
     val settings = remember { Settings.shared(context) }
     val model = remember { TacticsModel(context.applicationContext) }
+    var showValues by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var hasRecordedCurrent by remember { mutableStateOf(false) }
 
+    fun canAttempt(): Boolean {
+        if (hasRecordedCurrent || store.hasAllowance(TrainingActivity.TACTICS)) return true
+        navigator.open(Destination.PURCHASES)
+        return false
+    }
+
     fun nextPuzzle() {
+        showValues = false
         hasRecordedCurrent = false
         model.load(ItemSelector.nextPuzzle(from = store.library.puzzles, progress = store.progress))
     }
 
     fun recordOutcome(outcome: TacticsModel.Outcome?) {
         val current = model.puzzle ?: return
-        if (outcome == null || hasRecordedCurrent) return
+        if (outcome == null || hasRecordedCurrent || !store.beginAttempt(TrainingActivity.TACTICS)) return
         hasRecordedCurrent = true
         val ratingBefore = store.progress.rating(TrainingMode.TACTICS)
         store.update { progress ->
@@ -555,6 +570,9 @@ fun TacticsScreen(navigator: Navigator) {
                 }
             },
         ) {
+            com.artesoft.brasspawn.ui.Segmented(listOf(t("training.practice", "Practice"), t("progress.rush", "Rush")), 0) {
+                if (it == 1) navigator.open(com.artesoft.brasspawn.ui.Destination.RUSH)
+            }
             TrainingLayout(
                 board = {
                     Column {
@@ -573,8 +591,9 @@ fun TacticsScreen(navigator: Navigator) {
                             arrows = if (model.isReplaying) emptyList() else model.arrows,
                             showCoordinates = settings.coordinates,
                             darkSet = settings.darkSet,
+                            showValues = showValues,
                             modifier = Modifier.fillMaxWidth(),
-                            onMove = { move -> scope.launch { recordOutcome(model.play(move)) } },
+                            onMove = { move -> if (canAttempt()) scope.launch { recordOutcome(model.play(move)) } },
                         )
                         Spacer(Modifier.height(6.dp))
                         PlayerBar(
@@ -647,18 +666,25 @@ fun TacticsScreen(navigator: Navigator) {
                                 title = t("tactics.hint", "Hint"),
                                 icon = "lightbulb",
                                 enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
-                            ) { model.requestHint() }
+                            ) { if (canAttempt()) model.requestHint() }
+                            ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square",
+                                enabled = model.puzzle != null && !model.isFinished && !model.isReplying) {
+                                if (showValues) showValues = false else if (canAttempt()) { model.noteAidUsed(); showValues = true }
+                            }
                             ActionButton(
                                 title = t("tactics.solution", "Solution"),
                                 icon = "eye",
                                 enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
-                            ) { recordOutcome(model.revealSolution()) }
+                            ) { if (canAttempt()) recordOutcome(model.revealSolution()) }
                             ActionButton(
                                 title = if (model.isFinished) t("tactics.nextPuzzle", "Next puzzle") else t("tactics.skip", "Skip"),
                                 icon = "forward.end",
                                 primary = true,
                                 enabled = model.puzzle != null && !model.isReplying,
-                            ) { nextPuzzle() }
+                            ) {
+                                if (model.isFinished || store.useTacticsSkip()) nextPuzzle()
+                                else navigator.open(Destination.PURCHASES)
+                            }
                         }
                     }
                 },

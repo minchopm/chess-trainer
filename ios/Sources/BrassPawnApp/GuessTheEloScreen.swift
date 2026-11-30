@@ -182,7 +182,7 @@ struct GuessTheEloScreen: View {
     var body: some View {
         Group {
             if app.library.games.isEmpty {
-                LibraryNotice(isLoaded: app.isLibraryLoaded, what: "games", file: "games.json")
+                LibraryNotice(isLoaded: app.isLibraryLoaded, what: L.t("progress.games", "Games"), file: "games.json")
                     .padding(12)
             } else {
                 content
@@ -273,7 +273,7 @@ struct GuessTheEloScreen: View {
                 step: Double(EloGuess.step)
             )
             .accessibilityLabel(label)
-            .accessibilityValue("\(value.wrappedValue) Elo")
+            .accessibilityValue(L.t("guess.eloValue", "%lld Elo", value.wrappedValue))
         }
         .padding(.vertical, 2)
     }

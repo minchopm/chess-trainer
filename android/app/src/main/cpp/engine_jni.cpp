@@ -9,6 +9,7 @@
 #include <string>
 
 #include "sfbridge.h"
+#include "reckless.h"
 
 namespace {
 
@@ -34,12 +35,14 @@ JNIEnv* attachedEnv() {
 // One per engine: the listener of the search under way.
 struct Session {
     SFEngine* engine = nullptr;
+    RKEngine* reckless = nullptr;
     jobject listener = nullptr;   // global ref, replaced at every go
     jmethodID onInfo = nullptr;
     jmethodID onBestMove = nullptr;
 };
 
-void handleInfo(void* context, const SFInfo* info) {
+template<typename Info>
+void handleInfo(void* context, const Info* info) {
     auto* session = static_cast<Session*>(context);
     JNIEnv* env = attachedEnv();
     if (!env || !session->listener) return;
@@ -86,8 +89,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
 
 #define SF(name) Java_com_artesoft_brasspawn_engine_StockfishNative_##name
 
-JNIEXPORT jstring JNICALL SF(engineInfo)(JNIEnv* env, jobject) {
-    return env->NewStringUTF(sf_engine_info());
+JNIEXPORT jstring JNICALL SF(engineInfo)(JNIEnv* env, jobject, jlong handle) {
+    return env->NewStringUTF(session(handle)->reckless ? rk_engine_info() : sf_engine_info());
 }
 
 JNIEXPORT jlong JNICALL SF(create)(JNIEnv*, jobject) {
@@ -96,10 +99,19 @@ JNIEXPORT jlong JNICALL SF(create)(JNIEnv*, jobject) {
     return reinterpret_cast<jlong>(s);
 }
 
+JNIEXPORT jlong JNICALL SF(createReckless)(JNIEnv* env, jobject, jstring network) {
+    if (!rk_load_network(text(env, network).c_str())) return 0;
+    auto* engine = rk_create();
+    if (!engine) return 0;
+    auto* s = new Session();
+    s->reckless = engine;
+    return reinterpret_cast<jlong>(s);
+}
+
 JNIEXPORT void JNICALL SF(destroy)(JNIEnv* env, jobject, jlong handle) {
     auto* s = session(handle);
     if (!s) return;
-    sf_destroy(s->engine);
+    if (s->reckless) rk_destroy(s->reckless); else sf_destroy(s->engine);
     if (s->listener) env->DeleteGlobalRef(s->listener);
     delete s;
 }
@@ -109,34 +121,45 @@ JNIEXPORT jboolean JNICALL SF(loadNetworks)(JNIEnv* env, jobject, jlong handle, 
 }
 
 JNIEXPORT void JNICALL SF(setOption)(JNIEnv* env, jobject, jlong handle, jstring name, jstring value) {
-    sf_set_option(session(handle)->engine, text(env, name).c_str(), text(env, value).c_str());
+    auto* s = session(handle);
+    auto key = text(env, name), val = text(env, value);
+    if (s->reckless) rk_set_option(s->reckless, key.c_str(), val.c_str());
+    else sf_set_option(s->engine, key.c_str(), val.c_str());
 }
 
 JNIEXPORT void JNICALL SF(newGame)(JNIEnv*, jobject, jlong handle) {
-    sf_new_game(session(handle)->engine);
+    auto* s = session(handle);
+    if (s->reckless) rk_new_game(s->reckless); else sf_new_game(s->engine);
 }
 
 JNIEXPORT jboolean JNICALL SF(setPosition)(JNIEnv* env, jobject, jlong handle, jstring fen) {
-    return sf_set_position(session(handle)->engine, text(env, fen).c_str());
+    auto* s = session(handle);
+    auto position = text(env, fen);
+    return s->reckless ? rk_set_position(s->reckless, position.c_str()) : sf_set_position(s->engine, position.c_str());
 }
 
 // The previous search must have finished (the Kotlin side waits for its best
 // move, or stops it and waits) before the listener is replaced.
 JNIEXPORT void JNICALL SF(go)(JNIEnv* env, jobject, jlong handle, jint depth, jint movetimeMs, jobject listener) {
     auto* s = session(handle);
-    sf_wait_for_search(s->engine);
+    if (s->reckless) rk_wait_for_search(s->reckless); else sf_wait_for_search(s->engine);
     if (s->listener) env->DeleteGlobalRef(s->listener);
     s->listener = env->NewGlobalRef(listener);
     jclass type = env->GetObjectClass(listener);
     s->onInfo = env->GetMethodID(type, "onInfo", "(IIIIIZJJLjava/lang/String;)V");
     s->onBestMove = env->GetMethodID(type, "onBestMove", "(Ljava/lang/String;Ljava/lang/String;)V");
-    sf_go(s->engine, depth, movetimeMs, s, handleInfo, handleBestMove);
+    if (s->reckless) rk_go(s->reckless, depth, movetimeMs, s, handleInfo<RKInfo>, handleBestMove);
+    else sf_go(s->engine, depth, movetimeMs, s, handleInfo<SFInfo>, handleBestMove);
 }
 
-JNIEXPORT void JNICALL SF(stop)(JNIEnv*, jobject, jlong handle) { sf_stop(session(handle)->engine); }
+JNIEXPORT void JNICALL SF(stop)(JNIEnv*, jobject, jlong handle) {
+    auto* s = session(handle);
+    if (s->reckless) rk_stop(s->reckless); else sf_stop(s->engine);
+}
 
 JNIEXPORT void JNICALL SF(waitForSearch)(JNIEnv*, jobject, jlong handle) {
-    sf_wait_for_search(session(handle)->engine);
+    auto* s = session(handle);
+    if (s->reckless) rk_wait_for_search(s->reckless); else sf_wait_for_search(s->engine);
 }
 
 }  // extern "C"

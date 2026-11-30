@@ -227,7 +227,7 @@ final class TacticsModel {
         mistakes += 1
         var probe = position
         let played = probe.make(Move(from: from, to: to, promotion: promotion))
-        let name = played.map { position.san(for: $0) } ?? "That move"
+        let name = played.map { position.san(for: $0) } ?? L.t("tactics.thatMove", "That move")
         let moveExplanation = played.flatMap {
             MoveDescription.detailedSentence(
                 san: name,

@@ -2,6 +2,7 @@ package com.artesoft.brasspawn.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,6 +68,8 @@ fun Toggle(title: String, on: Boolean, note: String? = null, onChange: (Boolean)
 fun SettingsScreen(navigator: Navigator) {
     val context = LocalContext.current
     val settings = remember { Settings.shared(context) }
+    val training = com.artesoft.brasspawn.data.TrainingStore.shared(context)
+    val appearance = training.progress.appearance
     val online = remember { OnlineModel.shared(context) }
     var deleting by remember { mutableStateOf(false) }
 
@@ -76,34 +79,72 @@ fun SettingsScreen(navigator: Navigator) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Panel(Modifier.fillMaxWidth()) {
-                Label(t("settings.pieces", "Pieces"))
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val names = mapOf(
-                        "black" to t("appearance.pieces.ebony", "Ivory & ebony"),
-                        "claret" to t("appearance.pieces.claret", "Ivory & claret"),
-                        "emerald" to t("appearance.pieces.emerald", "Ivory & emerald"),
-                        "sapphire" to t("appearance.pieces.sapphire", "Ivory & sapphire"),
-                    )
-                    for (set in Settings.darkSets) {
-                        val chosen = settings.darkSet == set
-                        val shape = RoundedCornerShape(12.dp)
-                        Box(
-                            Modifier.weight(1f).clip(shape)
-                                .background(if (chosen) Theatre.brassGlow else Theatre.ink2)
-                                .border(1.dp, if (chosen) Theatre.brass else Theatre.rule, shape)
-                                .clickable(role = Role.RadioButton) { settings.chooseDarkSet(set) }
-                                .semantics { contentDescription = names.getValue(set) }
-                                .padding(6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { rememberArt("pieces/$set-knight.png")?.let { Image(it, null, Modifier.size(54.dp)) } }
+                Label(t("play.board", "Board"))
+                Segmented(listOf("2D", "3D"), if (appearance.dimension.isDimensional) 1 else 0) { selected ->
+                    training.update { it.copy(appearance = it.appearance.copy(dimension = com.artesoft.brasspawn.training.BoardDimension.entries[selected])) }
+                }
+                if (appearance.dimension.isDimensional) {
+                    val sets = com.artesoft.brasspawn.training.Carving.entries
+                    Segmented(sets.map { t("appearance.carving." + it.rawValue, it.rawValue.replaceFirstChar(Char::uppercase)) }, sets.indexOf(appearance.carving)) { selected ->
+                        training.update { it.copy(appearance = it.appearance.copy(carving = sets[selected])) }
+                    }
+                } else {
+                    Label(t("settings.pieces", "Pieces"))
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val names = mapOf(
+                            "black" to t("appearance.pieces.ebony", "Ivory & ebony"),
+                            "claret" to t("appearance.pieces.claret", "Ivory & claret"),
+                            "emerald" to t("appearance.pieces.emerald", "Ivory & emerald"),
+                            "sapphire" to t("appearance.pieces.sapphire", "Ivory & sapphire"),
+                            "glyph" to t("appearance.pieces.glyph", "Classic"),
+                        )
+                        for (set in Settings.darkSets) {
+                            val chosen = settings.darkSet == set
+                            val shape = RoundedCornerShape(12.dp)
+                            Box(
+                                Modifier.weight(1f).clip(shape)
+                                    .background(if (chosen) Theatre.brassGlow else Theatre.ink2)
+                                    .border(1.dp, if (chosen) Theatre.brass else Theatre.rule, shape)
+                                    .clickable(role = Role.RadioButton) { settings.chooseDarkSet(set) }
+                                    .semantics { contentDescription = names.getValue(set) }
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (set == "glyph") Body("♞", size = 32)
+                                else rememberArt("pieces/$set-knight.png")?.let { Image(it, null, Modifier.size(54.dp)) }
+                            }
+                        }
+                    }
+                    Label(t("settings.squares", "Squares"))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (board in com.artesoft.brasspawn.training.BoardStyle.entries)
+                            ChipButton(board.displayName, primary = board == appearance.board) {
+                                training.update { it.copy(appearance = it.appearance.copy(board = board)) }
+                            }
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (tone in com.artesoft.brasspawn.training.LightTone.entries)
+                            ChipButton(tone.displayName, primary = tone == appearance.lightTone) {
+                                training.update { it.copy(appearance = it.appearance.copy(lightTone = tone)) }
+                            }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Toggle(t("settings.showFilesAndRanks", "Show files and ranks"), settings.coordinates, onChange = settings::chooseCoordinates)
                 Toggle(t("settings.soundsOn", "Play sounds"), settings.sounds, onChange = settings::chooseSounds)
+                androidx.compose.material3.Slider(appearance.volume.toFloat(), { value ->
+                    training.update { it.copy(appearance = it.appearance.copy(volume = value.toDouble())) }
+                }, enabled = settings.sounds)
+                Toggle(t("settings.showCompletionSummary", "Congratulate a solved puzzle"), appearance.showsCompletionSummary) { value ->
+                    training.update { it.copy(appearance = it.appearance.copy(showsCompletionSummary = value)) }
+                }
             }
 
+            Panel(Modifier.fillMaxWidth()) {
+                Label(t("settings.engine", "Engine"))
+                Segmented(listOf("Stockfish", "Reckless"), if (settings.reckless) 1 else 0) { settings.chooseReckless(it == 1) }
+            }
             Panel(Modifier.fillMaxWidth()) {
                 Label(t("settings.online", "Online play"))
                 Spacer(Modifier.height(10.dp))
@@ -180,9 +221,8 @@ fun AboutScreen(navigator: Navigator) {
             Panel(Modifier.fillMaxWidth()) {
                 Label(t("about.privacy", "Privacy"))
                 Spacer(Modifier.height(6.dp))
-                Body(t("about.android.privacy", "Apart from online play, the app collects nothing and sends nothing about you."), size = 13, color = Theatre.ivoryDim)
+                Body(t("photo.privacy", "When you request an AI scan, your selected board photo is sent for recognition."), size = 13, color = Theatre.ivoryDim)
                 Spacer(Modifier.height(8.dp))
-                Body(t("about.android.online", "Online play is the exception."), size = 13, color = Theatre.ivoryDim)
                 Spacer(Modifier.height(12.dp))
                 ChipButton("brasspawn.com/privacy", Modifier.fillMaxWidth()) { open("https://brasspawn.com/privacy") }
             }

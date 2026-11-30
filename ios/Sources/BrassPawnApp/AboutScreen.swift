@@ -46,35 +46,35 @@ struct AboutScreen: View {
                             .appFont(.footnote)
                             .foregroundStyle(Theatre.ivoryFaint)
 
-                        documentButton("Read the full licence", resource: "LICENSE", title: L.t("about.gnuGplV3", "GNU GPL v3"))
-                        documentButton("Read the Affero licence", resource: "AGPL", title: L.t("about.gnuAgplV3", "GNU AGPL v3"))
-                        documentButton("Third-party components", resource: "NOTICE", title: L.t("about.attribution", "Attribution"))
-                        BrassLinkButton(title: "Source code", destination: URL(string: Self.sourceURL)!)
+                        documentButton(L.t("about.readGPL", "Read the full licence"), resource: "LICENSE", title: L.t("about.gnuGplV3", "GNU GPL v3"))
+                        documentButton(L.t("about.readAGPL", "Read the Affero licence"), resource: "AGPL", title: L.t("about.gnuAgplV3", "GNU AGPL v3"))
+                        documentButton(L.t("about.components", "Third-party components"), resource: "NOTICE", title: L.t("about.attribution", "Attribution"))
+                        BrassLinkButton(title: L.t("about.source", "Source code"), destination: URL(string: Self.sourceURL)!)
                             .appFont(.footnote)
                     }
 
                     aboutSection(L.t("about.credits", "Credits")) {
                         credit(
                             "Stockfish",
-                            "A chess engine. Copyright © 2004–2026 the Stockfish developers. GPLv3.",
+                            L.t("about.stockfishCredit", "A chess engine. Copyright © 2004–2026 the Stockfish developers. GPLv3."),
                             "https://stockfishchess.org"
                         )
                         Divider().overlay(Theatre.ruleSoft)
                         credit(
                             "Reckless",
-                            "The other chess engine. Copyright © the Reckless developers. AGPLv3.",
+                            L.t("about.recklessCredit", "The other chess engine. Copyright © the Reckless developers. AGPLv3."),
                             "https://github.com/codedeliveryservice/Reckless"
                         )
                         Divider().overlay(Theatre.ruleSoft)
                         credit(
-                            "Lichess puzzle database",
-                            "Most of the bundled puzzles, with ratings from millions of human attempts. Released under CC0.",
+                            L.t("about.lichessDB", "Lichess puzzle database"),
+                            L.t("about.puzzleCredit", "Most of the bundled puzzles, with ratings from millions of human attempts. Released under CC0."),
                             "https://database.lichess.org"
                         )
                         Divider().overlay(Theatre.ruleSoft)
                         credit(
                             "Cormorant Garamond & JetBrains Mono",
-                            "The typefaces. Copyright 2015 the Cormorant Project Authors and 2020 the JetBrains Mono Project Authors. SIL Open Font License 1.1.",
+                            L.t("about.fontCredit", "The typefaces. Copyright 2015 the Cormorant Project Authors and 2020 the JetBrains Mono Project Authors. SIL Open Font License 1.1."),
                             "https://github.com/CatharsisFonts/Cormorant"
                         )
                     }
@@ -208,7 +208,7 @@ struct BundledTextView: View {
                 ? "https://www.gnu.org/licenses/agpl-3.0.txt"
                 : "https://www.gnu.org/licenses/gpl-3.0.txt"
             text = Self.load(resource)
-                ?? "The licence text is missing from this build. It is also available at \(url)"
+                ?? L.t("about.missingLicence", "The licence text is missing from this build. It is also available at %@", url)
         }
     }
 

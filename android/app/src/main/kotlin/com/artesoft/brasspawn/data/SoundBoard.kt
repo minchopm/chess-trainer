@@ -12,6 +12,8 @@ import com.artesoft.brasspawn.chess.Position
  */
 class SoundBoard private constructor(context: Context) {
     private val settings = Settings.shared(context)
+    private val training = TrainingStore.shared(context)
+    private val volume get() = training.progress.appearance.volume.toFloat()
     private val pool = SoundPool.Builder()
         .setMaxStreams(3)
         .setAudioAttributes(
@@ -36,11 +38,11 @@ class SoundBoard private constructor(context: Context) {
             captured || move.isCapture -> "capture"
             else -> "move"
         }
-        sounds[name]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
+        sounds[name]?.let { pool.play(it, volume, volume, 1, 0, 1f) }
     }
 
     fun gameEnd() {
-        if (settings.sounds) sounds["gameEnd"]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
+        if (settings.sounds) sounds["gameEnd"]?.let { pool.play(it, volume, volume, 1, 0, 1f) }
     }
 
     companion object {

@@ -88,7 +88,7 @@ struct HistoryList: View {
     }
 
     private func subtitle(_ game: SavedGame) -> String {
-        let when = game.playedAt.formatted(date: .abbreviated, time: .shortened)
+        let when = game.playedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L.language.locale))
         return "\(when) · \(L.t("watch.moveCount", "%lld moves", game.moveCount))"
     }
 
@@ -143,7 +143,7 @@ private struct SavedGameViewer: View {
     }
 
     private var subtitle: String {
-        let when = game.playedAt.formatted(date: .abbreviated, time: .shortened)
+        let when = game.playedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L.language.locale))
         guard let elo = game.opponentElo else { return when }
         return "\(when) · \(elo)"
     }

@@ -40,10 +40,11 @@ push)
         --exclude 'android/app/.cxx' --exclude '.DS_Store' \
         android \
         data/tactics.json data/positions.json data/endgames.json data/classics.json data/games.json \
-        ios/Vendor/Stockfish/src ios/Vendor/Stockfish/bridge \
+        web/package.json web/package-lock.json web/src/app/board web/src/app/three web/public/overture \
+        ios/Vendor/Stockfish/src ios/Vendor/Stockfish/bridge ios/Vendor/Reckless/bridge/include \
         ios/Resources/BoardAssets.xcassets ios/Resources/Assets.xcassets/BrassIcons \
         ios/Resources/Sounds ios/Resources/Fonts ios/Resources/Legal \
-        ios/Resources/Networks/nn-*.nnue \
+        ios/Resources/Networks/nn-*.nnue ios/Resources/Networks/reckless.nnue \
         ios/Resources/AppIcon.icon ios/App/Localizable.xcstrings \
         "$HOST:$DIR/"
     remote "echo sdk.dir=$SDK > $DIR/android/local.properties"

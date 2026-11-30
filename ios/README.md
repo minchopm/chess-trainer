@@ -167,17 +167,16 @@ paywall.
 
 ## Localization
 
-Thirty-one locales, all complete. Nothing in `App/Localizable.xcstrings` is
-hand-edited — it is built from `Localization/keys.json` (the English source) plus
-one file per language:
+Settings → Language switches the interface immediately and remembers the choice. The default follows the device’s preferred app language. iOS and macOS display system permission prompts using the OS-selected app language.
+
+The app and App Clip share `App/Localizable.xcstrings` and `App/InfoPlist.xcstrings`. Edit `Localization/keys.json`, the language tables and `Localization/infoplist.json`, then rebuild the catalogs. Regional tables inherit common translations and can override individual keys.
 
 ```bash
 python3 ios/scripts/build-catalog.py
+python3 ios/scripts/build-catalog.py --check
 ```
 
-The script prints how many of the 576 keys each language has, so a partial
-translation is visible rather than silent. Adding a string means adding it to
-`keys.json` and to whichever languages you can; the rest fall back to English.
+The build script checks missing keys, format argument types and the permission descriptions in the app plists.
 
 Two things are deliberate. The board is pinned to left-to-right even in Arabic
 and Hebrew, where the rest of the interface mirrors correctly — a1 is at the

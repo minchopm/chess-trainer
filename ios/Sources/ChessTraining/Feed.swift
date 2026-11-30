@@ -294,7 +294,7 @@ extension FeedStory.Score {
         if let mate { return mate > 0 ? "#\(mate)" : "#−\(-mate)" }
         let pawns = Double(cp ?? 0) / 100
         let sign = pawns > 0 ? "+" : pawns < 0 ? "−" : ""
-        return sign + abs(pawns).formatted(.number.precision(.fractionLength(2)))
+        return sign + abs(pawns).formatted(.number.precision(.fractionLength(2)).locale(L.language.locale))
     }
 }
 
@@ -373,7 +373,7 @@ public enum FeedLink {
         if normalized == "pt-BR" { return "pt-BR" }
         if normalized == "pt-PT" { return "pt-PT" }
         if normalized == "pt" { return "pt-BR" }
-        if normalized == "es-MX" || normalized == "es-419" { return "es-MX" }
+        if ["es-MX", "es-419", "es-US"].contains(normalized) { return "es-MX" }
 
         let language = String(normalized.prefix { $0 != "-" })
         if language == "nb" || language == "nn" { return "no" }

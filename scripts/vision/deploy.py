@@ -76,7 +76,7 @@ def build_zip_bytes() -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("package.json", '{\n  "type": "module"\n}\n')
-        for f in ("lambda.mjs", "vision.mjs", "jws.mjs", "quota.mjs"):
+        for f in ("lambda.mjs", "vision.mjs", "jws.mjs", "play.mjs", "quota.mjs"):
             zf.write(ROOT / "scripts/vision" / f, f"scripts/vision/{f}")
         for f in ("s3.mjs", "ssm.mjs"):
             zf.write(ROOT / "scripts/feed" / f, f"scripts/feed/{f}")
@@ -152,7 +152,8 @@ def deploy() -> dict:
                 "Sid": "OpenAIKeyParameter",
                 "Effect": "Allow",
                 "Action": ["ssm:GetParameter"],
-                "Resource": f"arn:aws:ssm:{REGION}:{account}:parameter{SSM_PARAM}",
+                "Resource": [f"arn:aws:ssm:{REGION}:{account}:parameter{SSM_PARAM}",
+                             f"arn:aws:ssm:{REGION}:{account}:parameter/brasspawn/prod/play_purchase_verifier"],
             },
             {
                 "Sid": "OpenAIKeyKMSDecrypt",

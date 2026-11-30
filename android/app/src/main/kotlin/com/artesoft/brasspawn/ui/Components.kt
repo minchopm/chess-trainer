@@ -97,7 +97,7 @@ fun Body(
     BasicText(text, modifier, style = if (align != null) base.copy(textAlign = align) else base, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-private val panelShape = RoundedCornerShape(14.dp)
+private val panelShape = androidx.compose.foundation.shape.CutCornerShape(12.dp)
 
 /** The card everything sits on: a shade above the ground, with a hairline round it. */
 @Composable
@@ -118,7 +118,7 @@ fun ChipButton(
     title: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true,
     icon: String? = null, onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = androidx.compose.foundation.shape.CutCornerShape(9.dp)
     Row(
         modifier
             .heightIn(min = 44.dp)
@@ -301,9 +301,9 @@ fun Screen(
                 Spacer(Modifier.width(12.dp))
             }
             if (title != null) {
-                BasicText(title, Modifier.weight(1f), style = LocalFaces.current.display(26), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(title, Modifier.weight(1f), style = LocalFaces.current.body(19, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else Spacer(Modifier.weight(1f))
-            trailing?.invoke(this)
+            if (trailing != null) trailing.invoke(this) else if (onBack != null) Spacer(Modifier.width(52.dp))
         }
         content()
     }

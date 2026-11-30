@@ -25,6 +25,8 @@ struct OnlineScreen: View {
     @State private var lastAutoPlayedTurn = ""
     #endif
 
+    private var isPrivateLobby: Bool { navigator.playMode == .privateGame }
+
     private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -154,7 +156,7 @@ struct OnlineScreen: View {
         ScrollView {
             VStack(spacing: 12) {
                 Card {
-                    Text(L.t("online.playOnline", "Play online")).appFont(size: 22, weight: .semibold)
+                    Text(isPrivateLobby ? PlayTab.Mode.privateGame.label : L.t("online.playOnline", "Play online")).appFont(size: 22, weight: .semibold)
                     Text(L.t("online.intro", "A real opponent, on the clock. No hints, no engine, no take-backs."))
                         .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
                 }
@@ -173,9 +175,15 @@ struct OnlineScreen: View {
                         Text(verbatim: "\(control.minutes)")
                     }
                     .disabled(isSearching || matchmaker.activeInviteCode != nil)
-                    Text(L.t("online.clockExplanation", "%@ each — %@. You are only paired with players who chose the same clock.", timeControl.label, timeControl.name.lowercased()))
+                    if !isPrivateLobby {
+                        Text(L.t("online.clockExplanation", "%@ each — %@. You are only paired with players who chose the same clock.", timeControl.label, timeControl.name.lowercased()))
                         .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                    LookingNow(count: app.boards.lookingNow[timeControl], control: timeControl)
+                        LookingNow(count: app.boards.lookingNow[timeControl], control: timeControl)
+                    }
+                }
+
+                if isPrivateLobby {
+                    inviteCard.disabled(!matchmaker.isAuthenticated && !app.service.isSignedIn)
                 }
 
                 Card {
@@ -228,8 +236,10 @@ struct OnlineScreen: View {
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PillButtonStyle(emphasis: .danger))
-                } else {
-                    Button { search(timeControl) } label: {
+                } else if !isPrivateLobby || (!matchmaker.isAuthenticated && !app.service.isSignedIn) {
+                    Button {
+                        if isPrivateLobby { matchmaker.authenticate() } else { search(timeControl) }
+                    } label: {
                         Text(matchmaker.isAuthenticated
                              ? L.t("online.findOpponent", "Find opponent")
                              : L.t("online.signIn", "Sign in to Game Center"))
@@ -239,7 +249,7 @@ struct OnlineScreen: View {
                     .disabled(matchmaker.activeInviteCode != nil)
                 }
 
-                inviteCard
+                if !isPrivateLobby { inviteCard }
                 playersCard
 
                 #if DEBUG
@@ -337,13 +347,7 @@ struct OnlineScreen: View {
 
     private func invite(_ player: BoardPlayer, on control: TimeControl) {
         timeControl = control
-        #if canImport(GameKit)
-        matchmaker.invite(player, on: control, from: app.boards)
-        #else
-        if app.boards.friendState(of: player) == .friend, let key = player.key {
-            matchmaker.offerServiceFriend(key: key, alias: player.alias, timeControl: control)
-        }
-        #endif
+        app.invite(player, on: control)
     }
 
     // MARK: - Invitations (Service Codes & App Clip Links)
@@ -378,7 +382,7 @@ struct OnlineScreen: View {
 
     @ViewBuilder
     private var inviteCard: some View {
-        if matchmaker.isAuthenticated || app.service.isSignedIn {
+        if isPrivateLobby || matchmaker.isAuthenticated || app.service.isSignedIn {
             Card {
                 Slug(text: L.t("online.inviteSomebody", "Invite somebody"))
                 Text(L.t(
@@ -403,7 +407,7 @@ struct OnlineScreen: View {
                     HStack(spacing: 10) {
                         ShareLink(
                             item: shareURL,
-                            subject: Text(verbatim: "Brass Pawn"),
+                            subject: Text(L.t("about.brassPawn", "Brass Pawn")),
                             message: Text(L.t(
                                 "online.inviteMessage",
                                 "A game of chess, %@ each: %@",

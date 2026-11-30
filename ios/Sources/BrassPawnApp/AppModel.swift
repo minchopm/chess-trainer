@@ -94,6 +94,16 @@ public final class AppModel {
         }
     }
 
+    func invite(_ player: BoardPlayer, on control: TimeControl) {
+        #if canImport(GameKit)
+        matchmaker.invite(player, on: control, from: boards)
+        #else
+        if boards.friendState(of: player) == .friend, let key = player.key {
+            matchmaker.offerServiceFriend(key: key, alias: player.alias, timeControl: control)
+        }
+        #endif
+    }
+
     /// Signed in to Game Center (or debug test player): log into `/brasspawn/v1/login`,
     /// start the `/events` long-poll, perform one-off rating carry-over from Game Center
     /// leaderboards where the service holds 0 games, and refresh lists & friends.
@@ -348,7 +358,7 @@ public final class AppModel {
         guard let big = networkURL(matching: { $0 > 50_000_000 }),
               let small = networkURL(matching: { $0 < 50_000_000 })
         else {
-            engineState = .failed("The engine networks are missing from the app bundle.")
+            engineState = .failed(L.t("engine.networksMissing", "The engine networks are missing from the app bundle."))
             return
         }
 
@@ -405,14 +415,14 @@ public final class AppModel {
         switch choice {
         case .stockfish:
             guard let networks else {
-                throw EngineBuildFailure(message: "The engine networks are missing from the app bundle.")
+                throw EngineBuildFailure(message: L.t("engine.networksMissing", "The engine networks are missing from the app bundle."))
             }
             let stockfish = StockfishEngine()
             try await stockfish.loadNetworks(big: networks.big, small: networks.small)
             built = stockfish
         case .reckless:
             guard let network = Bundle.main.url(forResource: "reckless", withExtension: "nnue") else {
-                throw EngineBuildFailure(message: "The engine networks are missing from the app bundle.")
+                throw EngineBuildFailure(message: L.t("engine.networksMissing", "The engine networks are missing from the app bundle."))
             }
             built = try RecklessEngine(network: network)
         }

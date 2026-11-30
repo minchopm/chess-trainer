@@ -1,138 +1,118 @@
 #!/usr/bin/env python3
-"""Builds App/Localizable.xcstrings from Localization/keys.json + one file per language.
-
-The catalogue is generated rather than edited: a String Catalog is a machine
-format with five lines of JSON per string, and hand-editing thirty languages of
-it is how translations quietly go missing.
-"""
+"""Build the app and App Clip string catalogs from their shared translation tables."""
+import argparse
 import json
+import plistlib
 import re
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LOCALES = [
-    "ar-SA", "cs", "da", "de-DE", "el", "en-CA", "en-US", "es-ES", "fi", "fr-CA",
-    "fr-FR", "he", "hi", "hu", "id", "it", "ja", "ko", "ms", "nl-NL", "no", "pl",
-    "pt-BR", "ro", "ru", "sv", "th", "tr", "vi", "zh-Hans", "zh-Hant",
-]
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "Localization"
 
-# Anything printf will read an argument for. `%%` is an escaped percent and
-# takes none, so it is not one of these.
-PLACEHOLDER = re.compile(
-    r"%(?:\d+\$)?[-+ #0]*[\d*]*(?:\.[\d*]+)?(?:hh|h|ll|l|L|z|j|t|q)?([@dDiuUxXoOfeEgGcCsSpaAF%])"
+# A region can override individual entries in its own JSON file. The older
+# tables use regional names for some of the project's default translations.
+PARENTS = {
+    "ar": "ar-SA", "bn": "bn-BD", "de": "de-DE", "es": "es-ES",
+    "es-MX": "es-ES", "es-419": "es-MX", "es-US": "es-MX",
+    "fr": "fr-FR", "fr-CA": "fr-FR", "gu": "gu-IN", "kn": "kn-IN",
+    "ml": "ml-IN", "mr": "mr-IN", "nb": "no", "nl": "nl-NL",
+    "or": "or-IN", "pa": "pa-IN", "pt": "pt-BR", "pt-PT": "pt-BR",
+    "sl": "sl-SI", "ta": "ta-IN", "te": "te-IN", "ur": "ur-PK",
+    "zh-Hant-HK": "zh-Hant", "zh-Hant-TW": "zh-Hant",
+    **{f"en-{region}": "en" for region in ("AU", "CA", "GB", "IE", "IN", "NZ", "SG", "US", "ZA")},
+}
+
+FORMAT = re.compile(
+    r"%(?:(\d+)\$)?[-+ #0]*[\d*]*(?:\.[\d*]+)?"
+    r"((?:hh|ll|[hlLzjtq])?[@dDiuUxXoOfeEgGcCsSpaAF%])"
 )
 
 
-def placeholders(text):
-    return [m.group(1) for m in PLACEHOLDER.finditer(text) if m.group(1) != "%"]
+def arguments(value):
+    """Compare argument types by position so translations may reorder them."""
+    result = {}
+    sequential = 0
+    for match in FORMAT.finditer(value):
+        position, kind = match.groups()
+        if kind == "%":
+            continue
+        sequential += 1
+        index = int(position) if position else sequential
+        if index in result and result[index] != kind:
+            raise ValueError(f"Inconsistent argument {index} in {value!r}")
+        result[index] = kind
+    return result
 
 
-def check(english, tables):
-    """Every translation must ask printf for exactly what the English does.
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
 
-    A translated string is a format string, and it is handed to `String(format:)`
-    with the arguments the *English* wanted. Add a placeholder in translation and
-    printf reads an argument that was never passed — which is not a wrong word on
-    screen, it is the app going down.
 
-    It has happened: the Hungarian for `store.freeToday` was written with a range
-    where the English has a single count — four placeholders against three — so
-    the app crashed for anyone with a Hungarian phone at the moment it told them
-    what they get for free. Nothing in the pipeline noticed, because nothing was
-    looking.
-    """
-    faults = []
-    for locale, table in sorted(tables.items()):
-        for key, text in sorted(table.items()):
-            source = english.get(key)
-            if source is None:
-                continue
-            wanted, given = placeholders(source), placeholders(text)
-            if wanted != given:
-                faults.append(
-                    f"  {locale} {key}\n"
-                    f"    en {source!r}\n"
-                    f"       wants {wanted}\n"
-                    f"    {locale} {text!r}\n"
-                    f"       gives {given}"
-                )
-    return faults
+def translations(locale, tables):
+    parent = PARENTS.get(locale)
+    inherited = translations(parent, tables) if parent else {}
+    return inherited | tables.get(locale, {})
+
+
+def catalog(tables, locales):
+    english = tables["en"]
+    strings = {key: {"extractionState": "manual", "localizations": {}} for key in english}
+    for locale in sorted(locales):
+        table = translations(locale, tables)
+        if table.keys() != english.keys():
+            raise ValueError(f"{locale}: missing or unknown keys {sorted(table.keys() ^ english.keys())}")
+        for key, value in table.items():
+            if not value.strip() or arguments(value) != arguments(english[key]):
+                raise ValueError(f"{locale} {key}: invalid translation {value!r} of {english[key]!r}")
+            strings[key]["localizations"][locale] = {"stringUnit": {"state": "translated", "value": value}}
+    return {"sourceLanguage": "en", "strings": strings, "version": "1.0"}
+
+
+def check_source_keys(english):
+    calls = re.compile(r'(?:\bL\.t|AppLanguage\.shared\.text)\(\s*"([^"\\]+)"')
+    directories = ("Sources", "App", "Clip")
+    required = {key for directory in directories for path in (ROOT / directory).rglob("*.swift")
+                for key in calls.findall(path.read_text(encoding="utf-8"))}
+    for drill in read(ROOT.parent / "data/endgames.json")["drills"]:
+        for field in ("name", "idea"):
+            key = f"drill.{drill['id']}.{field}"
+            if english.get(key) != drill[field]:
+                raise ValueError(f"{key}: catalog and bundled drill differ")
+    if missing := required - english.keys():
+        raise ValueError(f"Swift sources reference missing localization keys: {sorted(missing)}")
 
 
 def main():
-    keys = json.loads((ROOT / "Localization/keys.json").read_text())
-    english = {k["key"]: k["english"] for k in keys}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="verify the checked-in catalogs without writing")
+    args = parser.parse_args()
+    tables = {p.stem: read(p) for p in SOURCE.glob("*.json") if p.stem not in {"keys", "infoplist"}}
+    tables["en"] = {row["key"]: row["english"] for row in read(SOURCE / "keys.json")}
+    check_source_keys(tables["en"])
+    locales = set(tables) | PARENTS.keys()
+    info = read(SOURCE / "infoplist.json")
+    info_tables = {}
+    for key, values in info.items():
+        for locale, text in values.items():
+            info_tables.setdefault(locale, {})[key] = text
 
-    tables = {}
-    for locale in LOCALES:
-        path = ROOT / f"Localization/{locale}.json"
-        tables[locale] = json.loads(path.read_text()) if path.exists() else {}
+    for path in (ROOT / "App/Info.plist", ROOT / "Clip/Info.plist"):
+        with path.open("rb") as stream:
+            plist = plistlib.load(stream)
+        for key, value in plist.items():
+            if key.endswith("UsageDescription") and info_tables["en"].get(key) != value:
+                raise ValueError(f"{path.name}: missing or outdated English permission description for {key}")
 
-    # The English variants are English. Filling them in rather than leaving them
-    # empty is what makes the app advertise them as supported languages.
-    for locale in ("en-US", "en-CA"):
-        tables[locale] = dict(english)
-
-    faults = check(english, tables)
-    if faults:
-        print(f"{len(faults)} translation(s) do not match the English format:\n")
-        print("\n\n".join(faults))
-        sys.exit(1)
-
-    strings = {}
-    for key in sorted(english):
-        localizations = {
-            "en": {"stringUnit": {"state": "translated", "value": english[key]}}
-        }
-        for locale in LOCALES:
-            value = tables[locale].get(key)
-            if not value:
-                continue          # no entry means English, which is the fallback
-            localizations[locale] = {"stringUnit": {"state": "translated", "value": value}}
-        strings[key] = {"extractionState": "manual", "localizations": localizations}
-
-    catalog = {"sourceLanguage": "en", "strings": strings, "version": "1.0"}
-    out = ROOT / "App/Localizable.xcstrings"
-    out.write_text(json.dumps(catalog, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
-
-    done = [(l, len(t)) for l, t in tables.items() if t]
-    print(f"{len(english)} keys → {out.relative_to(ROOT)}")
-    for locale, count in sorted(done):
-        missing = len(english) - count
-        print(f"  {locale:8} {count:4d} translated" + (f", {missing} left" if missing else " — complete"))
-    if not done:
-        print("  (no language files yet — English only)")
-
-main()
-
-def info_plist():
-    """The permission prompts, which iOS shows from Info.plist rather than from
-    the app's own catalogue.
-
-    A separate file because they are keyed by Apple's names rather than ours,
-    and a separate catalogue because Xcode looks for this one under a fixed
-    name. Without it the camera prompt stays English in every language the app
-    is otherwise translated into — and it is the first sentence a good many
-    people would read.
-    """
-    source = ROOT / "Localization/infoplist.json"
-    if not source.exists():
-        return
-    table = json.loads(source.read_text())
-    strings = {}
-    for key, values in table.items():
-        strings[key] = {
-            "extractionState": "manual",
-            "localizations": {
-                locale: {"stringUnit": {"state": "translated", "value": text}}
-                for locale, text in values.items()
-            },
-        }
-    catalog = {"sourceLanguage": "en", "strings": strings, "version": "1.0"}
-    out = ROOT / "App/InfoPlist.xcstrings"
-    out.write_text(json.dumps(catalog, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
-    print(f"{len(strings)} Info.plist key(s) → {out.relative_to(ROOT)}")
+    results = {"Localizable": catalog(tables, locales), "InfoPlist": catalog(info_tables, locales)}
+    for name, result in results.items():
+        output = ROOT / "App" / f"{name}.xcstrings"
+        if args.check:
+            if read(output) != result:
+                raise SystemExit(f"{output.name} differs from its translation tables")
+        else:
+            output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"{name}: {len(result['strings'])} keys in {len(locales)} locales")
 
 
-info_plist()
+if __name__ == "__main__":
+    main()

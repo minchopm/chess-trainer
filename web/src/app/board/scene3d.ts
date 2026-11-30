@@ -19,6 +19,9 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  Plane,
+  Raycaster,
+  Vector2,
   PMREMGenerator,
   Scene,
   SpotLight,
@@ -91,6 +94,8 @@ export class Board3D {
   private readonly theatre: Room;
   private readonly banded: Turned;
   private readonly plain: Turned;
+  private tallGeometries?: ReturnType<typeof buildParlourGeometries>;
+  private bronze?: Turned;
   /** The walnut set and its room: a table, a frame and a lamp, built the first time somebody asks for them. */
   private parlour: { room: Room; set: Turned } | null = null;
   private room: Room | null = null;
@@ -103,7 +108,11 @@ export class Board3D {
   private frame = 0;
   private size = { width: 0, height: 0 };
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly afterDraw?: () => void,
+    private readonly canMoveFrom?: (square: string) => boolean,
+  ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -219,6 +228,21 @@ export class Board3D {
     this.camera.aspect = width / height;
   }
 
+  screenPoint(square: string): { x: number; y: number } {
+    const p = squareToPosition(square).project(this.camera);
+    return { x: (p.x + 1) * this.size.width / 2, y: (1 - p.y) * this.size.height / 2 };
+  }
+
+  squareAt(x: number, y: number): string | null {
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(2 * x / this.size.width - 1, 1 - 2 * y / this.size.height), this.camera);
+    const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
+    if (!hit) return null;
+    const file = Math.floor(hit.x + 4), rank = Math.floor(4 - hit.z);
+    if (file < 0 || file > 7 || rank < 0 || rank > 7) return null;
+    return String.fromCharCode(97 + file) + (rank + 1);
+  }
+
   dispose(): void {
     for (const item of this.disposables) item.dispose();
     this.renderer.dispose();
@@ -236,6 +260,16 @@ export class Board3D {
     if (carving === 'parlour') {
       this.parlour ??= this.buildParlour();
       ({ room, set } = this.parlour);
+    } else if (carving === 'bronze') {
+      if (!this.bronze) {
+        const metal = (color: number) => new MeshPhysicalMaterial({
+          color, metalness: 0.78, roughness: 0.32, clearcoat: 0.10, clearcoatRoughness: 0.35,
+        });
+        const light = metal(0xd4a65a), dark = metal(0x684331);
+        this.disposables.push(light, dark);
+        this.bronze = { geometries: this.tallSet(), light: [light], dark: [dark] };
+      }
+      set = this.bronze;
     }
     this.turned = set;
     if (room === this.room) return;
@@ -250,10 +284,18 @@ export class Board3D {
     this.scene.background = room.background;
   }
 
+  private tallSet(): ReturnType<typeof buildParlourGeometries> {
+    if (!this.tallGeometries) {
+      this.tallGeometries = buildParlourGeometries();
+      this.disposables.push(...Object.values(this.tallGeometries));
+    }
+    return this.tallGeometries;
+  }
+
   private buildParlour(): { room: Room; set: Turned } {
     const parlour = parlourRoom(this.renderer);
-    const geometries = buildParlourGeometries();
-    this.disposables.push(parlour, ...Object.values(geometries));
+    const geometries = this.tallSet();
+    this.disposables.push(parlour);
     return {
       room: {
         ...parlour,
@@ -275,6 +317,7 @@ export class Board3D {
     this.camera.projectionMatrix.elements[9] = shift.y;
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.renderer.render(this.scene, this.camera);
+    this.afterDraw?.();
   }
 
   private place(distance: number): void {
@@ -296,7 +339,8 @@ export class Board3D {
    * off and the frame does not breathe as the pieces move.
    */
   private fit(): { distance: number; shift: { x: number; y: number } } {
-    const { half, top, bottom, pieces } = this.room!.bounds;
+    const { half, top, bottom } = this.room!.bounds;
+    const pieces = this.bronze && this.turned === this.bronze ? PARLOUR_HEIGHT : this.room!.bounds.pieces;
     const corners: [number, number, number][] = [];
     for (const x of [-1, 1]) {
       for (const z of [-1, 1]) {
@@ -488,8 +532,12 @@ export class Board3D {
   /** Drag to walk round the board, as the app's round board turns under a finger. */
   private dragToTurn(): void {
     let last: { x: number; y: number } | null = null;
-    this.canvas.style.touchAction = 'pan-y';
+    this.canvas.style.touchAction = this.canMoveFrom ? 'none' : 'pan-y';
     this.canvas.addEventListener('pointerdown', (event) => {
+      if (this.canMoveFrom) {
+        const square = this.squareAt(event.offsetX, event.offsetY);
+        if (square && this.canMoveFrom(square)) { last = null; return; }
+      }
       last = { x: event.clientX, y: event.clientY };
       this.canvas.setPointerCapture(event.pointerId);
     });

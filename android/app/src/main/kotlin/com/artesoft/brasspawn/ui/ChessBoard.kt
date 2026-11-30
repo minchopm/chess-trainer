@@ -30,6 +30,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ColorMatrix
+import com.artesoft.brasspawn.training.BoardStyle
+import com.artesoft.brasspawn.training.LightTone
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -96,6 +101,29 @@ fun pieceArt(piece: Piece, darkSet: String = "black"): String {
     return "pieces/$side-$kind.png"
 }
 
+private fun classicPiece(piece: Piece): ImageBitmap {
+    val bitmap = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = android.graphics.Typeface.SERIF
+        textAlign = android.graphics.Paint.Align.CENTER
+        textSize = 112f
+    }
+    val glyph = "♟♞♝♜♛♚"[piece.kind.ordinal].toString() + "\uFE0E"
+    val bounds = android.graphics.Rect()
+    paint.getTextBounds(glyph, 0, glyph.length, bounds)
+    val baseline = 64f - (bounds.top + bounds.bottom) / 2f
+    val white = piece.color == PieceColor.WHITE
+    paint.style = android.graphics.Paint.Style.STROKE
+    paint.strokeWidth = 2.5f
+    paint.color = if (white) android.graphics.Color.BLACK else android.graphics.Color.LTGRAY
+    canvas.drawText(glyph, 64f, baseline, paint)
+    paint.style = android.graphics.Paint.Style.FILL
+    paint.color = if (white) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+    canvas.drawText(glyph, 64f, baseline, paint)
+    return bitmap.asImageBitmap()
+}
+
 /**
  * The board, read from above.
  *
@@ -113,8 +141,9 @@ fun ChessBoard(
     lastMove: Pair<Square, Square>? = null,
     rings: List<BoardRing> = emptyList(),
     arrows: List<BoardArrow> = emptyList(),
-    showCoordinates: Boolean = true,
-    darkSet: String = "black",
+    showCoordinates: Boolean = com.artesoft.brasspawn.data.Settings.shared(LocalContext.current).coordinates,
+    darkSet: String = com.artesoft.brasspawn.data.Settings.shared(LocalContext.current).darkSet,
+    showValues: Boolean = false,
     onMove: (Move) -> Unit = {},
 ) {
     val context = LocalContext.current.applicationContext
@@ -122,7 +151,8 @@ fun ChessBoard(
         buildMap {
             for (color in PieceColor.entries) for (kind in PieceKind.entries) {
                 val piece = Piece.of(color, kind)
-                Art.load(context, pieceArt(piece, darkSet))?.let { put(piece, it) }
+                val art = if (darkSet == "glyph") classicPiece(piece) else Art.load(context, pieceArt(piece, darkSet))
+                if (art != null) put(piece, art)
             }
         }
     }
@@ -137,6 +167,21 @@ fun ChessBoard(
     val moves by rememberUpdatedState(legalMoves)
     val report by rememberUpdatedState(onMove)
     val side by rememberUpdatedState(orientation)
+
+    val values by androidx.compose.runtime.produceState<Map<String, String>>(emptyMap(), position, showValues, legalMoves.isEmpty()) {
+        value = emptyMap()
+        if (!showValues || legalMoves.isEmpty()) return@produceState
+        try {
+            val analysis = com.artesoft.brasspawn.engine.StockfishEngine.shared(context)
+                .analyse(position.fen, 10, 900, legalMoves.size)
+            value = analysis.lines.mapNotNull { line -> line.bestMove?.let { it to line.score.text } }.toMap()
+        } catch (_: com.artesoft.brasspawn.engine.EngineException) {}
+    }
+    val labels = remember(values, selected, dragging, showValues, legalMoves) {
+        val from = dragging ?: selected
+        if (!showValues || from == null) emptyMap() else legalMoves.filter { it.from == from }
+            .mapNotNull { move -> values[move.uci]?.let { move.to to it } }.toMap()
+    }
 
     // A new position ends whatever was half done on the old one.
     LaunchedEffect(position) {
@@ -173,7 +218,41 @@ fun ChessBoard(
             .clip(RoundedCornerShape(6.dp))
             .semantics { contentDescription = t("play.board", "Board") }
     ) {
-        Canvas(
+        val look = com.artesoft.brasspawn.data.TrainingStore.shared(context).progress.appearance
+        val shading = look.lightTone.shading
+        val tint = remember(look.lightTone) {
+            if (look.lightTone == LightTone.BOXWOOD) null else {
+                val lift = (255 * shading.lift).toFloat()
+                ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                    shading.multiply.red.toFloat(), 0f, 0f, 0f, lift,
+                    0f, shading.multiply.green.toFloat(), 0f, 0f, lift,
+                    0f, 0f, shading.multiply.blue.toFloat(), 0f, lift,
+                    0f, 0f, 0f, 1f, 0f)))
+            }
+        }
+        var rendererFailed by remember(look.dimension) { mutableStateOf(false) }
+        if (look.dimension.isDimensional && !rendererFailed) {
+            val board = org.json.JSONObject().apply {
+                put("fen", position.fen)
+                put("flip", orientation == PieceColor.BLACK)
+                put("coordinates", showCoordinates)
+                put("movable", org.json.JSONArray(legalMoves.map { it.from.name }.distinct()))
+                put("carving", look.carving.rawValue)
+                lastMove?.let { put("last", org.json.JSONObject().put("from", it.first.name).put("to", it.second.name)) }
+                put("labels", org.json.JSONObject(labels.mapKeys { it.key.name }))
+                put("dots", org.json.JSONArray(legalMoves.filter { it.from == selected }.map { it.to.name }.distinct()))
+                put("rings", org.json.JSONArray(rings.map { it.square.name } + listOfNotNull(selected?.name)))
+                put("arrows", org.json.JSONArray(arrows.map { org.json.JSONObject().put("from", it.from.name).put("to", it.to.name) }))
+            }
+            RoundBoard(Modifier.fillMaxSize(), board, onSquare = { target ->
+                val from = selected
+                if (from != null && moves.any { it.from == from && it.to == target }) {
+                    selected = null
+                    attempt(from, target)
+                } else selected = target.takeIf { it != from && moves.any { move -> move.from == target } }
+            }, onMove = { from, to -> selected = null; attempt(from, to) },
+                onFailure = { rendererFailed = true })
+        } else Canvas(
             Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
@@ -225,7 +304,7 @@ fun ChessBoard(
                 }
         ) {
             val cell = size.width / 8f
-            drawSquares(cell, lightWood, darkWood)
+            drawSquares(cell, look.board, look.lightTone, lightWood, darkWood, tint)
 
             fun origin(square: Square): Offset {
                 val file = if (orientation == PieceColor.WHITE) square.file else 7 - square.file
@@ -256,13 +335,13 @@ fun ChessBoard(
                 val square = Square(index)
                 val piece = position.pieceAt(square) ?: continue
                 if (square == dragging || square == sliding?.second) continue
-                drawPiece(pieces[piece], origin(square), cell)
+                drawPiece(pieces[piece], origin(square), cell, tint.takeIf { piece.color == PieceColor.WHITE })
             }
             sliding?.let { (from, to) ->
                 position.pieceAt(to)?.let { piece ->
                     val a = origin(from)
                     val b = origin(to)
-                    drawPiece(pieces[piece], a + (b - a) * slide.value, cell)
+                    drawPiece(pieces[piece], a + (b - a) * slide.value, cell, tint.takeIf { piece.color == PieceColor.WHITE })
                 }
             }
 
@@ -284,11 +363,18 @@ fun ChessBoard(
             }
             for (arrow in arrows) drawArrow(origin(arrow.from) + Offset(cell / 2, cell / 2), origin(arrow.to) + Offset(cell / 2, cell / 2), cell, arrow.color)
 
+            for ((square, label) in labels) {
+                val style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, color = Theatre.ivory, fontSize = (cell / density / 4).sp)
+                val text = measurer.measure(label, style)
+                val at = origin(square) + Offset((cell - text.size.width) / 2f, cell * .63f)
+                drawRect(Theatre.ink3, at, Size(text.size.width.toFloat(),text.size.height.toFloat()))
+                drawText(text, topLeft = at)
+            }
             dragging?.let { from ->
                 position.pieceAt(from)?.let { piece ->
                     // Lifted: a little larger, and above the finger so it can be seen.
                     val lifted = cell * 1.35f
-                    drawPiece(pieces[piece], Offset(dragAt.x - lifted / 2, dragAt.y - lifted * 0.85f), lifted)
+                    drawPiece(pieces[piece], Offset(dragAt.x - lifted / 2, dragAt.y - lifted * 0.85f), lifted, tint.takeIf { piece.color == PieceColor.WHITE })
                 }
             }
         }
@@ -331,28 +417,34 @@ private fun squareAt(point: Offset, cell: Float, orientation: PieceColor): Squar
     return if (orientation == PieceColor.WHITE) Square.of(column, 7 - row) else Square.of(7 - column, row)
 }
 
-private fun DrawScope.drawSquares(cell: Float, light: ImageBitmap?, dark: ImageBitmap?) {
+private fun DrawScope.drawSquares(cell: Float, style: BoardStyle, tone: LightTone, light: ImageBitmap?, dark: ImageBitmap?, tint: ColorFilter?) {
+    val lightColor = style.squares.light
+    val factor = tone.shading
+    val shaded = com.artesoft.brasspawn.training.Rgb(lightColor.red * factor.multiply.red + factor.lift,
+        lightColor.green * factor.multiply.green + factor.lift, lightColor.blue * factor.multiply.blue + factor.lift)
+    val lightFill = Color(shaded.argb)
+    val darkFill = Color(style.squares.dark.argb)
     for (row in 0 until 8) for (column in 0 until 8) {
         val isLight = (row + column) % 2 == 0
         val topLeft = Offset(column * cell, row * cell)
         val wood = if (isLight) light else dark
-        if (wood != null) {
+        if (style == BoardStyle.WOOD && wood != null) {
             drawImage(
                 wood, dstOffset = IntOffset(topLeft.x.toInt(), topLeft.y.toInt()),
                 // One pixel over, so no seam shows between squares at fractional sizes.
-                dstSize = IntSize(cell.toInt() + 1, cell.toInt() + 1), filterQuality = FilterQuality.Medium,
+                dstSize = IntSize(cell.toInt() + 1, cell.toInt() + 1), colorFilter = if (isLight) tint else null, filterQuality = FilterQuality.Medium,
             )
         } else {
-            drawRect(if (isLight) BoardColors.light else BoardColors.dark, topLeft, Size(cell, cell))
+            drawRect(if (isLight) lightFill else darkFill, topLeft, Size(cell, cell))
         }
     }
 }
 
-private fun DrawScope.drawPiece(image: ImageBitmap?, topLeft: Offset, cell: Float) {
+private fun DrawScope.drawPiece(image: ImageBitmap?, topLeft: Offset, cell: Float, tint: ColorFilter?) {
     if (image == null) return
     drawImage(
         image, dstOffset = IntOffset(topLeft.x.toInt(), topLeft.y.toInt()),
-        dstSize = IntSize(cell.toInt(), cell.toInt()), filterQuality = FilterQuality.High,
+        dstSize = IntSize(cell.toInt(), cell.toInt()), colorFilter = tint, filterQuality = FilterQuality.High,
     )
 }
 

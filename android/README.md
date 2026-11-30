@@ -64,15 +64,20 @@ Cloud Rush repository, which is where the server lives.
 - **Identity.** An ECDSA P-256 key made in the Android Keystore on first use;
   signing in is signing a fresh timestamp. The player chooses a nickname.
   Nothing else about the person or the device is sent.
-- **Transport.** Plain JSON over HTTP with one long poll for events. Release
-  builds talk HTTP/3 to the service through Cronet (the origin is QUIC-only);
-  debug builds talk clear-text HTTP to a development server on the machine
-  running the emulator (`http://10.0.2.2:8787`, override with
-  `-PonlineBaseUrl=…`).
+- **Transport.** The phone uses Cronet and HTTP/3. For an emulator connected
+  to the local development server, build with `-PonlineBaseUrl=http://10.0.2.2:8787`.
 - **Invitations.** A six-character code and a link,
   `https://brasspawn.com/play?i=CODE`, which the app opens.
 
-## Not here yet
+The app includes the daily feed, Rush, Guess the Elo, the classics library and
+personal game history. Settings switches between the flat board and the offline
+three-dimensional renderer, and between Stockfish and Reckless.
+`tools/build-reckless.sh` rebuilds the bundled Android libraries from the
+vendored Rust source. The Android asset task bundles the shared web renderer
+using the lockfile in `web/`; the first build needs Node.js and npm.
 
-Watch, Guess the Elo, Rush, the daily feed, the board scanner, the
-three-dimensional board, the second engine (Reckless) and purchases.
+Google Play Billing uses the `brasspawn_pro` subscription (base plans `monthly`
+and `yearly`) and the `brasspawn_pro_lifetime` one-time product. AI board
+recognition requires ownership of either product. The vision Lambda reads its
+Google Play purchase-verification credentials from the SecureString
+`/brasspawn/prod/play_purchase_verifier`.

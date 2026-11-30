@@ -363,7 +363,7 @@ struct RushScreen: View {
     private var missesText: String {
         let missed = model.run?.missed ?? 0
         let left = RushRun.allowedMisses - missed
-        return "\(left) miss\(left == 1 ? "" : "es") left"
+        return L.t("rush.remainingMisses", "Mistakes remaining: %lld", left)
     }
 
 }
@@ -386,9 +386,9 @@ struct RushSummary: View {
                 }
 
                 HStack(spacing: 28) {
-                    stat("\(run.solved)", "solved")
-                    stat("\(run.bestStreak)", "best streak")
-                    stat("\(run.missed)", "missed")
+                    stat("\(run.solved)", L.t("progress.solved", "Solved"))
+                    stat("\(run.bestStreak)", L.t("rush.bestStreak", "Best streak"))
+                    stat("\(run.missed)", L.t("rush.missed", "Missed"))
                 }
                 .frame(maxWidth: .infinity)
 
@@ -426,7 +426,7 @@ struct RushSummary: View {
     private var headline: String {
         if run.completedTarget { return L.t("rush.allDone", "All %lld done", run.settings.target) }
         if run.endedByMisses { return L.t("rush.threeMisses", "Three misses") }
-        return "Time"
+        return L.t("rush.time", "Time")
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

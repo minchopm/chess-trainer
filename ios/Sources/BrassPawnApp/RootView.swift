@@ -11,6 +11,7 @@ public struct RootView: View {
     /// Built here and not in Today, so leaving the screen and coming back
     /// keeps what was fetched rather than asking again.
     @State private var today = TodayFeed()
+    @Environment(\.layoutDirection) private var systemDirection
     @Environment(\.scenePhase) private var scenePhase
 
     /// The played games. Built once, here rather than per screen.
@@ -71,7 +72,7 @@ public struct RootView: View {
 
             if activity.wantsExit {
                 BrassConfirmationOverlay(
-                    title: activity.title ?? "Leave?",
+                    title: activity.title ?? L.t("progress.leavePrompt", "Leave?"),
                     message: activity.reason ?? "",
                     confirmTitle: L.t("progress.leave", "Leave"),
                     cancelTitle: L.t("progress.stay", "Stay"),
@@ -110,6 +111,10 @@ public struct RootView: View {
                 accept(invitation)
             }
         }
+        .environment(\.locale, L.language.locale)
+        .environment(\.layoutDirection, L.language.selection.isEmpty ? systemDirection :
+            (L.language.locale.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight))
+        .onChange(of: L.language.identifier) { _, _ in today = TodayFeed() }
         .appTypeface(app.progress.appearance.typeface)
         .animation(.easeOut(duration: 0.2), value: activity.wantsExit)
         .modelContainer(history)
@@ -414,7 +419,7 @@ struct ProgressScreen: View {
             if confirmsReset {
                 BrassConfirmationOverlay(
                     title: L.t("progress.resetAllProgress", "Reset all progress"),
-                    message: "Your ratings, records and history will be cleared.",
+                    message: L.t("progress.resetMessage", "Your ratings, records and history will be cleared."),
                     confirmTitle: L.t("progress.resetAllProgress", "Reset all progress"),
                     cancelTitle: L.t("progress.stay", "Stay"),
                     onConfirm: {
@@ -432,7 +437,7 @@ struct ProgressScreen: View {
         progressSection(L.t("progress.whereYouAre", "Where you are")) {
             progressRow(L.t("progress.overall", "Overall"), "\(app.progress.overallRating)")
             ForEach(TrainingMode.allCases, id: \.self) { mode in
-                progressRow(mode.rawValue.capitalized, "\(app.progress.rating(mode))")
+                progressRow(mode.localizedTitle, "\(app.progress.rating(mode))")
             }
             note(L.t("progress.puzzleRatingsRunAFew", "Puzzle ratings run a few hundred points above over-the-board ratings — treat them as a measure of progress against yourself."))
         }
@@ -457,7 +462,7 @@ struct ProgressScreen: View {
                     HStack {
                         Text(Themes.readable(theme.name))
                         if targeted.contains(theme.name) {
-                            Text("targeting")
+                            Text(L.t("progress.targeting", "targeting"))
                                 .appFont(size: 7).tracking(0.7)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(Theatre.brassGlow, in: Capsule())
@@ -580,9 +585,9 @@ struct ProgressScreen: View {
 
     private var engineText: String {
         switch app.engineState {
-        case .starting: "loading"
-        case .ready: "ready"
-        case .failed: "unavailable"
+        case .starting: L.t("engine.loading", "loading")
+        case .ready: L.t("engine.ready", "ready")
+        case .failed: L.t("engine.unavailable", "unavailable")
         }
     }
 }

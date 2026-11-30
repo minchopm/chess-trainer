@@ -2,6 +2,14 @@ import Foundation
 
 public enum TrainingMode: String, Codable, CaseIterable, Sendable {
     case tactics, positional, endgame
+
+    public var localizedTitle: String {
+        switch self {
+        case .tactics: L.t("progress.tactics", "Tactics")
+        case .positional: L.t("progress.positional", "Positional")
+        case .endgame: L.t("theme.endgame", "Endgame")
+        }
+    }
 }
 
 /// One thing a rating can mean.

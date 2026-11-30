@@ -21,12 +21,12 @@ public enum AppTypography {
     private static let cormorantScripts = Set(["Latn", "Cyrl"])
     private static let jetBrainsScripts = Set(["Latn", "Cyrl", "Grek"])
 
-    private static let script: String = {
-        let language = Locale.current.language
+    private static var script: String {
+        let language = L.language.locale.language
         return language.script?.identifier
             ?? Locale.Language(identifier: language.maximalIdentifier).script?.identifier
             ?? "Latn"
-    }()
+    }
 
     public static func font(
         for typeface: AppTypeface,

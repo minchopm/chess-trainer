@@ -9,6 +9,10 @@ import androidx.compose.runtime.setValue
 class Settings private constructor(context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    var reckless by mutableStateOf(preferences.getBoolean("reckless", false))
+        private set
+    fun chooseReckless(on: Boolean) { reckless = on; preferences.edit().putBoolean("reckless", on).apply() }
+
     var sounds by mutableStateOf(preferences.getBoolean("sounds", true))
         private set
     var coordinates by mutableStateOf(preferences.getBoolean("coordinates", true))
@@ -25,7 +29,7 @@ class Settings private constructor(context: Context) {
     fun chooseCoaching(on: Boolean) { coaching = on; preferences.edit().putBoolean("coaching", on).apply() }
 
     companion object {
-        val darkSets = listOf("black", "claret", "emerald", "sapphire")
+        val darkSets = listOf("black", "claret", "emerald", "sapphire", "glyph")
 
         @Volatile private var instance: Settings? = null
         fun shared(context: Context): Settings =

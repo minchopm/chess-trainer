@@ -19,7 +19,7 @@ public struct RushSettings: Equatable, Sendable {
     public static let choices: [TimeInterval] = [180, 300, 600]
 
     public static func label(for duration: TimeInterval) -> String {
-        "\(Int(duration) / 60) min"
+        L.t("clock.minutes", "%lld min", Int(duration) / 60)
     }
 }
 

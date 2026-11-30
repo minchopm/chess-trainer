@@ -96,11 +96,105 @@ private struct TopStrip: PreferenceKey {
     }
 }
 
+private struct LanguageChoices: View {
+    let onClose: () -> Void
+    @State private var query = ""
+
+    private func matches(_ name: String) -> Bool {
+        query.isEmpty || name.localizedStandardContains(query)
+    }
+
+    var body: some View {
+        let system = L.t("settings.systemLanguage", "System default")
+        let results = L.language.supported.filter { identifier in
+            matches(L.language.name(identifier))
+                || matches(L.language.locale.localizedString(forIdentifier: identifier) ?? identifier)
+        }
+
+        BrassModalBackdrop(onBackdropTap: onClose) {
+            BrassModalPanel {
+                Text(L.t("settings.language", "Language"))
+                    .appFont(.title2, weight: .semibold)
+                    .foregroundStyle(Theatre.ivory)
+                    .accessibilityAddTraits(.isHeader)
+
+                HStack {
+                    TextField(L.t("settings.searchLanguages", "Search languages"), text: $query)
+                        .textFieldStyle(.plain)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("language.search")
+                    if !query.isEmpty {
+                        Button(L.t("common.clear", "Clear")) { query = "" }
+                            .buttonStyle(BrassPressStyle())
+                            .foregroundStyle(Theatre.brassHot)
+                    }
+                }
+                .appFont(.body)
+                .foregroundStyle(Theatre.ivory)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background { BrassPlateShape(cut: 8).fill(Theatre.ink3) }
+                .overlay { BrassPlateShape(cut: 8).strokeBorder(Theatre.rule, lineWidth: 1) }
+
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        if matches(system) {
+                            option("", name: system)
+                        }
+                        ForEach(results, id: \.self) { identifier in
+                            option(identifier, name: L.language.name(identifier))
+                        }
+                        if results.isEmpty && !matches(system) {
+                            Text(L.t("settings.noMatchingLanguages", "No matching languages"))
+                                .appFont(.subheadline)
+                                .foregroundStyle(Theatre.ivoryDim)
+                                .padding(.vertical, 10)
+                        }
+                    }
+                }
+                .id(query)
+                .frame(maxHeight: 400)
+
+                Button(action: onClose) {
+                    Text(L.t("common.cancel", "Cancel")).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+                .keyboardShortcut(.cancelAction)
+            }
+        }
+        .accessibilityAction(.escape, onClose)
+    }
+
+    private func option(_ identifier: String, name: String) -> some View {
+        let selected = L.language.selection == identifier
+        return Button {
+            L.language.selection = identifier
+            onClose()
+        } label: {
+            Text(verbatim: name)
+                .appFont(.body, weight: selected ? .semibold : .regular)
+                .foregroundStyle(selected ? Theatre.brassHot : Theatre.ivory)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .background {
+                    if selected {
+                        BrassPlateShape(cut: 8).fill(Theatre.brassGlow)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(BrassPressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier.isEmpty ? "language.system" : "language.\(identifier)")
+    }
+}
+
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var volumeBeforeMute = 0.7
     @State private var showsAbout = false
+    @State private var showsLanguages = false
     @State private var confirmsDeleteOnline = false
 
     var body: some View {
@@ -123,10 +217,7 @@ struct SettingsScreen: View {
                         OnlineSwitch { confirmsDeleteOnline = true }
                     }
                     section(L.t("settings.font", "Application font")) { TypefaceChoice() }
-                    // Support, asked for once and plainly, next to About —
-                    // where somebody who likes the app goes looking for who
-                    // made it.
-                    section(L.t("store.title", "Brass Pawn Pro")) { ProUpsellRow() }
+                    section(L.t("settings.language", "Language")) { languagePicker }
                     // About carries the licences and the address to write to.
                     // It used to be reachable only from the paywall, which put
                     // the way of getting in touch behind the way of paying.
@@ -143,9 +234,13 @@ struct SettingsScreen: View {
             }
             .background(Theatre.ink.ignoresSafeArea())
         }
+        .accessibilityHidden(showsLanguages)
+        .disabled(showsLanguages)
         .appCover(isPresented: $showsAbout) { AboutScreen() }
         .overlay {
-            if confirmsDeleteOnline {
+            if showsLanguages {
+                LanguageChoices { showsLanguages = false }
+            } else if confirmsDeleteOnline {
                 BrassConfirmationOverlay(
                     title: L.t("online.deleteAccount", "Delete online account"),
                     message: L.t("online.deleteAccountNote", "Removes your nickname, ratings and friends from the game service. It cannot be undone."),
@@ -169,6 +264,19 @@ struct SettingsScreen: View {
             Slug(text: title)
             content()
         }
+    }
+
+    private var languagePicker: some View {
+        let identifier = L.language.selection
+        let name = identifier.isEmpty ? L.t("settings.systemLanguage", "System default") : L.language.name(identifier)
+        return Button { showsLanguages = true } label: {
+            Text(verbatim: name).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+        .accessibilityLabel(L.t("settings.language", "Language"))
+        .accessibilityValue(name)
+        .accessibilityHint(L.t("access.showChoices", "Show choices"))
+        .accessibilityIdentifier("settings.language")
     }
 
     private var sound: some View {
@@ -224,7 +332,7 @@ struct SettingsScreen: View {
                 }
                 .buttonStyle(BrassPressStyle())
                 .accessibilityLabel(L.t("settings.soundsOn", "Play sounds"))
-                .accessibilityValue(soundIsOn ? "On" : "Off")
+                .accessibilityValue(soundIsOn ? L.t("common.on", "On") : L.t("common.off", "Off"))
 
                 BrassSlider(
                     value: Binding(
@@ -306,7 +414,7 @@ private struct TypefaceChoice: View {
         .buttonStyle(BrassPressStyle())
         .accessibilityLabel(L.t("settings.font", "Application font"))
         .accessibilityValue(app.progress.appearance.typeface.name)
-        .accessibilityHint(isExpanded ? "Close choices" : "Show choices")
+        .accessibilityHint(isExpanded ? L.t("access.closeChoices", "Close choices") : L.t("access.showChoices", "Show choices"))
         .overlay(alignment: .top) {
             if isExpanded {
                 optionsMenu

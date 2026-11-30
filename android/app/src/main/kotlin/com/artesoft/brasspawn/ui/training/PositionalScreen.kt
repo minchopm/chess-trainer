@@ -36,6 +36,8 @@ import com.artesoft.brasspawn.chess.PieceColor
 import com.artesoft.brasspawn.chess.Position
 import com.artesoft.brasspawn.data.Settings
 import com.artesoft.brasspawn.data.SoundBoard
+import com.artesoft.brasspawn.ui.Destination
+import com.artesoft.brasspawn.training.TrainingActivity
 import com.artesoft.brasspawn.data.TrainingStore
 import com.artesoft.brasspawn.data.t
 import com.artesoft.brasspawn.engine.CoachService
@@ -268,7 +270,16 @@ fun PositionalScreen(navigator: Navigator) {
     val model = remember { PositionalModel(appContext) }
     val scope = rememberCoroutineScope()
 
+    var startedAttempt by remember { mutableStateOf(false) }
+    fun beginAttempt(): Boolean {
+        if (startedAttempt) return true
+        startedAttempt = store.beginAttempt(TrainingActivity.POSITIONAL)
+        if (!startedAttempt) navigator.open(Destination.PURCHASES)
+        return startedAttempt
+    }
+
     fun nextExercise() {
+        startedAttempt = false
         model.load(ItemSelector.nextExercise(from = store.library.exercises, progress = store.progress))
     }
 
@@ -300,6 +311,7 @@ fun PositionalScreen(navigator: Navigator) {
                         onMove = { move ->
                             scope.launch {
                                 val current = model.exercise ?: return@launch
+                                if (!beginAttempt()) return@launch
                                 val correct = model.choose(move, appContext) ?: return@launch
                                 val before = store.progress.rating(TrainingMode.POSITIONAL)
                                 store.update { progress ->
@@ -348,7 +360,7 @@ fun PositionalScreen(navigator: Navigator) {
                     if (model.phase == PositionalModel.Phase.JUDGING) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (judgement in Judgement.entries) {
-                                JudgementChoiceRow(judgement.label) { model.judge(judgement) }
+                                JudgementChoiceRow(judgement.label) { if (beginAttempt()) model.judge(judgement) }
                             }
                         }
                     } else {

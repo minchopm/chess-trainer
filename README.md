@@ -240,22 +240,14 @@ without the paywall — which the licence allows and nothing here tries to stop.
 
 ### Languages
 
-The iOS app is translated into 31 locales: Arabic, Czech, Danish, German, Greek,
-English (US and Canada), Spanish, Finnish, French (France and Canada), Hebrew,
-Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Dutch,
-Norwegian, Polish, Portuguese (Brazil), Romanian, Russian, Swedish, Thai,
-Turkish, Vietnamese, and Chinese in both scripts.
+The app and App Clip share their interface and permission catalogs. Settings → Language follows the system by default and can switch to a bundled language while the app is running.
 
-The catalogue is generated rather than edited by hand:
+Edit the English sources in `ios/Localization/keys.json`, the language tables beside it, and the permission descriptions in `ios/Localization/infoplist.json`. Regional tables can override individual strings. Regenerate and verify both catalogs with:
 
 ```bash
-python3 ios/scripts/build-catalog.py     # Localization/*.json → App/Localizable.xcstrings
+python3 ios/scripts/build-catalog.py
+python3 ios/scripts/build-catalog.py --check
 ```
-
-`ios/Localization/keys.json` holds the English source for all 385 strings, one
-file per language holds that language, and the script assembles the String
-Catalog. A key with no translation falls back to English rather than showing the
-key, so a half-finished language is merely half-English.
 
 The chess vocabulary is the part worth being careful about, because it is the
 part a player notices being wrong. A fork is a *horquilla* in Spanish, a

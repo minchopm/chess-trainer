@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import test from 'node:test';
 
+import { isEntitled } from './play.mjs';
 import { BUNDLE_ID, verifyProEntitlement } from './jws.mjs';
 import { consumeVisionQuota } from './quota.mjs';
 import { normalizeDetectedPosition } from './vision.mjs';
@@ -106,4 +107,18 @@ test('consumeVisionQuota enforces Free 1/day, Pro 100/day, and Global 1500/day',
   const firstPro = await consumeVisionQuota(mockS3, { pro, ipHash, clientHash, now });
   assert.equal(firstPro.allowed, true);
   assert.deepEqual(firstPro.quota, { used: 1, limit: 100, remaining: 99, isPro: true });
+});
+
+test('Play receipt must cover the requested Brass Pawn product and current billing period', () => {
+  const product = 'brasspawn_pro';
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const purchase = { subscriptionState: 'SUBSCRIPTION_STATE_CANCELED', lineItems: [
+    { productId: product, expiryTime: new Date(now + 1000).toISOString() },
+  ] };
+  assert.equal(isEntitled(product, purchase, now), true);
+  assert.equal(isEntitled(product, purchase, now + 1000), false);
+  assert.equal(isEntitled(product, { ...purchase, subscriptionState: 'SUBSCRIPTION_STATE_ON_HOLD' }, now), false);
+  assert.equal(isEntitled(product, { ...purchase, lineItems: [] }, now), false);
+  assert.equal(isEntitled('brasspawn_pro_lifetime', { purchaseState: 0, consumptionState: 0 }), true);
+  assert.equal(isEntitled('brasspawn_pro_lifetime', { purchaseState: 1, consumptionState: 0 }), false);
 });

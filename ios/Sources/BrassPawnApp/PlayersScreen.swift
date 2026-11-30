@@ -454,6 +454,7 @@ struct PlayerRow: View {
             return app.boards.recent.contains { $0.id == player.id } ? L.t("online.playedRecently", "Played recently") : nil
         }
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = L.language.locale
         formatter.dateTimeStyle = .named
         formatter.unitsStyle = .full
         return formatter.localizedString(for: min(player.lastSeen, Date()), relativeTo: Date())

@@ -1,20 +1,24 @@
 import SwiftUI
 import ChessTraining
 
-/// The three ways to play a game share one compact section. Everything based
-/// on watching an existing game lives in the separate Watch destination.
-///
-/// Board is the odd one of the three: no opponent is assigned when you arrive,
-/// and both sides can change hands mid-game. It sits here rather than beside
-/// Watch because what you do on it is play moves.
 struct PlayTab: View {
     enum Mode: String, CaseIterable, Identifiable {
-        case play, online, board
+        case play, online, privateGame, board
         var id: String { String(describing: self) }
+        var symbol: String {
+            switch self {
+            case .play: "cpu"
+            case .online: "globe"
+            case .privateGame: "lock"
+            case .board: "square.grid.3x3"
+            }
+        }
+
         var label: String {
             switch self {
             case .play: L.t("play.vsAI", "VS AI")
             case .online: L.t("play.multiplayer", "Multiplayer")
+            case .privateGame: L.t("play.privateGame", "Private game")
             case .board: L.t("play.board", "Board")
             }
         }
@@ -27,7 +31,7 @@ struct PlayTab: View {
     private var mode: Mode { navigator.playMode }
 
     private var clocks: ClockStrip? {
-        guard mode == .online, let session = app.matchmaker.session else { return nil }
+        guard mode == .online || mode == .privateGame, let session = app.matchmaker.session else { return nil }
         return ClockStrip(session: session, now: app.matchmaker.now)
     }
 
@@ -40,13 +44,17 @@ struct PlayTab: View {
                     selection: $navigator.playMode,
                     options: Array(Mode.allCases)
                 ) { option in
-                    Text(option.label)
+                    ViewThatFits(in: .horizontal) {
+                        Text(option.label).fixedSize()
+                        Image(systemName: option.symbol)
+                    }
+                    .accessibilityLabel(option.label)
                 }
             }
 
             switch mode {
             case .play: PlayScreen()
-            case .online: OnlineScreen()
+            case .online, .privateGame: OnlineScreen()
             case .board: BoardScreen()
             }
         }

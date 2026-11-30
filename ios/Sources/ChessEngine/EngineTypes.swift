@@ -1,3 +1,4 @@
+import AppLocalization
 import Foundation
 
 /// An evaluation, always from the point of view of the side to move.
@@ -70,9 +71,9 @@ public enum EngineError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .networksMissing(let path):
-            "The Stockfish neural network could not be read at \(path)."
+            String(format: AppLanguage.shared.text("engine.networkPath", "The Stockfish neural network could not be read at %@."), path)
         case .invalidPosition(let fen):
-            "The engine rejected this position: \(fen)"
+            String(format: AppLanguage.shared.text("engine.invalidPosition", "The engine rejected this position: %@"), fen)
         }
     }
 }

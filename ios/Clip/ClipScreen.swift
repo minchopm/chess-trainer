@@ -77,7 +77,7 @@ struct ClipScreen: View {
     // MARK: - A game from the daily feed
 
     private var storyHeaderLoading: some View {
-        Text(verbatim: "Brass Pawn")
+        Text(L.t("about.brassPawn", "Brass Pawn"))
             .font(.custom("CormorantGaramond-SemiBold", size: 30))
             .foregroundStyle(Theatre.ivory)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,7 +86,7 @@ struct ClipScreen: View {
 
     private func storyHeader(_ story: FeedStory) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Brass Pawn")
+            Text(L.t("about.brassPawn", "Brass Pawn"))
                 .font(.custom("CormorantGaramond-SemiBold", size: 30))
                 .foregroundStyle(Theatre.ivory)
             Text(story.occasion.uppercased())
@@ -175,7 +175,7 @@ struct ClipScreen: View {
             // The name, because a clip opens from a link in somebody's messages
             // and the first question is what this is. Verbatim: it is a name,
             // and names are not translated.
-            Text(verbatim: "Brass Pawn")
+            Text(L.t("about.brassPawn", "Brass Pawn"))
                 .font(.custom("CormorantGaramond-SemiBold", size: 30))
                 .foregroundStyle(Theatre.ivory)
 

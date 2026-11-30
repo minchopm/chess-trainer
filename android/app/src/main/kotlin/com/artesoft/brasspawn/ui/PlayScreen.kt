@@ -44,15 +44,21 @@ fun PlayScreen(navigator: Navigator) {
     val model = remember { PlayModel(context.applicationContext) }
     val scope = rememberCoroutineScope()
     var engine by remember { mutableStateOf<StockfishEngine?>(null) }
+    var showValues by remember { mutableStateOf(false) }
     var engineFailed by remember { mutableStateOf(false) }
     var preparing by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(settings.reckless) {
+        if (settings.reckless) model.level = OpponentLevel.all.last()
         engine = runCatching { StockfishEngine.shared(context) { preparing = it } }
             .onFailure { engineFailed = true }.getOrNull()
     }
 
     Screen(title = t("progress.play", "Play"), onBack = navigator::back) {
+        if (!model.hasStarted) Segmented(listOf(t("play.vsAI", "VS AI"), t("play.multiplayer", "Multiplayer"), t("play.board", "Board")), 0) {
+            if (it == 1) navigator.open(Destination.ONLINE)
+            if (it == 2) { navigator.openBoard() }
+        }
         val ready = engine
         BoardScreenLayout(
             board = {
@@ -73,6 +79,7 @@ fun PlayScreen(navigator: Navigator) {
                             arrows = model.arrows,
                             showCoordinates = settings.coordinates,
                             darkSet = settings.darkSet,
+                            showValues = showValues,
                             modifier = Modifier.weight(1f),
                             onMove = { move -> engine?.let { r -> scope.launch { model.play(move, r) } } },
                         )
@@ -89,7 +96,10 @@ fun PlayScreen(navigator: Navigator) {
                     ready == null -> Panel(Modifier.fillMaxWidth()) {
                         Body(t("engine.preparing", "Preparing the engine…") + "  ${(preparing * 100).toInt()}%", color = Theatre.ivoryDim)
                     }
-                    !model.hasStarted -> SetupPanel(model) { scope.launch { model.start(ready) } }
+                    !model.hasStarted -> {
+                        SetupPanel(model) { scope.launch { model.start(ready) } }
+                        ScanButton(navigator)
+                    }
                     else -> {
                         Panel(Modifier.fillMaxWidth()) {
                             BasicText(model.statusText, style = LocalFaces.current.display(24))
@@ -158,6 +168,7 @@ fun PlayScreen(navigator: Navigator) {
                     ActionBar {
                         ActionButton(t("play.takeback", "Takeback"), "arrow.uturn.backward", enabled = model.moves.size >= 2 && !model.isThinking) { model.takeBack() }
                         ActionButton(t("play.hint", "Hint"), "lightbulb", enabled = !model.isThinking && !model.isOver) { scope.launch { model.hint(ready) } }
+                        ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square") { showValues = !showValues }
                         ActionButton(t("play.newGame", "New game"), "plus.circle", primary = true) { scope.launch { model.start(ready) } }
                     }
                 }
@@ -204,7 +215,7 @@ internal fun SetupPanel(model: PlayModel, onStart: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         val index = OpponentLevel.all.indexOf(model.level)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChipButton("‹", enabled = index > 0) { model.level = OpponentLevel.all[index - 1] }
+            ChipButton("‹", enabled = !Settings.shared(LocalContext.current).reckless && index > 0) { model.level = OpponentLevel.all[index - 1] }
             Body(
                 model.level.elo?.let { "${model.level.name} ($it)" } ?: model.level.name,
                 Modifier.weight(1f), size = 16, align = androidx.compose.ui.text.style.TextAlign.Center,

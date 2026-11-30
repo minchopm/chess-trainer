@@ -3,7 +3,8 @@
   "key": "about.about",
   "english": "About",
   "files": [
-   "AboutScreen.swift"
+   "AboutScreen.swift",
+   "SettingsScreen.swift"
   ]
  },
  {
@@ -17,12 +18,36 @@
   "key": "about.brassPawn",
   "english": "Brass Pawn",
   "files": [
+   "AboutScreen.swift",
+   "ClipScreen.swift",
+   "OnlineScreen.swift",
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "about.components",
+  "english": "Third-party components",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.contact",
+  "english": "Contact",
+  "files": [
    "AboutScreen.swift"
   ]
  },
  {
   "key": "about.credits",
   "english": "Credits",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.fontCredit",
+  "english": "The typefaces. Copyright 2015 the Cormorant Project Authors and 2020 the JetBrains Mono Project Authors. SIL Open Font License 1.1.",
   "files": [
    "AboutScreen.swift"
   ]
@@ -42,15 +67,22 @@
   ]
  },
  {
+  "key": "about.intro3",
+  "english": "Tactics, positional judgement, endgame technique and coached play, with the engine running on the device itself. No account, and nothing collected — apart from what online play needs: that you are online, and the friends you make.",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
   "key": "about.itAlsoIncludesReckless",
-  "english": "It also includes Reckless, a second engine, which is AGPLv3. The two licences combine, and the Affero clause about software used over a network changes nothing here: both engines run on this device and the app makes no network requests.",
+  "english": "The two licences combine, and the Affero clause about software used over a network changes nothing here: both engines run on this device, and nobody reaches them over a network.",
   "files": [
    "AboutScreen.swift"
   ]
  },
  {
   "key": "about.itIncludesStockfishWhichIs",
-  "english": "It includes Stockfish, which is GPLv3. Because Stockfish is linked into the app, the whole application carries the same licence — and its complete source is published.",
+  "english": "It includes Stockfish, which is GPLv3, and Reckless, which is AGPLv3. Because both are linked into the app, the whole application carries AGPLv3 — and its complete source is published.",
   "files": [
    "AboutScreen.swift"
   ]
@@ -63,6 +95,34 @@
   ]
  },
  {
+  "key": "about.licencesAndContact",
+  "english": "Licences, credits and how to get in touch",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "about.lichessDB",
+  "english": "Lichess puzzle database",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.missingLicence",
+  "english": "The licence text is missing from this build. It is also available at %@",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.onlinePresence",
+  "english": "Online play is the exception. Your online rating on each clock is kept on Game Center's rank lists, where other players see it beside your nickname, as you allow; those are Apple's. While the app is on your screen, it also tells a small service of ours that you are online, looking for a game or in one, so that other players can see you are there to play — with Game Center's proof of who you are, kept only as a scrambled code, and forgotten five minutes after you leave. Settings → Show when I'm online turns it off. Friends you make in the app are kept there too — under the same scrambled codes, with the nicknames you both had — until either of you removes the other.",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
   "key": "about.privacy",
   "english": "Privacy",
   "files": [
@@ -70,22 +130,64 @@
   ]
  },
  {
-  "key": "about.tacticsPositionalJudgementEndgameTechnique",
-  "english": "Tactics, positional judgement, endgame technique and coached play, with the engine running on the device. Nothing leaves the phone.",
+  "key": "about.privacyApart",
+  "english": "Apart from online play, the app collects nothing and sends nothing about you. The one thing it downloads is the daily feed, when you open Today. Your training ratings and history are stored only on this device, and deleting the app deletes them.",
   "files": [
    "AboutScreen.swift"
   ]
  },
  {
-  "key": "about.theAppCollectsNothingSends",
-  "english": "The app collects nothing, sends nothing and makes no network requests. Your ratings and history are stored only on this device, and deleting the app deletes them.",
+  "key": "about.puzzleCredit",
+  "english": "Most of the bundled puzzles, with ratings from millions of human attempts. Released under CC0.",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.readAGPL",
+  "english": "Read the Affero licence",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.readGPL",
+  "english": "Read the full licence",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.recklessCredit",
+  "english": "The other chess engine. Copyright © the Reckless developers. AGPLv3.",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.somethingWrongOrMissing",
+  "english": "Something wrong, or missing? There is somebody at the other end of this.",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.source",
+  "english": "Source code",
+  "files": [
+   "AboutScreen.swift"
+  ]
+ },
+ {
+  "key": "about.stockfishCredit",
+  "english": "A chess engine. Copyright © 2004–2026 the Stockfish developers. GPLv3.",
   "files": [
    "AboutScreen.swift"
   ]
  },
  {
   "key": "about.thisApplicationIsFreeSoftware",
-  "english": "This application is free software, licensed under the GNU General Public License version 3 or later.",
+  "english": "This application is free software, licensed under the GNU Affero General Public License version 3 or later.",
   "files": [
    "AboutScreen.swift"
   ]
@@ -98,24 +200,52 @@
   ]
  },
  {
+  "key": "access.closeChoices",
+  "english": "Close choices",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "access.loading",
+  "english": "Loading",
+  "files": [
+   "CustomControls.swift"
+  ]
+ },
+ {
+  "key": "access.showChoices",
+  "english": "Show choices",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "access.slider",
+  "english": "Slider",
+  "files": [
+   "CustomControls.swift"
+  ]
+ },
+ {
   "key": "appearance.board.classic",
   "english": "Amber",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.board.forest",
   "english": "Forest",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.board.ivory",
   "english": "Porcelain",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
@@ -129,70 +259,70 @@
   "key": "appearance.board.ocean",
   "english": "Ocean",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.board.rose",
   "english": "Rosewater",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.board.sand",
   "english": "Sand",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.board.slate",
   "english": "Slate",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.board.wood",
   "english": "Walnut",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.pieces.claret",
   "english": "Ivory & claret",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.pieces.ebony",
   "english": "Ivory & ebony",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.pieces.emerald",
   "english": "Ivory & emerald",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.pieces.glyph",
   "english": "Classic",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
   "key": "appearance.pieces.sapphire",
   "english": "Ivory & sapphire",
   "files": [
-   "SettingsScreen.swift"
+   "Appearance.swift"
   ]
  },
  {
@@ -255,7 +385,9 @@
   "key": "board.flip",
   "english": "Flip",
   "files": [
-   "BoardScreen.swift"
+   "BoardScreen.swift",
+   "PhotoBoardSheet.swift",
+   "PositionEditor.swift"
   ]
  },
  {
@@ -329,6 +461,15 @@
   ]
  },
  {
+  "key": "board.scanPhoto",
+  "english": "Scan board",
+  "files": [
+   "BoardScreen.swift",
+   "MenuScreen.swift",
+   "PaywallView.swift"
+  ]
+ },
+ {
   "key": "board.seatYou",
   "english": "You",
   "files": [
@@ -374,7 +515,8 @@
   "key": "board.toMove",
   "english": "%@ to move.",
   "files": [
-   "BoardScreen.swift"
+   "BoardScreen.swift",
+   "OnlineScreen.swift"
   ]
  },
  {
@@ -385,31 +527,85 @@
   ]
  },
  {
+  "key": "clip.fourteenThousandMore",
+  "english": "Brass Pawn has fourteen thousand more, chosen from what you have been finding hard rather than at random — and an engine that tells you what the stronger move was worth.",
+  "files": [
+   "ClipScreen.swift"
+  ]
+ },
+ {
+  "key": "clip.gameKept",
+  "english": "The game is kept. Install Brass Pawn and it opens on it — to replay it on a board in 3D, and to play on from the key move against the engine.",
+  "files": [
+   "ClipScreen.swift"
+  ]
+ },
+ {
+  "key": "clip.getTheApp",
+  "english": "Get Brass Pawn",
+  "files": [
+   "ClipScreen.swift"
+  ]
+ },
+ {
+  "key": "clip.invitationKept",
+  "english": "The invitation is kept. Install the app and it will be waiting.",
+  "files": [
+   "ClipScreen.swift"
+  ]
+ },
+ {
+  "key": "clip.invitedYou",
+  "english": "%@ invited you to a game.",
+  "files": [
+   "ClipScreen.swift",
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "clip.startingPosition",
+  "english": "The starting position",
+  "files": [
+   "ClipScreen.swift"
+  ]
+ },
+ {
+  "key": "clip.thatIsTheSample",
+  "english": "That was six of them",
+  "files": [
+   "ClipScreen.swift"
+  ]
+ },
+ {
   "key": "clock.blitz",
   "english": "Blitz",
   "files": [
-   "Clock.swift"
+   "Clock.swift",
+   "Content.swift"
   ]
  },
  {
   "key": "clock.classical",
   "english": "Classical",
   "files": [
-   "Clock.swift"
+   "Clock.swift",
+   "Content.swift"
   ]
  },
  {
   "key": "clock.minutes",
   "english": "%lld min",
   "files": [
-   "Clock.swift"
+   "Clock.swift",
+   "Rush.swift"
   ]
  },
  {
   "key": "clock.rapid",
   "english": "Rapid",
   "files": [
-   "Clock.swift"
+   "Clock.swift",
+   "Content.swift"
   ]
  },
  {
@@ -658,10 +854,28 @@
   ]
  },
  {
+  "key": "common.back",
+  "english": "Back",
+  "files": [
+   "CustomControls.swift"
+  ]
+ },
+ {
   "key": "common.cancel",
   "english": "Cancel",
   "files": [
-   "BoardScreen.swift"
+   "BoardScreen.swift",
+   "OnlineScreen.swift",
+   "PhotoBoardSheet.swift",
+   "PositionEditor.swift",
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "common.clear",
+  "english": "Clear",
+  "files": [
+   "CustomControls.swift"
   ]
  },
  {
@@ -682,7 +896,9 @@
   "key": "common.hide",
   "english": "Hide",
   "files": [
-   "PlayScreen.swift"
+   "EndgameScreen.swift",
+   "PlayScreen.swift",
+   "TacticsScreen.swift"
   ]
  },
  {
@@ -696,6 +912,7 @@
   "key": "common.mode",
   "english": "Mode",
   "files": [
+   "PlayersScreen.swift",
    "TrainingTab.swift"
   ]
  },
@@ -703,6 +920,7 @@
   "key": "common.moveCount",
   "english": "%lld moves",
   "files": [
+   "EndgameScreen.swift",
    "TacticsScreen.swift"
   ]
  },
@@ -721,9 +939,33 @@
   ]
  },
  {
+  "key": "common.off",
+  "english": "Off",
+  "files": [
+   "CustomControls.swift",
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "common.ok",
+  "english": "OK",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "common.on",
+  "english": "On",
+  "files": [
+   "CustomControls.swift",
+   "SettingsScreen.swift"
+  ]
+ },
+ {
   "key": "common.oneMove",
   "english": "1 move",
   "files": [
+   "EndgameScreen.swift",
    "TacticsScreen.swift"
   ]
  },
@@ -738,7 +980,10 @@
   "key": "common.sideToPlay",
   "english": "%@ to play",
   "files": [
-   "RushScreen.swift"
+   "ClipScreen.swift",
+   "RushScreen.swift",
+   "TacticsScreen.swift",
+   "TacticsView.swift"
   ]
  },
  {
@@ -759,21 +1004,239 @@
   "key": "common.tryAgain",
   "english": "Try again",
   "files": [
-   "CompletionOverlay.swift"
+   "ClipScreen.swift",
+   "CompletionOverlay.swift",
+   "OnlineScreen.swift",
+   "RushScreen.swift",
+   "TacticsScreen.swift",
+   "TodayScreen.swift"
   ]
  },
  {
   "key": "common.values",
   "english": "Values",
   "files": [
-   "PlayScreen.swift"
+   "EndgameScreen.swift",
+   "PlayScreen.swift",
+   "TacticsScreen.swift"
   ]
  },
  {
   "key": "common.you",
   "english": "You",
   "files": [
-   "GameCenterMatchmaker.swift"
+   "GameCenterMatchmaker.swift",
+   "OnlineBoards.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-bishop-wrong-rook-pawn.idea",
+  "english": "The bishop does not control the promotion square, so the defending king simply sits in the corner. Knowing this saves you two hours of playing on.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-bishop-wrong-rook-pawn.name",
+  "english": "Bishop and the wrong rook pawn",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-knight-vs-connected-pawns.idea",
+  "english": "A knight struggles against connected passers because it cannot lose a tempo. Attack from in front and bring the king.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-knight-vs-connected-pawns.name",
+  "english": "Knight against connected pawns",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-blocked-draw.idea",
+  "english": "The a-pawns are locked. Neither king can win the other pawn without losing its own, so the whole game is about who runs out of useful moves.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-blocked-draw.name",
+  "english": "Blocked pawns and the wrong king",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-breakthrough.idea",
+  "english": "Three pawns against three, one rank apart, and the kings too far away to help. One sacrifice on the right square clears a path to promotion.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-breakthrough.name",
+  "english": "Three-pawn breakthrough",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-king-in-front.idea",
+  "english": "Your king is ahead of the pawn on the sixth rank. Sidestep with the king to take the opposition before pushing — pushing first only draws.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-king-in-front.name",
+  "english": "King and pawn: king in front on the sixth",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-opposition-draw.idea",
+  "english": "Kings facing each other with the pawn behind: whoever has to move gives ground, and here that is you. Even an extra pawn is not enough.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-opposition-draw.name",
+  "english": "King and pawn: holding the opposition",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-outside-passer.idea",
+  "english": "The far-away passer is a decoy. Run it, force the enemy king to chase it across the board, then walk in and eat the pawns it abandoned.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-outside-passer.name",
+  "english": "Outside passed pawn",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-rook-pawn-corner.idea",
+  "english": "A rook pawn is the great exception: the defending king cannot be pushed out of the corner, so the extra pawn is worth nothing.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-kp-rook-pawn-corner.name",
+  "english": "Rook pawn in the corner",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-mate-queen.idea",
+  "english": "Shrink the box. Keep the queen a knight's move from the enemy king to avoid stalemate, walk your own king up, then mate on the edge.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-mate-queen.name",
+  "english": "Queen versus lone king",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-mate-rook.idea",
+  "english": "Cut the king off with the rook, then use your king to take the opposition and squeeze it one rank at a time.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-mate-rook.name",
+  "english": "Rook versus lone king",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-mate-two-bishops.idea",
+  "english": "Build a wall of two diagonals, march the king in, and drive the enemy king into a corner. Fifty moves is plenty — but only if the wall never breaks.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-mate-two-bishops.name",
+  "english": "Two bishops versus lone king",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-opposite-bishops.idea",
+  "english": "Two extra pawns is often not enough with opposite bishops. Blockade both on squares your own bishop controls and the position is a fortress.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-opposite-bishops.name",
+  "english": "Opposite-coloured bishops",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-promote-and-mate.idea",
+  "english": "Promoting is the easy half. The hard half is the mate that follows: keep the queen a knight's move from the enemy king so you never stalemate it, walk your own king up, and finish on the edge.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-promote-and-mate.name",
+  "english": "Queen the pawn, then finish",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-queen-vs-bishop-pawn.idea",
+  "english": "A centre pawn loses to the queen, but a bishop or rook pawn is different — the defender gets a stalemate every time the queen closes in.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-queen-vs-bishop-pawn.name",
+  "english": "Queen versus pawn on the seventh",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-rook-king-in-front.idea",
+  "english": "The defending king sits directly in front of the pawn. Keep it there, check from the side or from behind, and the extra pawn never counts.",
+  "files": [
+   "Content.swift"
+  ]
+ },
+ {
+  "key": "drill.eg-rook-king-in-front.name",
+  "english": "Rook and pawn: king in front of the pawn",
+  "files": [
+   "Content.swift"
   ]
  },
  {
@@ -871,6 +1334,7 @@
   "key": "editor.unusable",
   "english": "This is not a position that can be played.",
   "files": [
+   "PhotoBoardSheet.swift",
    "PositionEditor.swift"
   ]
  },
@@ -973,6 +1437,20 @@
   ]
  },
  {
+  "key": "endgame.neededDraw",
+  "english": "You needed to draw this.",
+  "files": [
+   "EndgameScreen.swift"
+  ]
+ },
+ {
+  "key": "endgame.neededWin",
+  "english": "You needed to win this.",
+  "files": [
+   "EndgameScreen.swift"
+  ]
+ },
+ {
   "key": "endgame.next",
   "english": "Next",
   "files": [
@@ -996,6 +1474,13 @@
  {
   "key": "endgame.restart",
   "english": "Restart",
+  "files": [
+   "EndgameScreen.swift"
+  ]
+ },
+ {
+  "key": "endgame.resultNeeded",
+  "english": "That is the result you needed.",
   "files": [
    "EndgameScreen.swift"
   ]
@@ -1036,6 +1521,13 @@
   ]
  },
  {
+  "key": "endgame.unknown",
+  "english": "unknown",
+  "files": [
+   "EndgameScreen.swift"
+  ]
+ },
+ {
   "key": "endgame.wentWrongAt",
   "english": "It went wrong at %@.",
   "files": [
@@ -1068,6 +1560,48 @@
   "english": "You were checkmated.",
   "files": [
    "EndgameScreen.swift"
+  ]
+ },
+ {
+  "key": "engine.invalidPosition",
+  "english": "The engine rejected this position: %@",
+  "files": [
+   "EngineTypes.swift"
+  ]
+ },
+ {
+  "key": "engine.loading",
+  "english": "loading",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "engine.networkPath",
+  "english": "The Stockfish neural network could not be read at %@.",
+  "files": [
+   "EngineTypes.swift"
+  ]
+ },
+ {
+  "key": "engine.networksMissing",
+  "english": "The engine networks are missing from the app bundle.",
+  "files": [
+   "AppModel.swift"
+  ]
+ },
+ {
+  "key": "engine.ready",
+  "english": "ready",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "engine.unavailable",
+  "english": "unavailable",
+  "files": [
+   "RootView.swift"
   ]
  },
  {
@@ -1120,6 +1654,20 @@
   ]
  },
  {
+  "key": "guess.actual",
+  "english": "Actual",
+  "files": [
+   "GuessTheEloScreen.swift"
+  ]
+ },
+ {
+  "key": "guess.averageMiss",
+  "english": "Average miss: %lld points.",
+  "files": [
+   "EloGuess.swift"
+  ]
+ },
+ {
   "key": "guess.back",
   "english": "Back",
   "files": [
@@ -1134,6 +1682,13 @@
   ]
  },
  {
+  "key": "guess.bothSpotOn",
+  "english": "Both ratings were spot on.",
+  "files": [
+   "EloGuess.swift"
+  ]
+ },
+ {
   "key": "guess.close",
   "english": "Close",
   "files": [
@@ -1145,6 +1700,13 @@
   "english": "Dead on.",
   "files": [
    "EloGuess.swift"
+  ]
+ },
+ {
+  "key": "guess.eloValue",
+  "english": "%lld Elo",
+  "files": [
+   "GuessTheEloScreen.swift"
   ]
  },
  {
@@ -1164,6 +1726,13 @@
  {
   "key": "guess.lockIn",
   "english": "Lock in",
+  "files": [
+   "GuessTheEloScreen.swift"
+  ]
+ },
+ {
+  "key": "guess.newGame",
+  "english": "New game",
   "files": [
    "GuessTheEloScreen.swift"
   ]
@@ -1207,7 +1776,7 @@
   "key": "guess.speed",
   "english": "Speed",
   "files": [
-   "GuessTheEloScreen.swift"
+   "WatchScreen.swift"
   ]
  },
  {
@@ -1291,7 +1860,7 @@
   "key": "history.yours",
   "english": "Your games",
   "files": [
-   "HistoryList.swift"
+   "ClassicsScreen.swift"
   ]
  },
  {
@@ -1428,6 +1997,13 @@
   ]
  },
  {
+  "key": "menu.todayLine",
+  "english": "Stories from the day's top games",
+  "files": [
+   "MenuScreen.swift"
+  ]
+ },
+ {
   "key": "online.aRealOpponentOverGame",
   "english": "A real opponent over Game Center, on the clock. No hints, no engine, no take-backs.",
   "files": [
@@ -1438,7 +2014,22 @@
   "key": "online.accept",
   "english": "Accept",
   "files": [
-   "OnlineScreen.swift"
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.activeThisWeek",
+  "english": "Active this week",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.addAsFriend",
+  "english": "Add as friend",
+  "files": [
+   "PlayersScreen.swift"
   ]
  },
  {
@@ -1449,10 +2040,25 @@
   ]
  },
  {
+  "key": "online.busy",
+  "english": "Finish the game under way first.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.cancelRequest",
+  "english": "Take the request back",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.clock",
   "english": "Clock",
   "files": [
-   "OnlineScreen.swift"
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
   ]
  },
  {
@@ -1463,10 +2069,54 @@
   ]
  },
  {
+  "key": "online.codeUnknown",
+  "english": "Nobody is waiting on that code. Ask for a new one.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.connected",
+  "english": "Connected.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.connecting",
+  "english": "Connecting…",
+  "files": [
+   "GameCenterMatchmaker.swift",
+   "OnlineScreen.swift"
+  ]
+ },
+ {
   "key": "online.decline",
   "english": "Decline",
   "files": [
-   "OnlineScreen.swift"
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.delete",
+  "english": "Delete",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "online.deleteAccount",
+  "english": "Delete online account",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "online.deleteAccountNote",
+  "english": "Removes your nickname, ratings and friends from the game service. It cannot be undone.",
+  "files": [
+   "SettingsScreen.swift"
   ]
  },
  {
@@ -1484,6 +2134,74 @@
   ]
  },
  {
+  "key": "online.findOpponent",
+  "english": "Find opponent",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friend",
+  "english": "Friend",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friendInvite",
+  "english": "%1$@ invites you to a %2$@ game.",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "online.friendRequests",
+  "english": "Requests",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friendlyNote",
+  "english": "Invitations and rematches are friendly games, and only one game a day against the same opponent is rated: a place on the list is won against whoever the search finds.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friends",
+  "english": "Friends",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friendsHow",
+  "english": "The button on each row of the rank list and the players sends a friend request. Once it is accepted, the name appears here and a game is a tap away. Games between friends are friendly games, not rated.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friendsSent",
+  "english": "Sent",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.fromGameCenter",
+  "english": "From Game Center",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.gameCenter",
+  "english": "Game Center",
+  "files": []
+ },
+ {
   "key": "online.gameSummary",
   "english": "%@ · %@ · you are %@",
   "files": [
@@ -1491,8 +2209,126 @@
   ]
  },
  {
+  "key": "online.intro",
+  "english": "A real opponent, on the clock. No hints, no engine, no take-backs.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.invitation",
+  "english": "Invitation",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.invitationClock",
+  "english": "%@ each. You will be put straight through to them rather than into the general pool.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.invite",
+  "english": "Invite",
+  "files": [
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.inviteCode",
+  "english": "Invitation code",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.inviteDeclined",
+  "english": "%@ cannot play right now.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.inviteExplanation",
+  "english": "Send a link. Whoever opens it can play a few tactics straight away, with or without the app, and the invitation waits for them here.",
+  "files": []
+ },
+ {
+  "key": "online.inviteMessage",
+  "english": "A game of chess, %@ each: %@",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.inviteNote",
+  "english": "A game of chess, %@ each.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.inviteSomebody",
+  "english": "Invite somebody",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.inviteUnavailable",
+  "english": "%@ cannot be invited from here right now.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.inviteWaiting",
+  "english": "Code %@ — waiting for them to join. Tap to cancel.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.inviting",
+  "english": "Inviting %@…",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.join",
+  "english": "Join",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.joinWithCode",
+  "english": "Have a code?",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.joining",
+  "english": "Joining %@…",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
   "key": "online.leaveTheGame",
   "english": "Leave the game?",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.leavingAFriendlyGame",
+  "english": "Leaving loses the game, but this one is not rated.",
   "files": [
    "OnlineScreen.swift"
   ]
@@ -1505,6 +2341,19 @@
   ]
  },
  {
+  "key": "online.loadingLists",
+  "english": "Reading the lists…",
+  "files": [
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.loadingPlayers",
+  "english": "Reading the lists from Game Center…",
+  "files": []
+ },
+ {
   "key": "online.lobby",
   "english": "Lobby",
   "files": [
@@ -1515,7 +2364,15 @@
   "key": "online.localTestGame",
   "english": "Local test game",
   "files": [
+   "GameCenterMatchmaker.swift",
    "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.lookingNow",
+  "english": "Looking for a %1$@ game right now: %2$lld",
+  "files": [
+   "PlayersScreen.swift"
   ]
  },
  {
@@ -1526,8 +2383,145 @@
   ]
  },
  {
+  "key": "online.noFriendsYet",
+  "english": "No friends yet.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.noMatch",
+  "english": "Nobody by that nickname among the players read so far.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.noOpponentFound",
+  "english": "No opponent was found.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.nobodyRanked",
+  "english": "Nobody has a rating on this clock yet. The first game played on it starts the list.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.nobodyYet",
+  "english": "Nobody else has played online yet. Invite somebody with a link from the lobby.",
+  "files": [
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.notNow",
+  "english": "Not now",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "online.notSeenThisWeek",
+  "english": "Not seen this week",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.offerDraw",
   "english": "Offer draw",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.offersADraw",
+  "english": "%@ offers a draw.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.offline",
+  "english": "The server cannot be reached. Check the connection and try again.",
+  "files": [
+   "GameCenterMatchmaker.swift",
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.opponent",
+  "english": "Opponent",
+  "files": [
+   "GameCenterMatchmaker.swift",
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.opponentAway",
+  "english": "%@ has lost the connection — waiting for them to come back.",
+  "files": [
+   "GameCenterMatchmaker.swift",
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.opponentDidNotReturn",
+  "english": "%@ did not come back.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.opponentLeft",
+  "english": "%@ has left.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.ownCode",
+  "english": "That is your own invitation code. Share it with somebody else.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.pairedNoConnection",
+  "english": "Paired, but the connection could not be made.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.placeOf",
+  "english": "%1$lld of %2$lld",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.playAgain",
+  "english": "Play again",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.playNow",
+  "english": "Play",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "online.playOn",
+  "english": "Play on",
   "files": [
    "OnlineScreen.swift"
   ]
@@ -1540,10 +2534,115 @@
   ]
  },
  {
+  "key": "online.playedRecently",
+  "english": "Played recently",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.players",
+  "english": "Players",
+  "files": [
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.playersNote4",
+  "english": "Nicknames and ratings are Game Center's, as each player lets them be shown. Online now means the app is on their screen this minute, for those who show it; active means seen in the last seven days.",
+  "files": []
+ },
+ {
+  "key": "online.presence.looking",
+  "english": "Looking for a %@ game",
+  "files": [
+   "OnlineAPI.swift"
+  ]
+ },
+ {
+  "key": "online.presence.online",
+  "english": "Online now",
+  "files": [
+   "OnlineAPI.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.presence.playing",
+  "english": "In a game",
+  "files": [
+   "OnlineAPI.swift"
+  ]
+ },
+ {
+  "key": "online.rankEmptyMe",
+  "english": "Play a rated game on this clock to get a place.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.rankList",
+  "english": "Rank list",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.ratingChange",
+  "english": "Rating %1$@ → %2$lld",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
   "key": "online.record",
   "english": "Record",
   "files": [
    "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.rematchDeclined",
+  "english": "%@ does not want another game.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.rematchDetail",
+  "english": "The same clock, colours swapped: you would play %@.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.rematchOffered",
+  "english": "%1$@ wants another game. You would play %2$@.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.rematchWaiting",
+  "english": "Asking %@ for another game…",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.removeFriend",
+  "english": "Remove friend",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.requestSent",
+  "english": "Request sent",
+  "files": [
+   "PlayersScreen.swift"
   ]
  },
  {
@@ -1554,15 +2653,168 @@
   ]
  },
  {
+  "key": "online.scope.around",
+  "english": "Around you",
+  "files": [
+   "OnlineBoards.swift"
+  ]
+ },
+ {
+  "key": "online.scope.friends",
+  "english": "Friends",
+  "files": [
+   "OnlineBoards.swift"
+  ]
+ },
+ {
+  "key": "online.scope.top",
+  "english": "Top",
+  "files": [
+   "OnlineBoards.swift"
+  ]
+ },
+ {
+  "key": "online.searchAll",
+  "english": "Search %lld more players",
+  "files": []
+ },
+ {
+  "key": "online.searchCancelled",
+  "english": "Search cancelled.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.searchPlayers",
+  "english": "Search by nickname",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.searchingTapToCancel",
   "english": "Searching — tap to cancel",
+  "files": [
+   "GameCenterMatchmaker.swift",
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.sendTheLink",
+  "english": "Send the link",
   "files": [
    "OnlineScreen.swift"
   ]
  },
  {
+  "key": "online.serviceInviteExplanation",
+  "english": "Send the link, or read the code out. Whoever opens it is put straight through to you, on iPhone, iPad, Mac or Android.",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.servicePlayersNote",
+  "english": "Nicknames and ratings are kept by Brass Pawn's own game service, the same for iPhone, iPad, Mac and Android. Online now means the app is on their screen.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.signIn",
+  "english": "Sign in to Game Center",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.signInCancelled",
+  "english": "Game Center sign-in was cancelled.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.signInPrompt",
+  "english": "Sign in to Game Center to play online.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.signedInAs",
+  "english": "Signed in as %@.",
+  "files": [
+   "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.unrated.aborted",
+  "english": "Not rated: the game ended before both sides had moved.",
+  "files": [
+   "MatchProtocol.swift"
+  ]
+ },
+ {
+  "key": "online.unrated.again",
+  "english": "Not rated: only one game a day against the same opponent counts.",
+  "files": [
+   "MatchProtocol.swift"
+  ]
+ },
+ {
+  "key": "online.unrated.invitation",
+  "english": "Not rated: games from an invitation are friendly.",
+  "files": [
+   "MatchProtocol.swift"
+  ]
+ },
+ {
+  "key": "online.unrated.rematch",
+  "english": "Not rated: a rematch is a friendly game.",
+  "files": [
+   "MatchProtocol.swift"
+  ]
+ },
+ {
+  "key": "online.unrated.void",
+  "english": "Not rated: the two devices did not agree about the clock.",
+  "files": [
+   "MatchProtocol.swift"
+  ]
+ },
+ {
+  "key": "online.waitingForTapToCancel",
+  "english": "Waiting for %@ — tap to cancel",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.yourPlace",
+  "english": "Your place",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "photo.again",
   "english": "Start again",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.backToAI",
+  "english": "AI scan",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.blackToMove",
+  "english": "Black to move",
   "files": [
    "PhotoBoardSheet.swift"
   ]
@@ -1582,8 +2834,22 @@
   ]
  },
  {
+  "key": "photo.dailyLimitReached",
+  "english": "Daily limit of 100 AI board scans reached. Resets at 00:00 UTC.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
   "key": "photo.dragCorners",
   "english": "Drag the four handles onto the corners of the board.",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.editPosition",
+  "english": "Edit Position",
   "files": [
    "PhotoBoardSheet.swift"
   ]
@@ -1596,8 +2862,64 @@
   ]
  },
  {
+  "key": "photo.freeLimitReached",
+  "english": "Today's free AI board scan has been used. Upgrade to Brass Pawn Pro for up to 100 scans a day.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
   "key": "photo.hint",
   "english": "Photograph the whole board with its edges in frame. Whatever comes out opens in the editor for you to correct — a photograph gets a few squares wrong even at its best.",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.hintAI",
+  "english": "Photograph a real chessboard, choose a screenshot from Photos, or paste a diagram from your clipboard. AI recognition reads the pieces, side to move, and board orientation in one tap.",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.invalidImage",
+  "english": "Could not prepare that image for recognition.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
+  "key": "photo.manualCrop",
+  "english": "Manual corner crop",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.networkError",
+  "english": "Could not reach the board scanner. Check your connection and try again.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
+  "key": "photo.noClipboardImage",
+  "english": "No image was found on the clipboard.",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.pasteImage",
+  "english": "Paste image",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.playOnBoard",
+  "english": "Play on Board",
   "files": [
    "PhotoBoardSheet.swift"
   ]
@@ -1610,8 +2932,64 @@
   ]
  },
  {
+  "key": "photo.recognitionFailed",
+  "english": "Could not read a chessboard from that image. Try a clearer angle or adjust the corners manually.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
+  "key": "photo.recognizeAI",
+  "english": "Recognize Position (AI)",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.recognizing",
+  "english": "Recognizing board…",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.scansRemainingFree",
+  "english": "%1$lld/%2$lld free scans left today",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.scansRemainingToday",
+  "english": "%1$lld/%2$lld scans left today",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.serviceBusy",
+  "english": "Board recognition is busy right now. Please try again in a moment.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
   "key": "photo.title",
   "english": "Read a board from a photo",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.upgradePro",
+  "english": "Upgrade to Brass Pawn Pro",
+  "files": [
+   "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.whiteToMove",
+  "english": "White to move",
   "files": [
    "PhotoBoardSheet.swift"
   ]
@@ -1729,6 +3107,13 @@
   ]
  },
  {
+  "key": "play.coachToggle",
+  "english": "Coach me after every move",
+  "files": [
+   "PlayScreen.swift"
+  ]
+ },
+ {
   "key": "play.coachingGradesEveryMove",
   "english": "Coaching grades each of your moves as you make it.",
   "files": [
@@ -1759,6 +3144,13 @@
  {
   "key": "play.engineToMove",
   "english": "Engine to move.",
+  "files": [
+   "PlayScreen.swift"
+  ]
+ },
+ {
+  "key": "play.errorBreakdown",
+  "english": "Accuracy: %1$lld%% · Blunders: %2$lld · Mistakes: %3$lld · Inaccuracies: %4$lld",
   "files": [
    "PlayScreen.swift"
   ]
@@ -1809,7 +3201,8 @@
   "key": "play.mainLine",
   "english": "Main line: %@",
   "files": [
-   "PlayScreen.swift"
+   "PlayScreen.swift",
+   "PositionalScreen.swift"
   ]
  },
  {
@@ -1834,6 +3227,13 @@
   ]
  },
  {
+  "key": "play.movesQueued",
+  "english": "%lld moves queued — they play in order, and stop if one becomes impossible.",
+  "files": [
+   "PlayScreen.swift"
+  ]
+ },
+ {
   "key": "play.multiplayer",
   "english": "Multiplayer",
   "files": [
@@ -1848,8 +3248,29 @@
   ]
  },
  {
+  "key": "play.noSeriousErrors",
+  "english": "No serious errors — that is the game to build on.",
+  "files": [
+   "PlayScreen.swift"
+  ]
+ },
+ {
+  "key": "play.oneQueued",
+  "english": "1 move queued — it plays as soon as the engine has moved.",
+  "files": [
+   "PlayScreen.swift"
+  ]
+ },
+ {
   "key": "play.opponentIs",
   "english": "Opponent: %@",
+  "files": [
+   "PlayScreen.swift"
+  ]
+ },
+ {
+  "key": "play.scanBoard",
+  "english": "Scan a board from photo",
   "files": [
    "PlayScreen.swift"
   ]
@@ -1897,6 +3318,13 @@
   ]
  },
  {
+  "key": "play.privateGame",
+  "english": "Private game",
+  "files": [
+   "PlayTab.swift"
+  ]
+ },
+ {
   "key": "play.vsAI",
   "english": "VS AI",
   "files": [
@@ -1928,6 +3356,7 @@
   "key": "play.yourMove",
   "english": "Your move.",
   "files": [
+   "OnlineScreen.swift",
    "PlayScreen.swift"
   ]
  },
@@ -1967,8 +3396,36 @@
   ]
  },
  {
+  "key": "positional.enginePrefers",
+  "english": "The engine prefers %@.",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
+  "key": "positional.enginePrefersWhy",
+  "english": "The engine prefers %1$@ — it %2$@.",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
+  "key": "positional.engineSays",
+  "english": "Engine says: %1$@ (%2$@)",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
   "key": "positional.exercise",
   "english": "Exercise",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
+  "key": "positional.makesWorse",
+  "english": "%@ makes it worse",
   "files": [
    "PositionalScreen.swift"
   ]
@@ -1995,8 +3452,29 @@
   ]
  },
  {
+  "key": "positional.playable",
+  "english": "%@ is playable",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
   "key": "positional.positionalExercises",
   "english": "positional exercises",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
+  "key": "positional.rightRead",
+  "english": "Right read",
+  "files": [
+   "PositionalScreen.swift"
+  ]
+ },
+ {
+  "key": "positional.sameChoice",
+  "english": "%@ — the engine's choice too",
   "files": [
    "PositionalScreen.swift"
   ]
@@ -2082,6 +3560,7 @@
   "key": "progress.endgames",
   "english": "Endgames",
   "files": [
+   "MenuScreen.swift",
    "RootView.swift"
   ]
  },
@@ -2103,6 +3582,7 @@
   "key": "progress.games",
   "english": "Games",
   "files": [
+   "GuessTheEloScreen.swift",
    "RootView.swift"
   ]
  },
@@ -2117,12 +3597,20 @@
   "key": "progress.guessTheElo",
   "english": "Guess the Elo",
   "files": [
+   "MenuScreen.swift",
    "RootView.swift"
   ]
  },
  {
   "key": "progress.leave",
   "english": "Leave",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "progress.leavePrompt",
+  "english": "Leave?",
   "files": [
    "RootView.swift"
   ]
@@ -2159,13 +3647,15 @@
   "key": "progress.play",
   "english": "Play",
   "files": [
-   "RootView.swift"
+   "MenuScreen.swift"
   ]
  },
  {
   "key": "progress.positional",
   "english": "Positional",
   "files": [
+   "MenuScreen.swift",
+   "Progress.swift",
    "RootView.swift"
   ]
  },
@@ -2173,6 +3663,8 @@
   "key": "progress.progress",
   "english": "Progress",
   "files": [
+   "CustomControls.swift",
+   "MenuScreen.swift",
    "RootView.swift"
   ]
  },
@@ -2205,6 +3697,13 @@
   ]
  },
  {
+  "key": "progress.resetMessage",
+  "english": "Your ratings, records and history will be cleared.",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
   "key": "progress.rushMinutes",
   "english": "Rush · %lld min",
   "files": [
@@ -2215,7 +3714,8 @@
   "key": "progress.solved",
   "english": "Solved",
   "files": [
-   "RootView.swift"
+   "RootView.swift",
+   "RushScreen.swift"
   ]
  },
  {
@@ -2229,12 +3729,20 @@
   "key": "progress.tactics",
   "english": "Tactics",
   "files": [
-   "RootView.swift"
+   "MenuScreen.swift",
+   "Progress.swift"
   ]
  },
  {
   "key": "progress.tacticsPuzzles",
   "english": "Tactics puzzles",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
+  "key": "progress.targeting",
+  "english": "targeting",
   "files": [
    "RootView.swift"
   ]
@@ -2394,6 +3902,13 @@
   ]
  },
  {
+  "key": "rush.bestStreak",
+  "english": "Best streak",
+  "files": [
+   "RushScreen.swift"
+  ]
+ },
+ {
   "key": "rush.done",
   "english": "Done",
   "files": [
@@ -2417,6 +3932,13 @@
  {
   "key": "rush.inARow",
   "english": "%lld in a row",
+  "files": [
+   "RushScreen.swift"
+  ]
+ },
+ {
+  "key": "rush.missed",
+  "english": "Missed",
   "files": [
    "RushScreen.swift"
   ]
@@ -2450,6 +3972,13 @@
   ]
  },
  {
+  "key": "rush.remainingMisses",
+  "english": "Mistakes remaining: %lld",
+  "files": [
+   "RushScreen.swift"
+  ]
+ },
+ {
   "key": "rush.runAgain",
   "english": "Run again",
   "files": [
@@ -2460,7 +3989,8 @@
   "key": "rush.rush",
   "english": "Rush",
   "files": [
-   "RushScreen.swift"
+   "RushScreen.swift",
+   "TrainingTab.swift"
   ]
  },
  {
@@ -2530,7 +4060,7 @@
   "key": "settings.about",
   "english": "About & licence",
   "files": [
-   "SettingsScreen.swift"
+   "PaywallView.swift"
   ]
  },
  {
@@ -2543,6 +4073,13 @@
  {
   "key": "settings.board",
   "english": "Board",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.bronzeSet",
+  "english": "Brass & bronze",
   "files": [
    "SettingsScreen.swift"
   ]
@@ -2639,6 +4176,27 @@
   ]
  },
  {
+  "key": "settings.font",
+  "english": "Application font",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.font.system",
+  "english": "System",
+  "files": [
+   "Appearance.swift"
+  ]
+ },
+ {
+  "key": "settings.language",
+  "english": "Language",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
   "key": "settings.lightSide",
   "english": "Light side",
   "files": [
@@ -2648,6 +4206,20 @@
  {
   "key": "settings.more",
   "english": "More",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.noMatchingLanguages",
+  "english": "No matching languages",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.online",
+  "english": "Online play",
   "files": [
    "SettingsScreen.swift"
   ]
@@ -2688,9 +4260,31 @@
   ]
  },
  {
+  "key": "settings.previewNote",
+  "english": "Drag to turn it.",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
   "key": "settings.profile",
   "english": "Profile and settings",
   "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.searchLanguages",
+  "english": "Search languages",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.settings",
+  "english": "Settings",
+  "files": [
+   "MenuScreen.swift",
    "SettingsScreen.swift"
   ]
  },
@@ -2704,6 +4298,20 @@
  {
   "key": "settings.showFilesAndRanks",
   "english": "Show files and ranks",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.showOnline",
+  "english": "Show when I'm online",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
+  "key": "settings.showOnlineNote",
+  "english": "While Brass Pawn is on your screen, players can see that you are online, looking for a game or in one, so an invitation reaches you when you are there to play. It is forgotten five minutes after you leave.",
   "files": [
    "SettingsScreen.swift"
   ]
@@ -2737,6 +4345,13 @@
   ]
  },
  {
+  "key": "settings.systemLanguage",
+  "english": "System default",
+  "files": [
+   "SettingsScreen.swift"
+  ]
+ },
+ {
   "key": "settings.title",
   "english": "Profile",
   "files": [
@@ -2758,8 +4373,36 @@
   ]
  },
  {
+  "key": "store.aiBoardScans",
+  "english": "Up to 100 AI board scans a day from camera or photos",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
   "key": "store.appStoreUnreachable",
   "english": "Could not reach the App Store: %@",
+  "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
+  "key": "store.changeNote",
+  "english": "You can change your plan at any time. A switch between monthly and yearly starts at your next renewal.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.changePlan",
+  "english": "Change plan",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.changesOn",
+  "english": "Changes to %1$@ on %2$@",
   "files": [
    "PaywallView.swift"
   ]
@@ -2768,7 +4411,7 @@
   "key": "store.checkingAccount",
   "english": "Checking your Apple Account…",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
@@ -2783,6 +4426,20 @@
   "english": "The allowance resets every day at 9:00 AM local time. Playing — against the engine or against a person — has no limit and needs nothing.",
   "files": [
    "Components.swift"
+  ]
+ },
+ {
+  "key": "store.currentPlan",
+  "english": "Current plan",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.doneBoardScan",
+  "english": "Today's free AI board scan has been used.",
+  "files": [
+   "PaywallView.swift"
   ]
  },
  {
@@ -2817,12 +4474,21 @@
   "key": "store.doneRush",
   "english": "Today's free Rush runs are done.",
   "files": [
+   "Components.swift",
    "PaywallView.swift"
   ]
  },
  {
   "key": "store.doneTactics",
   "english": "Today's free Tactics puzzles are done.",
+  "files": [
+   "Components.swift",
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.endsOn",
+  "english": "Ends on %@",
   "files": [
    "PaywallView.swift"
   ]
@@ -2842,8 +4508,43 @@
   ]
  },
  {
+  "key": "store.introOffer",
+  "english": "Introductory offer",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
   "key": "store.lifetime",
   "english": "One-off unlock",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.lifetimeOwned",
+  "english": "Yours for good. Thank you for supporting Brass Pawn.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.lifetimePlan",
+  "english": "One-off lifetime unlock",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.lifetimeUnlock",
+  "english": "One-off unlock",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.lifetimeWhileSubscribed",
+  "english": "The one-off unlock does not cancel your subscription. Cancel it under Manage subscription.",
   "files": [
    "PaywallView.swift"
   ]
@@ -2866,12 +4567,19 @@
   "key": "store.manageFailed",
   "english": "Could not open subscription management: %@",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
   "key": "store.monthly",
   "english": "Monthly",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.monthlyPlan",
+  "english": "Monthly Pro plan",
   "files": [
    "PaywallView.swift"
   ]
@@ -2884,8 +4592,50 @@
   ]
  },
  {
+  "key": "store.noRenewal",
+  "english": "No renewal",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
   "key": "store.nothingToRestore",
   "english": "No purchase was found on this Apple Account.",
+  "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
+  "key": "store.offerChanged",
+  "english": "This offer or plan has changed. Review the updated price and try again.",
+  "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
+  "key": "store.offerFree",
+  "english": "%@ free",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.offerInstallments",
+  "english": "%1$@ every %2$@ for %3$@",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.offerRenewal",
+  "english": "Then %1$@ every %2$@. Auto-renews. Cancel anytime.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.offerUpfront",
+  "english": "%1$@ for %2$@",
   "files": [
    "PaywallView.swift"
   ]
@@ -2898,15 +4648,78 @@
   ]
  },
  {
-  "key": "store.pending",
-  "english": "The purchase is waiting for approval.",
+  "key": "store.onceShort",
+  "english": "once",
   "files": [
    "PaywallView.swift"
   ]
  },
  {
+  "key": "store.pending",
+  "english": "The purchase is waiting for approval.",
+  "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
   "key": "store.perMonth",
   "english": "%@ per month, renews automatically",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.perMonthEquivalent",
+  "english": "%@ a month",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.perMonthShort",
+  "english": "per month",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.perYearShort",
+  "english": "per year",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.planChanged",
+  "english": "Done. Your new plan starts at your next renewal.",
+  "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
+  "key": "store.playOnLocked",
+  "english": "Playing on from an older story is part of Pro.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.playOnStories",
+  "english": "Play on from any story in Today, not only the last day’s",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.premiumArchiveLocked",
+  "english": "Full Premium Article archive is part of Brass Pawn Pro.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.premiumArticles",
+  "english": "Full Premium Articles archive with move-by-move engine breakdowns",
   "files": [
    "PaywallView.swift"
   ]
@@ -2922,6 +4735,20 @@
   "key": "store.purchaseFailed",
   "english": "Purchase failed: %@",
   "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
+  "key": "store.purchases",
+  "english": "Purchases",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.redeemCode",
+  "english": "Redeem Offer Code",
+  "files": [
    "PaywallView.swift"
   ]
  },
@@ -2930,6 +4757,34 @@
   "english": "The monthly plan renews each month until you cancel it. Cancel any time in Settings › Apple Account › Subscriptions, at least a day before it renews. The one-off unlock is a single payment and never renews.",
   "files": [
    "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.renewalTermsPlans",
+  "english": "The monthly and yearly plans renew automatically at the end of each period until you cancel them. Cancel any time in Settings › Apple Account › Subscriptions, at least a day before the renewal date. The one-off unlock is a single payment and never renews.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.renews",
+  "english": "Renews automatically",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.renewsOn",
+  "english": "Renews on %@",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.resetsIn",
+  "english": "Resets in %@",
+  "files": [
+   "Components.swift"
   ]
  },
  {
@@ -2943,14 +4798,14 @@
   "key": "store.restoreFailed",
   "english": "Restore failed: %@",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
   "key": "store.restored",
   "english": "Restored. The training is unlocked.",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
@@ -2959,6 +4814,40 @@
   "files": [
    "Components.swift"
   ]
+ },
+ {
+  "key": "store.subscribe",
+  "english": "Subscribe",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.support",
+  "english": "Support Brass Pawn",
+  "files": [
+   "PaywallView.swift",
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "store.supportBody",
+  "english": "Brass Pawn is open source, with no ads, no account and no tracking. Pro takes the daily limits off the training and pays for the work that keeps the app going.",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.supportThanks",
+  "english": "Thank you for supporting Brass Pawn.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "store.supportUpsell",
+  "english": "Unlimited training, and play on from any story in Today",
+  "files": []
  },
  {
   "key": "store.tacticsAllowanceCount",
@@ -2982,10 +4871,20 @@
   ]
  },
  {
+  "key": "store.thankYouSupport",
+  "english": "Thank you for supporting Brass Pawn — the training is unlocked.",
+  "files": [
+   "SubscriptionStore.swift"
+  ]
+ },
+ {
   "key": "store.title",
   "english": "Brass Pawn Pro",
   "files": [
-   "PaywallView.swift"
+   "MenuScreen.swift",
+   "PaywallView.swift",
+   "TodayScreen.swift",
+   "WatchScreen.swift"
   ]
  },
  {
@@ -2999,14 +4898,14 @@
   "key": "store.unavailable",
   "english": "The store is unavailable right now. Please try again.",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
   "key": "store.unknownResult",
   "english": "The App Store returned a result this app does not understand.",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
@@ -3031,10 +4930,24 @@
   ]
  },
  {
+  "key": "store.unlock",
+  "english": "Unlock forever",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
   "key": "store.unlockNow",
   "english": "Upgrade now",
   "files": [
    "Components.swift"
+  ]
+ },
+ {
+  "key": "store.unlockPro",
+  "english": "Unlock Brass Pawn Pro",
+  "files": [
+   "TodayScreen.swift"
   ]
  },
  {
@@ -3048,12 +4961,40 @@
   "key": "store.unverified",
   "english": "That purchase could not be verified.",
   "files": [
-   "PaywallView.swift"
+   "SubscriptionStore.swift"
   ]
  },
  {
   "key": "store.upsell",
   "english": "Unlimited puzzles, drills and runs",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.winBackOffer",
+  "english": "Welcome back offer",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.yearly",
+  "english": "Yearly",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.yearlyPlan",
+  "english": "Yearly Pro plan",
+  "files": [
+   "PaywallView.swift"
+  ]
+ },
+ {
+  "key": "store.yourPlan",
+  "english": "Your plan",
   "files": [
    "PaywallView.swift"
   ]
@@ -3153,6 +5094,7 @@
   "key": "tactics.crushingBlow",
   "english": "Find the crushing blow.",
   "files": [
+   "ClipScreen.swift",
    "TacticsView.swift"
   ]
  },
@@ -3160,6 +5102,7 @@
   "key": "tactics.findForcedMate",
   "english": "Find the forced mate.",
   "files": [
+   "ClipScreen.swift",
    "TacticsView.swift"
   ]
  },
@@ -3195,6 +5138,7 @@
   "key": "tactics.mateIn",
   "english": "Mate in %@.",
   "files": [
+   "ClipScreen.swift",
    "TacticsView.swift"
   ]
  },
@@ -3230,12 +5174,21 @@
   "key": "tactics.opponentReplies",
   "english": "Opponent replies…",
   "files": [
+   "ClipScreen.swift",
    "TacticsScreen.swift"
   ]
  },
  {
   "key": "tactics.puzzle",
   "english": "Puzzle",
+  "files": [
+   "ClipScreen.swift",
+   "TacticsScreen.swift"
+  ]
+ },
+ {
+  "key": "tactics.puzzlesNoun",
+  "english": "puzzles",
   "files": [
    "TacticsScreen.swift"
   ]
@@ -3287,6 +5240,8 @@
   "key": "tactics.solved",
   "english": "Solved",
   "files": [
+   "ClipScreen.swift",
+   "RushScreen.swift",
    "TacticsView.swift"
   ]
  },
@@ -3315,6 +5270,7 @@
   "key": "tactics.strongestContinuation",
   "english": "Find the strongest continuation.",
   "files": [
+   "ClipScreen.swift",
    "TacticsView.swift"
   ]
  },
@@ -3335,6 +5291,13 @@
  {
   "key": "tactics.thatIsTheMovePlay",
   "english": "That is the move — play it on the board.",
+  "files": [
+   "TacticsView.swift"
+  ]
+ },
+ {
+  "key": "tactics.thatMove",
+  "english": "That move",
   "files": [
    "TacticsView.swift"
   ]
@@ -3364,6 +5327,7 @@
   "key": "tactics.winMaterial",
   "english": "Win material.",
   "files": [
+   "ClipScreen.swift",
    "TacticsView.swift"
   ]
  },
@@ -3574,7 +5538,7 @@
   "key": "theme.endgame",
   "english": "Endgame",
   "files": [
-   "Content.swift"
+   "Progress.swift"
   ]
  },
  {
@@ -3763,7 +5727,7 @@
   "key": "theme.opening",
   "english": "Opening",
   "files": [
-   "Content.swift"
+   "TodayScreen.swift"
   ]
  },
  {
@@ -3956,6 +5920,204 @@
   ]
  },
  {
+  "key": "today.after",
+  "english": "After %@",
+  "files": [
+   "ClipScreen.swift",
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.beat",
+  "english": "%1$@ beat %2$@",
+  "files": [
+   "Feed.swift"
+  ]
+ },
+ {
+  "key": "today.drew",
+  "english": "%1$@ and %2$@ drew",
+  "files": [
+   "Feed.swift"
+  ]
+ },
+ {
+  "key": "today.empty",
+  "english": "No stories yet. They go up after each round of a top event.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.enginesChoice",
+  "english": "Engine’s choice",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.event",
+  "english": "Event",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.inEnglish",
+  "english": "Commentary in English",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.keyMove",
+  "english": "Key move: %@",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.keyMoveLabel",
+  "english": "Key move",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.loading",
+  "english": "Fetching today’s games…",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.minRead",
+  "english": "%lld min read",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.offline",
+  "english": "Couldn’t reach brasspawn.com. These are the last stories that arrived.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.playOnPro",
+  "english": "Replaying is free. Playing on from a story older than a day is part of Brass Pawn Pro.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.premiumArchiveUnlock",
+  "english": "Full Premium Article archive is part of Brass Pawn Pro. Today's Premium Articles are always free.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.premiumBadge",
+  "english": "Premium",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.privacy",
+  "english": "Opening Today downloads the latest games from brasspawn.com, and earlier days as you scroll back. Nothing about you is sent, and nothing is kept.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.readingMinutes",
+  "english": "%lld min",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.replay",
+  "english": "Replay",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.result",
+  "english": "Result",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.round",
+  "english": "Round %lld",
+  "files": [
+   "Feed.swift"
+  ]
+ },
+ {
+  "key": "today.share",
+  "english": "Share",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.source",
+  "english": "Moves from the official broadcast, relayed by Lichess. Evaluations by Stockfish. Brass Pawn is not affiliated with the event or the players.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.stockfish",
+  "english": "Stockfish %1$@ → %2$@",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.supportLine",
+  "english": "The stories in Today are free and have no ads. If you enjoy them, you can support Brass Pawn.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.tapToReplay",
+  "english": "Tap board to replay from here",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.title",
+  "english": "Today",
+  "files": [
+   "MenuScreen.swift",
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.tryIt",
+  "english": "Try it yourself",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
+  "key": "today.unreachable",
+  "english": "Couldn’t reach brasspawn.com. Check the connection and try again.",
+  "files": [
+   "TodayScreen.swift"
+  ]
+ },
+ {
   "key": "watch.byLength",
   "english": "Shortest",
   "files": [
@@ -4015,7 +6177,9 @@
   "key": "watch.moveCount",
   "english": "%lld moves",
   "files": [
-   "ClassicsScreen.swift"
+   "ClassicsScreen.swift",
+   "HistoryList.swift",
+   "TodayScreen.swift"
   ]
  },
  {

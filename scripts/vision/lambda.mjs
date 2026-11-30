@@ -10,6 +10,7 @@
 import { openS3 } from '../feed/s3.mjs';
 import { getSecureParameter } from '../feed/ssm.mjs';
 import { freeClientHash, hashIP, verifyProEntitlement } from './jws.mjs';
+import { verifyPlayPurchase } from './play.mjs';
 import { consumeVisionQuota } from './quota.mjs';
 import { recognizeChessboard } from './vision.mjs';
 
@@ -85,7 +86,15 @@ export const handler = async (event) => {
   }
 
   const sourceIp = event?.requestContext?.http?.sourceIp ?? 'unknown';
-  const pro = verifyProEntitlement(body?.entitlementJWS);
+  let pro = verifyProEntitlement(body?.entitlementJWS);
+  if (!pro.isPro && (body.playProductId != null || body.playPurchaseToken != null)) {
+    try {
+      pro = await verifyPlayPurchase(body.playProductId, body.playPurchaseToken);
+    } catch {
+      return reply(503, { error: 'purchase_verification_unavailable' });
+    }
+    if (!pro.isPro) return reply(403, { error: 'purchase_required' });
+  }
   const ipHash = hashIP(sourceIp);
   const clientHash = freeClientHash({
     appTransactionJWS: body?.appTransactionJWS,

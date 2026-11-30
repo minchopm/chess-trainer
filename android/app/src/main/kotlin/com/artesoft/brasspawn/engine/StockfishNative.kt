@@ -16,7 +16,8 @@ internal object StockfishNative {
         fun onBestMove(bestMove: String, ponder: String)
     }
 
-    external fun engineInfo(): String
+    external fun engineInfo(handle: Long): String
+    external fun createReckless(network: String): Long
     external fun create(): Long
     external fun destroy(handle: Long)
     external fun loadNetworks(handle: Long, big: String, small: String): Boolean

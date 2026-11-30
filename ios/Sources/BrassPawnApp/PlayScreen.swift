@@ -285,7 +285,7 @@ final class PlayModel {
             mistakes: graded.filter { $0 == .mistake }.count,
             inaccuracies: graded.filter { $0 == .inaccuracy }.count,
             costliest: losses.max().flatMap { worst in
-                worst < 60 ? "No serious errors — that is the game to build on." : nil
+                worst < 60 ? L.t("play.noSeriousErrors", "No serious errors — that is the game to build on.") : nil
             }
         )
     }
@@ -568,7 +568,7 @@ struct PlayScreen: View {
                     : L.t("play.black", "Black"))
             }
 
-            BrassToggle("Coach me after every move", isOn: Binding(
+            BrassToggle(L.t("play.coachToggle", "Coach me after every move"), isOn: Binding(
                 get: { model.coachingEnabled }, set: { model.coachingEnabled = $0 }
             ))
 
@@ -604,8 +604,8 @@ struct PlayScreen: View {
             if model.premoveCount > 0 {
                 Label {
                     Text(model.premoveCount == 1
-                        ? "1 move queued — it plays as soon as the engine has moved."
-                        : "\(model.premoveCount) moves queued — they play in order, and stop if one becomes impossible.")
+                        ? L.t("play.oneQueued", "1 move queued — it plays as soon as the engine has moved.")
+                        : L.t("play.movesQueued", "%lld moves queued — they play in order, and stop if one becomes impossible.", model.premoveCount))
                 } icon: {
                     BrassIcon("bolt.horizontal.circle", size: 18)
                 }
@@ -693,15 +693,8 @@ struct PlayScreen: View {
     }
 
     static func errorBreakdown(_ summary: PlayModel.GameSummary) -> String {
-        func plural(_ count: Int, _ singular: String, _ many: String) -> String {
-            "\(count) \(count == 1 ? singular : many)"
-        }
-        let parts = [
-            plural(summary.blunders, "blunder", "blunders"),
-            plural(summary.mistakes, "mistake", "mistakes"),
-            plural(summary.inaccuracies, "inaccuracy", "inaccuracies"),
-        ]
-        return "Accuracy \(summary.accuracy)% · " + parts.joined(separator: ", ") + "."
+        L.t("play.errorBreakdown", "Accuracy: %1$lld%% · Blunders: %2$lld · Mistakes: %3$lld · Inaccuracies: %4$lld",
+            summary.accuracy, summary.blunders, summary.mistakes, summary.inaccuracies)
     }
 
     private func gradeColor(_ grade: MoveGrade) -> Color {

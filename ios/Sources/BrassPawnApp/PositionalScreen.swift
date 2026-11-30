@@ -139,11 +139,13 @@ final class PositionalModel {
                 before: PositionFeatures(position), after: PositionFeatures(afterBest),
                 move: bestMove, position: position, resulting: afterBest
             )
-            let why = reasons.isEmpty ? "" : " — it \(MoveDescription.join(reasons))"
-            lines.append("The engine prefers \(position.san(for: bestMove))\(why).")
+            let san = position.san(for: bestMove)
+            lines.append(reasons.isEmpty
+                ? L.t("positional.enginePrefers", "The engine prefers %@.", san)
+                : L.t("positional.enginePrefersWhy", "The engine prefers %1$@ — it %2$@.", san, MoveDescription.join(reasons)))
         }
-        lines.append(String(
-            format: L.t("positional.moveCost", "Your move: %.2f · best: %.2f · cost: %.1f%% win probability."),
+        lines.append(L.t(
+            "positional.moveCost", "Your move: %.2f · best: %.2f · cost: %.1f%% win probability.",
             Double(playedCp) / 100, Double(exercise.best.cp) / 100, lost * 100
         ))
         if let pv = exercise.best.pv {
@@ -157,8 +159,8 @@ final class PositionalModel {
         result = Result(
             tone: tone,
             title: tone == .correct
-                ? "\(played) — the engine's choice too"
-                : (tone == .partial ? "\(played) is playable" : "\(played) makes it worse"),
+                ? L.t("positional.sameChoice", "%@ — the engine's choice too", played)
+                : (tone == .partial ? L.t("positional.playable", "%@ is playable", played) : L.t("positional.makesWorse", "%@ makes it worse", played)),
             lines: lines
         )
 
@@ -286,8 +288,8 @@ struct PositionalScreen: View {
                     Rectangle().fill(color(for: model.judgementWasRight ? .correct : .partial)).frame(width: 3)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(model.judgementWasRight
-                             ? "Right read"
-                             : "Engine says: \(correct.label.lowercased()) (\(EngineScore.centipawns(exercise.cp).text))")
+                             ? L.t("positional.rightRead", "Right read")
+                             : L.t("positional.engineSays", "Engine says: %1$@ (%2$@)", correct.label, EngineScore.centipawns(exercise.cp).text))
                             .appFont(.subheadline, weight: .semibold)
                         ForEach(model.summary, id: \.self) { line in
                             Text(line).appFont(.footnote).foregroundStyle(Theatre.ivoryDim)

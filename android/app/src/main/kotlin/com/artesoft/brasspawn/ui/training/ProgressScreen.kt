@@ -87,10 +87,12 @@ fun ProgressScreen(navigator: Navigator) {
                 TodayAndStreakSection(progress)
                 WeakSpotsSection(progress)
                 EngineAndOnlineSection(progress)
+                GuessSection(progress)
                 LibrarySection(
                     puzzles = library.puzzles.size,
                     exercises = library.exercises.size,
                     drills = library.drills.size,
+                    games = library.games.size,
                 )
 
                 ResetProgressButton { confirmsReset = true }
@@ -338,9 +340,13 @@ private fun WeakSpotsSection(progress: TrainingProgress) {
 @Composable
 private fun EngineAndOnlineSection(progress: TrainingProgress) {
     val engineGames = progress.gamesPlayed(RatedPool.Engine)
-    if (engineGames > 0) {
-        ProgressSection(t("progress.engine", "Engine")) {
-            ProgressRow(t("progress.engine", "Engine"), progress.rating(RatedPool.Engine).toString())
+    val durations = progress.rushRecords.map { it.duration.toInt() / 60 }.distinct().sorted()
+    if (engineGames > 0 || durations.isNotEmpty()) {
+        ProgressSection(t("progress.againstTheClock", "Timed & engine")) {
+            for (minutes in durations) {
+                ProgressRow(t("progress.rushMinutes", "Rush · %lld min", minutes), progress.rating(RatedPool.Rush(minutes)).toString())
+            }
+            if (engineGames > 0) ProgressRow(t("progress.engine", "Engine"), progress.rating(RatedPool.Engine).toString())
             Spacer(Modifier.height(4.dp))
             Body(
                 t(
@@ -380,11 +386,29 @@ private fun EngineAndOnlineSection(progress: TrainingProgress) {
 }
 
 @Composable
-private fun LibrarySection(puzzles: Int, exercises: Int, drills: Int) {
+private fun GuessSection(progress: TrainingProgress) {
+    val stats = progress.eloGuessStats
+    if (stats.judged == 0) return
+    ProgressSection(t("progress.guessTheElo", "Guess the Elo")) {
+        ProgressRow(t("progress.gamesJudged", "Games judged"), stats.judged.toString())
+        ProgressRow(t("progress.averageMiss", "Average miss"), t("guess.points", "%lld points", stats.averageError))
+        ProgressRow(t("progress.closest", "Closest"), t("guess.points", "%lld points", stats.bestError))
+        if (kotlin.math.abs(stats.bias) >= 40) {
+            val note = if (stats.bias > 0)
+                t("progress.biasHigh", "You read games as stronger than they are, by %lld points on average.", stats.bias)
+            else t("progress.biasLow", "You read games as weaker than they are, by %lld points on average.", -stats.bias)
+            Body(note, size = 12, color = Theatre.ivoryFaint)
+        }
+    }
+}
+
+@Composable
+private fun LibrarySection(puzzles: Int, exercises: Int, drills: Int, games: Int) {
     ProgressSection(t("progress.library", "Library")) {
         ProgressRow(t("progress.tacticsPuzzles", "Tactics puzzles"), puzzles.toString())
         ProgressRow(t("progress.positional", "Positional"), exercises.toString())
         ProgressRow(t("progress.endgames", "Endgames"), drills.toString())
+        ProgressRow(t("progress.games", "Games"), games.toString())
     }
 }
 

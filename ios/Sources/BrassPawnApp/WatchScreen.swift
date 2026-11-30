@@ -261,7 +261,7 @@ struct ReplayViewer: View {
             position: index,
             count: plies.count,
             isPlaying: isPlaying,
-            speedLabel: "\(playbackSpeed.formatted())×",
+            speedLabel: "\(playbackSpeed.formatted(.number.locale(L.language.locale)))×",
             onSeek: { player?.seek(to: $0) },
             onToggle: { player?.toggle() },
             onCycleSpeed: cycleSpeed,

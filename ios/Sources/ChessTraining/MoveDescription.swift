@@ -181,7 +181,7 @@ public enum MoveDescription {
                 $0.color == color && $0.kind == .rook && ($0.onOpenFile || $0.onHalfOpenFile)
             }
             if !activeRooks.isEmpty {
-                let squares = activeRooks.map { "\($0.square)" }.joined(separator: " and ")
+                let squares = Self.join(activeRooks.map { "\($0.square)" })
                 points.append(activeRooks.count > 1
                     ? L.t("summary.rooksOpenLines", "%@ rooks on %@ control open lines.", side, squares)
                     : L.t("summary.rookOpenLines", "%@ rook on %@ controls open lines.", side, squares))

@@ -30,7 +30,7 @@ struct TodayScreen: View {
             content
         }
         .background(Theatre.ink.ignoresSafeArea())
-        .task { await feed.refresh() }
+        .task(id: ObjectIdentifier(feed)) { await feed.refresh() }
         .task(id: "\(navigator.pendingStory ?? "")|\(feed.stories.count)") { openPending() }
         .appCover(item: $open, onDismiss: { openAt = nil }) { story in
             StoryScreen(story: story, replayFrom: openAt)
@@ -182,6 +182,7 @@ struct TodayScreen: View {
     private func dayName(_ iso: String) -> String {
         guard let day = FeedStory.dayFormatter.date(from: iso) else { return iso }
         var style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+        style.locale = L.language.locale
         style.timeZone = TimeZone(identifier: "UTC")!
         return day.formatted(style)
     }
@@ -247,7 +248,7 @@ struct TodayScreen: View {
     /// Whether the reader is reading the app in English, in which case the
     /// written headline says more than the one the app can build.
     static var isEnglish: Bool {
-        Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? true
+        L.language.identifier.hasPrefix("en")
     }
 }
 
@@ -530,7 +531,7 @@ struct StoryScreen: View {
                 }
             }
         }
-        .environment(\.locale, Locale(identifier: story.inReadersLanguage ? (Bundle.main.preferredLocalizations.first ?? "en") : "en"))
+        .environment(\.locale, Locale(identifier: story.inReadersLanguage ? L.language.identifier : "en"))
     }
 
     @ViewBuilder
@@ -799,7 +800,7 @@ private struct ShareCard: View {
                     Text(verbatim: L.t("today.after", "After %@", FeedStory.label(ply: key.ply, san: key.played)))
                 }
                 Spacer()
-                Text(verbatim: "Brass Pawn · brasspawn.com")
+                Text(verbatim: L.t("about.brassPawn", "Brass Pawn") + " · brasspawn.com")
             }
             .appFont(size: 9).tracking(1)
             .foregroundStyle(Theatre.ivoryDim)

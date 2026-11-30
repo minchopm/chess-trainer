@@ -21,7 +21,7 @@ import java.io.File
 class StockfishEngine private constructor(private val handle: Long) {
     private val gate = Mutex()
 
-    val name: String = StockfishNative.engineInfo().substringBefore(" by ")
+    val name: String = StockfishNative.engineInfo(handle).substringBefore(" by ")
 
     suspend fun newGame() = gate.withLock {
         withContext(Dispatchers.Default) { StockfishNative.newGame(handle) }
@@ -106,7 +106,7 @@ class StockfishEngine private constructor(private val handle: Long) {
         private fun ceilingMs(movetimeMs: Int): Int =
             if (movetimeMs <= 0) HARD_CEILING_MS else minOf(movetimeMs + 1_500, HARD_CEILING_MS)
 
-        @Volatile private var shared: StockfishEngine? = null
+        private val engines = mutableMapOf<Boolean, StockfishEngine>()
         private val opening = Mutex()
 
         /**
@@ -115,19 +115,20 @@ class StockfishEngine private constructor(private val handle: Long) {
          * seconds once, on first launch after an install or update.
          */
         suspend fun shared(context: Context, onProgress: (Float) -> Unit = {}): StockfishEngine {
-            shared?.let { return it }
+            val reckless = com.artesoft.brasspawn.data.Settings.shared(context).reckless
             return opening.withLock {
-                shared ?: withContext(Dispatchers.IO) {
-                    val networks = Networks.install(context.applicationContext, onProgress)
-                    val handle = StockfishNative.create()
-                    if (!StockfishNative.loadNetworks(handle, networks.big.path, networks.small.path)) {
+                engines[reckless] ?: withContext(Dispatchers.IO) {
+                    val networks = Networks.install(context.applicationContext, reckless, onProgress)
+                    val handle = if (reckless) StockfishNative.createReckless(networks.first().path) else StockfishNative.create()
+                    if (handle == 0L) throw EngineException("The engine network could not be loaded.")
+                    if (!reckless && !StockfishNative.loadNetworks(handle, networks.first().path, networks.last().path)) {
                         StockfishNative.destroy(handle)
-                        throw EngineException("The Stockfish neural network could not be read at ${networks.big.path}.")
+                        throw EngineException("The Stockfish neural network could not be read at ${networks.first().path}.")
                     }
                     val threads = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
                     StockfishNative.setOption(handle, "Threads", threads.toString())
                     StockfishNative.setOption(handle, "Hash", "64")
-                    StockfishEngine(handle).also { shared = it }
+                    StockfishEngine(handle).also { engines[reckless] = it }
                 }
             }
         }
@@ -136,12 +137,10 @@ class StockfishEngine private constructor(private val handle: Long) {
 
 /** The two networks, as files Stockfish can open. */
 internal object Networks {
-    class Files(val big: File, val small: File)
-
-    fun install(context: Context, onProgress: (Float) -> Unit): Files {
-        val names = context.assets.list("networks").orEmpty().filter { it.endsWith(".nnue") }
-        if (names.size < 2) throw EngineException("The engine networks are missing from this build.")
-        val dir = File(context.noBackupFilesDir, "networks").apply { mkdirs() }
+    fun install(context: Context, reckless: Boolean, onProgress: (Float) -> Unit): List<File> {
+        val names = context.assets.list("networks").orEmpty().filter { if (reckless) it == "reckless.nnue" else it.startsWith("nn-") && it.endsWith(".nnue") }
+        if (names.size != (if (reckless) 1 else 2)) throw EngineException("The engine networks are missing from this build.")
+        val dir = File(context.noBackupFilesDir, if (reckless) "reckless" else "networks").apply { mkdirs() }
         // A network from an earlier build has a different name: remove it.
         dir.listFiles()?.filter { it.name !in names }?.forEach { it.delete() }
 
@@ -171,7 +170,6 @@ internal object Networks {
             }
             if (!partial.renameTo(target)) throw EngineException("Could not store the engine network $name.")
         }
-        val files = names.map { File(dir, it) }.sortedByDescending { it.length() }
-        return Files(big = files[0], small = files[1])
+        return names.map { File(dir, it) }.sortedByDescending { it.length() }
     }
 }

@@ -292,6 +292,7 @@ struct BrassModalBackdrop<Content: View>: View {
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { onBackdropTap?() }
+                .accessibilityHidden(true)
 
             RadialGradient(
                 colors: [Theatre.brassGlow.opacity(0.55), .clear],
@@ -307,6 +308,7 @@ struct BrassModalBackdrop<Content: View>: View {
                 .padding(24)
         }
         .transition(.opacity.combined(with: .scale(scale: 0.97)))
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
 }

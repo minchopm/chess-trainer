@@ -39,6 +39,8 @@ import com.artesoft.brasspawn.chess.Position
 import com.artesoft.brasspawn.chess.Square
 import com.artesoft.brasspawn.data.Settings
 import com.artesoft.brasspawn.data.SoundBoard
+import com.artesoft.brasspawn.ui.Destination
+import com.artesoft.brasspawn.training.TrainingActivity
 import com.artesoft.brasspawn.data.TrainingStore
 import com.artesoft.brasspawn.data.t
 import com.artesoft.brasspawn.engine.CoachService
@@ -103,6 +105,7 @@ class EndgameModel(context: Context) {
         private set
     var outcome by mutableStateOf<Outcome?>(null)
         private set
+    fun noteAidUsed() { usedHint = true }
     var usedHint by mutableStateOf(false)
         private set
 
@@ -293,6 +296,7 @@ fun EndgameScreen(navigator: Navigator) {
     val store = remember { TrainingStore.shared(context) }
     val settings = remember { Settings.shared(context) }
     val model = remember { EndgameModel(context.applicationContext) }
+    var showValues by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     var engine by remember { mutableStateOf<StockfishEngine?>(null) }
@@ -306,7 +310,17 @@ fun EndgameScreen(navigator: Navigator) {
             .onFailure { engineFailed = true }.getOrNull()
     }
 
+    var startedAttempt by remember { mutableStateOf(false) }
+    fun beginAttempt(): Boolean {
+        if (startedAttempt) return true
+        startedAttempt = store.beginAttempt(TrainingActivity.ENDGAME)
+        if (!startedAttempt) navigator.open(Destination.PURCHASES)
+        return startedAttempt
+    }
+
     fun selectDrill(drill: EndgameDrill?) {
+        showValues = false
+        startedAttempt = false
         hasRecordedCurrent = false
         choosingDrill = false
         model.load(drill)
@@ -370,11 +384,13 @@ fun EndgameScreen(navigator: Navigator) {
                             arrows = model.arrows,
                             showCoordinates = settings.coordinates,
                             darkSet = settings.darkSet,
+                            showValues = showValues,
                             modifier = Modifier.weight(1f),
                             onMove = { move ->
                                 val ready = engine ?: return@ChessBoard
                                 scope.launch {
                                     val current = model.drill ?: return@launch
+                                    if (!beginAttempt()) return@launch
                                     val success = model.play(move, ready) ?: return@launch
                                     if (!hasRecordedCurrent) {
                                         hasRecordedCurrent = true
@@ -506,7 +522,11 @@ fun EndgameScreen(navigator: Navigator) {
                         enabled = engine != null && model.drill != null && !model.isFinished && !model.isThinking,
                     ) {
                         val ready = engine ?: return@ActionButton
-                        scope.launch { model.hint(ready) }
+                        if (beginAttempt()) scope.launch { model.hint(ready) }
+                    }
+                    ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square",
+                        enabled = model.drill != null && !model.isFinished && !model.isThinking) {
+                        if (showValues) showValues = false else if (beginAttempt()) { model.noteAidUsed(); showValues = true }
                     }
                     ActionButton(
                         title = t("endgame.next", "Next"),

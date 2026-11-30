@@ -1,3 +1,4 @@
+import AppLocalization
 import ChessCore
 import Foundation
 
@@ -9,6 +10,8 @@ import Foundation
 /// cannot be translated at all: word order is not a detail other languages
 /// agree with us about.
 public enum L {
+    public static let language = AppLanguage.shared
+
     /// Looks the key up in the app's bundle, falling back to the English source
     /// when there is no catalog — which is what happens in the test bundle, and
     /// what happens for any string a translator has not reached yet.
@@ -17,11 +20,11 @@ public enum L {
     /// because the latter wants a compile-time literal, and these keys are
     /// passed around as values.
     public static func t(_ key: String, _ english: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: english, table: nil)
+        language.text(key, english)
     }
 
     public static func t(_ key: String, _ english: String, _ arguments: CVarArg...) -> String {
-        String(format: t(key, english), arguments: arguments)
+        String(format: t(key, english), locale: language.locale, arguments: arguments)
     }
 
     public static func color(_ color: PieceColor) -> String {

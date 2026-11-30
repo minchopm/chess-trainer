@@ -52,13 +52,14 @@ let package = Package(
         // have been run before this package will build. AGPLv3; see NOTICE.md.
         .binaryTarget(name: "CReckless", path: "Vendor/Reckless/CReckless.xcframework"),
 
-        .target(name: "ChessEngine", dependencies: ["CStockfish", "CReckless", "ChessCore"]),
+        .target(name: "AppLocalization"),
+        .target(name: "ChessEngine", dependencies: ["AppLocalization", "CStockfish", "CReckless", "ChessCore"]),
         .testTarget(name: "ChessEngineTests", dependencies: ["ChessEngine"]),
 
         // Everything the trainer knows that is not a rule of chess: what a
         // position's features are, how good a move was, what to show next.
         // Deliberately free of the engine so it can be tested without one.
-        .target(name: "ChessTraining", dependencies: ["ChessCore"]),
+        .target(name: "ChessTraining", dependencies: ["AppLocalization", "ChessCore"]),
         .testTarget(name: "ChessTrainingTests", dependencies: ["ChessTraining"]),
 
         // Command-line driver for diagnosing engine problems.

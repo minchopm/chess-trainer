@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+}
+
+val uploadProperties = file(providers.environmentVariable("BRASSPAWN_ANDROID_SIGNING").orNull
+    ?: "${System.getProperty("user.home")}/.config/photovault/android/upload.properties")
+val upload = Properties().apply {
+    if (uploadProperties.isFile) uploadProperties.inputStream().use { load(it) }
 }
 
 android {
@@ -13,7 +21,7 @@ android {
         applicationId = "com.artesoft.brasspawn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.5.0"
 
         ndk {
@@ -33,15 +41,23 @@ android {
         signingConfigs.getByName("debug").storeFile = file(path)
     }
 
+    signingConfigs {
+        if (uploadProperties.isFile) create("upload") {
+            storeFile = uploadProperties.parentFile.resolve(upload.getProperty("storeFile"))
+            storePassword = upload.getProperty("storePassword")
+            keyAlias = upload.getProperty("keyAlias")
+            keyPassword = upload.getProperty("keyPassword")
+        }
+    }
     buildTypes {
         debug {
-            // Online play. The development server (CloudRush: cmd/brasspawn-dev) on the machine running the
-            // emulator is the default; override with -PonlineBaseUrl=https://host:port
-            val online = providers.gradleProperty("onlineBaseUrl").orNull ?: "http://10.0.2.2:8787"
+            // Override with -PonlineBaseUrl=http://10.0.2.2:8787 for the emulator development server.
+            val online = providers.gradleProperty("onlineBaseUrl").orNull ?: "https://chat-api.wonek.com:5433"
             buildConfigField("String", "ONLINE_BASE_URL", "\"$online\"")
             buildConfigField("boolean", "INTERNAL_TOOLS", "true")
         }
         release {
+            if (uploadProperties.isFile) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -75,6 +91,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation("com.android.billingclient:billing-ktx:9.1.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -111,6 +128,7 @@ abstract class GatherAssets : DefaultTask() {
         val out = outputDir.get()
         files.sync {
             into(out)
+            from(root.dir("web/public/overture")) { include("*.mp4"); into("overture") }
             from(root.dir("data")) {
                 include("tactics.json", "positions.json", "endgames.json", "classics.json", "games.json")
                 into("data")
@@ -136,11 +154,18 @@ abstract class GatherAssets : DefaultTask() {
             from(ios.dir("Resources/Sounds")) { include("*.wav"); into("sounds") }
             from(ios.dir("Resources/Fonts")) { include("*.ttf"); into("fonts") }
             from(ios.dir("Resources/Legal")) { into("legal") }
-            // Stockfish's two networks; Reckless is not in the Android build.
-            from(ios.dir("Resources/Networks")) { include("nn-*.nnue"); into("networks") }
+            // Both engines read their network from a file.
+            from(ios.dir("Resources/Networks")) { include("nn-*.nnue", "reckless.nnue"); into("networks") }
+        }
+        val web = root.dir("web").asFile
+        val esbuild = web.resolve("node_modules/.bin/esbuild")
+        if (!esbuild.isFile) processes.exec { workingDir(web); commandLine("npm", "ci", "--no-audit", "--no-fund") }
+        processes.exec {
+            commandLine(esbuild.path, root.file("android/tools/board3d.ts").asFile.path, "--bundle", "--minify",
+                "--target=chrome90", "--outfile=" + out.file("board3d/board.js").asFile.path)
         }
         val networks = out.dir("networks").asFile.listFiles().orEmpty().count { it.name.endsWith(".nnue") }
-        if (networks < 2) throw GradleException("The engine networks are missing. Run: sh ios/scripts/fetch-networks.sh")
+        if (networks < 3) throw GradleException("The engine networks are missing. Run: sh ios/scripts/fetch-networks.sh")
         processes.exec {
             commandLine(
                 "python3", stringsScript.get().asFile.path, ios.file("App/Localizable.xcstrings").asFile.path,
@@ -154,11 +179,14 @@ val gatherAssets = tasks.register<GatherAssets>("gatherAssets") {
     val root = rootProject.layout.projectDirectory.dir("..")
     repo.set(root)
     sources.from(
+        root.dir("web/src/app/board"), root.dir("web/src/app/three"), root.file("web/package-lock.json"),
+        root.file("android/tools/board3d.ts"),
+        root.dir("web/public/overture").asFileTree.matching { include("*.mp4") },
         root.dir("data").asFileTree.matching { include("tactics.json", "positions.json", "endgames.json", "classics.json", "games.json") },
         root.dir("ios/Resources/BoardAssets.xcassets"), root.dir("ios/Resources/Assets.xcassets/BrassIcons"),
         root.dir("ios/Resources/AppIcon.icon/Assets"),
         root.dir("ios/Resources/Sounds"), root.dir("ios/Resources/Fonts"), root.dir("ios/Resources/Legal"),
-        root.dir("ios/Resources/Networks").asFileTree.matching { include("nn-*.nnue") },
+        root.dir("ios/Resources/Networks").asFileTree.matching { include("nn-*.nnue", "reckless.nnue") },
         root.file("ios/App/Localizable.xcstrings"),
     )
     stringsScript.set(rootProject.layout.projectDirectory.file("tools/strings.py"))
