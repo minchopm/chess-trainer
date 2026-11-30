@@ -129,13 +129,14 @@ struct MenuScreen: View {
     private var accountActions: some View {
         HStack(spacing: 0) {
             #if canImport(UIKit)
-            menuAction(
-                symbol: "camera.viewfinder",
-                label: L.t("board.scanPhoto", "Scan board")
-            ) {
+            ScanBoardButton {
                 navigator.scanBoardFromPhoto()
                 onChoose(.play)
+            } label: {
+                menuIcon("camera.viewfinder")
             }
+            .buttonStyle(BrassPressStyle())
+            .accessibilityLabel(L.t("board.scanPhoto", "Scan board"))
 
             Rectangle()
                 .fill(Theatre.brassDeep.opacity(0.65))
@@ -179,12 +180,16 @@ struct MenuScreen: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            BrassIcon(symbol, size: 23)
-                .foregroundStyle(Theatre.brassHot.opacity(0.9))
-                .frame(width: 46, height: 42)
+            menuIcon(symbol)
         }
         .buttonStyle(BrassPressStyle())
         .accessibilityLabel(label)
+    }
+
+    private func menuIcon(_ symbol: String) -> some View {
+        BrassIcon(symbol, size: 23)
+            .foregroundStyle(Theatre.brassHot.opacity(0.9))
+            .frame(width: 46, height: 42)
     }
 
     private var title: some View {

@@ -57,6 +57,8 @@ public final class SubscriptionStore {
     /// stop spinning and offer to try again instead.
     public private(set) var hasAttemptedLoad = false
 
+    private(set) var offers: [String: Product.SubscriptionOffer] = [:]
+
     private var updates: Task<Void, Never>?
 
     public var isBusy: Bool { isCheckingEntitlement || activity != nil }
@@ -84,6 +86,7 @@ public final class SubscriptionStore {
     public func prepare() async {
         await refreshEntitlement()
         await loadProducts()
+        await refreshOffers()
     }
 
     public func refreshEntitlement() async {
@@ -178,6 +181,38 @@ public final class SubscriptionStore {
         }
     }
 
+    func refreshOffers() async {
+        var available: [String: Product.SubscriptionOffer] = [:]
+        for product in [monthly, yearly].compactMap({ $0 }) where canBuy(product) {
+            available[product.id] = await eligibleOffer(for: product)
+        }
+        offers = available
+    }
+
+    private func eligibleOffer(for product: Product) async -> Product.SubscriptionOffer? {
+        guard let info = product.subscription else { return nil }
+        if #available(iOS 18, macOS 15, *), !info.winBackOffers.isEmpty {
+            for status in (try? await info.status) ?? [] {
+                guard case .verified(let renewal) = status.renewalInfo else { continue }
+                for id in renewal.eligibleWinBackOfferIDs {
+                    if let offer = info.winBackOffers.first(where: { $0.id == id }) { return offer }
+                }
+            }
+        }
+        if let intro = info.introductoryOffer, await info.isEligibleForIntroOffer { return intro }
+        return nil
+    }
+
+    func redeemed(_ result: Result<Void, Error>) async {
+        switch result {
+        case .success:
+            await prepare()
+        case .failure(let error):
+            if case StoreKitError.userCancelled = error { return }
+            show(error.localizedDescription, error: true)
+        }
+    }
+
     public func purchase(_ product: Product) async {
         guard activity == nil, canBuy(product) else { return }
         let before = ownership
@@ -187,7 +222,18 @@ public final class SubscriptionStore {
         defer { activity = nil }
 
         do {
-            switch try await buy(product) {
+            let displayedOffer = offers[product.id]
+            let currentOffer = await eligibleOffer(for: product)
+            guard displayedOffer == currentOffer else {
+                offers[product.id] = currentOffer
+                show(L.t("store.offerChanged", "This offer or plan has changed. Review the updated price and try again."))
+                return
+            }
+            var options: Set<Product.PurchaseOption> = []
+            if #available(iOS 18, macOS 15, *), let currentOffer, currentOffer.type == .winBack {
+                options.insert(.winBackOffer(currentOffer))
+            }
+            switch try await buy(product, options: options) {
             case .success(let verification):
                 guard case .verified(let transaction) = verification else {
                     show(L.t("store.unverified", "That purchase could not be verified."), error: true)
@@ -225,13 +271,13 @@ public final class SubscriptionStore {
     /// The purchase, confirmed in the window the paywall is in. Left to find
     /// one itself, StoreKit guesses, and on an iPad or a Mac it can guess
     /// wrong and fail with "Unable to Complete Request".
-    private func buy(_ product: Product) async throws -> Product.PurchaseResult {
+    private func buy(_ product: Product, options: Set<Product.PurchaseOption>) async throws -> Product.PurchaseResult {
         #if canImport(UIKit)
         if let scene = activeScene {
-            return try await product.purchase(confirmIn: scene)
+            return try await product.purchase(confirmIn: scene, options: options)
         }
         #endif
-        return try await product.purchase()
+        return try await product.purchase(options: options)
     }
 
     #if canImport(UIKit)

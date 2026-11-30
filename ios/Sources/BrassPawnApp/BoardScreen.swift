@@ -628,7 +628,7 @@ struct BoardScreen: View {
                 }
                 .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
                 #if canImport(UIKit)
-                Button(L.t("board.scanPhoto", "Scan board")) { isPhotographing = true }
+                ScanBoardButton { isPhotographing = true } label: { Text(L.t("board.scanPhoto", "Scan board")) }
                     .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
                 #endif
             }

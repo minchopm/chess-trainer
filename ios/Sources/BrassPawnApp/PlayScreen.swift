@@ -580,7 +580,7 @@ struct PlayScreen: View {
             .padding(.top, 4)
 
             #if canImport(UIKit)
-            Button {
+            ScanBoardButton {
                 navigator.scanBoardFromPhoto()
             } label: {
                 HStack(spacing: 7) {

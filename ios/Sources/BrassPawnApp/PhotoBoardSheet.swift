@@ -7,6 +7,22 @@ import SwiftUI
 #if canImport(UIKit)
 import UIKit
 
+/// All three scanner entry points use the same verified StoreKit entitlement.
+struct ScanBoardButton<Label: View>: View {
+    @Environment(AppModel.self) private var app
+    @State private var showsPurchases = false
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button {
+            if app.store.isPro { action() } else { showsPurchases = true }
+        } label: { label() }
+        .disabled(app.store.isCheckingEntitlement)
+        .appCover(isPresented: $showsPurchases) { PaywallView(forBoardScan: true) }
+    }
+}
+
 /// The camera, for a board that is in front of you rather than in your library.
 private struct CameraPicker: UIViewControllerRepresentable {
     let onCapture: (UIImage) -> Void
@@ -162,6 +178,7 @@ struct PhotoBoardSheet: View {
             PaywallView(boardScanLimit: true)
         }
         .onChange(of: app.store.isPro) { _, isPro in
+            if !isPro { isPresented = false }
             if isPro, case .freeLimitReached = visionError {
                 visionError = nil
             }

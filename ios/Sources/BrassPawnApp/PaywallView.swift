@@ -17,6 +17,7 @@ struct PaywallView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State private var redeemsCode = false
     @State private var showsAbout = false
     @State private var selectedOffer: Offer = .yearly
     /// What the player just ran out of, so the screen can say so.
@@ -26,6 +27,7 @@ struct PaywallView: View {
     var playingOn = false
     /// Opened when today's free AI board scan has been used.
     var boardScanLimit = false
+    var forBoardScan = false
     /// Opened when reading an older archived Premium Article.
     var premiumArchive = false
 
@@ -56,6 +58,11 @@ struct PaywallView: View {
         }
         .background(Theatre.ink.ignoresSafeArea())
         .task { await store.prepare() }
+        #if canImport(UIKit)
+        .offerCodeRedemption(isPresented: $redeemsCode) { result in
+            Task { await store.redeemed(result) }
+        }
+        #endif
         .onChange(of: store.isPro) { _, isPro in if isPro { dismiss() } }
         .appCover(isPresented: $showsAbout) { AboutScreen() }
     }
@@ -82,6 +89,7 @@ struct PaywallView: View {
     }
 
     private var runOutText: String {
+        if forBoardScan { return L.t("board.scanPhoto", "Scan board") + " · " + L.t("store.title", "Brass Pawn Pro") }
         if boardScanLimit {
             return L.t("store.doneBoardScan", "Today's free AI board scan has been used.")
         }
@@ -134,6 +142,17 @@ struct PaywallView: View {
                         .appFont(.caption2)
                         .foregroundStyle(Theatre.ivoryDim)
                 }
+            }
+
+            if let product = selectedProduct, let offer = store.offers[product.id], let subscription = product.subscription {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(offerTitle(offer)).appFont(.caption, weight: .semibold)
+                    Text(offerTerms(offer)).appFont(.subheadline, weight: .semibold)
+                    Text(L.t("store.offerRenewal", "Then %@ every %@. Auto-renews. Cancel anytime.",
+                             product.displayPrice, duration(subscription.subscriptionPeriod)))
+                        .appFont(.caption)
+                }
+                .foregroundStyle(Theatre.brassHot)
             }
 
             // Why it costs anything at all, before what it buys.
@@ -254,7 +273,7 @@ struct PaywallView: View {
     private var purchaseAction: some View {
         if !hasProducts, store.hasAttemptedLoad {
             Button {
-                Task { await store.loadProducts() }
+                Task { await store.prepare() }
             } label: {
                 Text(L.t("store.tryAgain", "Try again"))
                     .appFont(size: 12, weight: .semibold)
@@ -278,7 +297,7 @@ struct PaywallView: View {
                             ? L.t("store.changePlan", "Change plan")
                             : L.t("store.subscribe", "Subscribe"))
                     Spacer()
-                    Text(product.displayPrice).monospacedDigit()
+                    Text(store.offers[product.id]?.displayPrice ?? product.displayPrice).monospacedDigit()
                 }
                 .appFont(size: 12, weight: .semibold)
                 .frame(maxWidth: .infinity)
@@ -286,6 +305,11 @@ struct PaywallView: View {
             .buttonStyle(SubscriptionActionButtonStyle(prominent: true, enabled: !store.isBusy))
             .disabled(store.isBusy)
         }
+
+        #if canImport(UIKit)
+        footerAction("giftcard", L.t("store.redeemCode", "Redeem Offer Code")) { redeemsCode = true }
+            .accessibilityIdentifier("billing-redeem")
+        #endif
 
         if let ownership = store.ownership, !ownership.isLifetime {
             Text(selectedOffer == .lifetime
@@ -336,6 +360,11 @@ struct PaywallView: View {
                     .appFont(.caption2)
                     .foregroundStyle(Theatre.ivoryFaint)
                     .multilineTextAlignment(.leading)
+                if let id = product(offer)?.id, let discount = store.offers[id] {
+                    Text(offerTitle(discount) + " · " + offerTerms(discount))
+                        .appFont(.caption, weight: .semibold)
+                        .foregroundStyle(Theatre.brassHot)
+                }
                 if current {
                     Text(L.t("store.currentPlan", "Current plan"))
                         .appFont(.caption2, weight: .semibold)
@@ -426,6 +455,38 @@ struct PaywallView: View {
     /// on sale here.
     private var selectedProduct: Product? {
         product(selectedOffer) ?? store.yearly ?? store.monthly ?? store.lifetime
+    }
+
+    private func offerTitle(_ offer: Product.SubscriptionOffer) -> String {
+        if #available(iOS 18, macOS 15, *), offer.type == .winBack {
+            return L.t("store.winBackOffer", "Welcome back offer")
+        }
+        return L.t("store.introOffer", "Introductory offer")
+    }
+
+    private func duration(_ period: Product.SubscriptionPeriod, count: Int = 1) -> String {
+        let value = period.value * count
+        let components: DateComponents
+        switch period.unit {
+        case .day: components = DateComponents(day: value)
+        case .week: components = DateComponents(weekOfMonth: value)
+        case .month: components = DateComponents(month: value)
+        case .year: components = DateComponents(year: value)
+        @unknown default: return value.formatted()
+        }
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        return formatter.string(from: components) ?? value.formatted()
+    }
+
+    private func offerTerms(_ offer: Product.SubscriptionOffer) -> String {
+        let total = duration(offer.period, count: offer.periodCount)
+        switch offer.paymentMode {
+        case .freeTrial: return L.t("store.offerFree", "%@ free", total)
+        case .payAsYouGo where offer.periodCount > 1:
+            return L.t("store.offerInstallments", "%@ every %@ for %@", offer.displayPrice, duration(offer.period), total)
+        default: return L.t("store.offerUpfront", "%@ for %@", offer.displayPrice, total)
+        }
     }
 
     private func storeDisplayName(_ product: Product?, fallback: String) -> String {
