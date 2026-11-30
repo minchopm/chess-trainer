@@ -1,9 +1,5 @@
 package com.artesoft.brasspawn.ui
 
-import android.graphics.SurfaceTexture
-import android.media.MediaPlayer
-import android.view.Surface
-import android.view.TextureView
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -12,17 +8,14 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.artesoft.brasspawn.data.Billing
 import com.artesoft.brasspawn.data.t
 
@@ -35,19 +28,36 @@ fun MenuScreen(navigator: Navigator) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Theatre.ink)) {
         val wide = maxWidth > maxHeight * 1.15f
         val face = LocalFaces.current
-        val width = if (wide) minOf(400.dp, maxWidth * .40f) else minOf(460.dp, maxWidth - 40.dp)
-        val art = if (wide) Modifier.fillMaxWidth(.65f).fillMaxHeight().align(Alignment.CenterEnd)
-            else Modifier.fillMaxWidth().fillMaxHeight(.65f).align(Alignment.TopCenter)
-        MenuBoardFilm(wide, art)
+        val width = if (wide) minOf(400.dp, maxWidth * .34f) else minOf(460.dp, maxWidth - 44.dp)
+        val carving = com.artesoft.brasspawn.data.TrainingStore.shared(context).progress.appearance.carving
+        var caption by remember(carving) { mutableStateOf<MenuGameCaption?>(null) }
+        val column = if (wide) width else 0.dp
+        val apron = if (wide) 0.dp else 215.dp
+        val sceneWidth = maxWidth + column
+        val sceneHeight = maxHeight + apron
+        Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+            MenuBoardScene(carving, Modifier.absoluteOffset(x = column / 2, y = -apron / 2).requiredSize(sceneWidth, sceneHeight)) { caption = it }
+        }
+        if (navigator.current != Destination.MENU) {
+            PlayChoices(navigator)
+            return@BoxWithConstraints
+        }
         Column(Modifier.align(if (wide) Alignment.CenterStart else Alignment.Center)
-            .padding(start = if (wide) 16.dp else 0.dp).width(width).fillMaxHeight()
-            .padding(top = if (wide) 16.dp else 48.dp, bottom = 12.dp),
+            .padding(start = if (wide) 26.dp else 0.dp).width(width).fillMaxHeight()
+            .padding(top = if (wide) 16.dp else 40.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             if (wide) Spacer(Modifier.weight(1f))
-            BasicText(t("menu.title", "Brass Pawn"), style = face.display(44, FontWeight.Medium))
+            BasicText(t("menu.title", "Brass Pawn"), style = face.display(44, FontWeight.SemiBold).copy(fontFamily = face.serif))
             BasicText(t("menu.slug", "Play · Train · Watch").uppercase(),
-                style = face.label(10, Theatre.brass).copy(letterSpacing = 4.sp))
-            Spacer(Modifier.weight(1f))
+                style = face.label(10, Theatre.brass).copy(fontFamily = face.mono, letterSpacing = 3.4.sp))
+            if (wide) Spacer(Modifier.height(18.dp)) else Spacer(Modifier.weight(1f))
+            caption?.let { game ->
+                BasicText(game.players, style = face.display(17).copy(fontFamily = face.serif, color = Theatre.ivoryDim,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                Spacer(Modifier.height(3.dp))
+                BasicText(game.occasion, style = face.figures(9, Theatre.ivoryFaint).copy(fontFamily = face.mono, letterSpacing = 1.6.sp))
+                Spacer(Modifier.height(14.dp))
+            }
             val todayShape = CutCornerShape(9.dp)
             Row(Modifier.fillMaxWidth().height(54.dp).clip(todayShape)
                 .background(Brush.verticalGradient(listOf(Theatre.ink4, Theatre.ink2)))
@@ -58,18 +68,21 @@ fun MenuScreen(navigator: Navigator) {
                     Label(t("today.title", "Today"), color = Theatre.brassHot, size = 9)
                     Body(headline ?: t("menu.todayLine", "Stories from the day's top games"), size = 13, maxLines = 1)
                 }
-                Body("›", color = Theatre.ivoryFaint)
+                ForwardChevron()
             }
             Spacer(Modifier.height(8.dp))
             val plate = CutCornerShape(12.dp)
-            Box(Modifier.fillMaxWidth().height(66.dp).clip(plate).background(Theatre.ink3)
-                .border(1.dp, Theatre.brassDeep, plate).clickable(role = Role.Button) { navigator.open(Destination.PLAY) }) {
-                Box(Modifier.align(Alignment.CenterStart).padding(start = 18.dp).size(58.dp).border(1.dp, Theatre.brassHot, CircleShape),
+            Box(Modifier.fillMaxWidth().height(76.dp).clickable(role = Role.Button) { navigator.open(Destination.PLAY_MENU) }) {
+                Box(Modifier.fillMaxSize().padding(vertical = 7.dp).clip(plate)
+                    .background(Brush.linearGradient(listOf(Theatre.ink3, Theatre.ink2))).border(.8.dp, Theatre.brassDeep, plate))
+                Box(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(70.dp)
+                    .background(Brush.radialGradient(listOf(Theatre.brassDeep, Theatre.ink2)), CircleShape)
+                    .border(1.5.dp, Theatre.brassHot, CircleShape).padding(5.dp).border(3.dp, Theatre.brassDeep, CircleShape),
                     contentAlignment = Alignment.Center) {
-                    rememberArt("pieces/white-knight.png")?.let { Image(it, null, Modifier.size(46.dp)) }
+                    rememberArt("pieces/white-knight.png")?.let { Image(it, null, Modifier.offset(y = (-3.75).dp).size(48.dp)) }
                 }
                 BasicText(t("progress.play", "Play").uppercase(), Modifier.align(Alignment.Center),
-                    style = face.label(27, Theatre.ivory).copy(letterSpacing = 4.sp))
+                    style = face.label(29, Theatre.ivory).copy(letterSpacing = 4.sp))
             }
             Spacer(Modifier.height(8.dp))
             Row {
@@ -86,12 +99,17 @@ fun MenuScreen(navigator: Navigator) {
         }
         val billing = Billing.shared(LocalContext.current)
         val shape = CutCornerShape(10.dp)
+        Row(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 5.dp)
+            .clip(shape).background(Theatre.ink3).border(1.dp, Theatre.brassDeep, shape)) {
+            MenuAction(t("online.rankList", "Rank list"), "trophy.fill") { navigator.open(Destination.RANKS) }
+            MenuAction(t("store.title", "Brass Pawn Pro"), "creditcard") { navigator.open(Destination.PURCHASES) }
+        }
         Row(Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 5.dp)
             .clip(shape).background(Theatre.ink3).border(1.dp, Theatre.brassDeep, shape)) {
             MenuAction(t("board.scanPhoto", "Scan board"), "camera.viewfinder") {
                 navigator.open(if (billing.hasAccess) Destination.SCAN else Destination.PURCHASES)
             }
-            MenuAction(t("store.title", "Brass Pawn Pro"), "creditcard") { navigator.open(Destination.PURCHASES) }
+            MenuAction(t("online.friends", "Friends"), "person.2.fill") { navigator.open(Destination.FRIENDS) }
             MenuAction(t("settings.settings", "Settings"), "gearshape") { navigator.open(Destination.SETTINGS) }
         }
     }
@@ -101,10 +119,7 @@ fun MenuScreen(navigator: Navigator) {
 private fun MenuAction(label: String, symbol: String, action: () -> Unit) {
     Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = action)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        if (symbol == "camera.viewfinder") Image(
-            painter = androidx.compose.ui.res.painterResource(com.artesoft.brasspawn.R.drawable.camera_viewfinder),
-            contentDescription = null, modifier = Modifier.size(23.dp)
-        ) else BrassIcon(symbol, 23.dp)
+        BrassIcon(symbol, 23.dp)
     }
 }
 
@@ -117,53 +132,71 @@ private fun MenuTile(title: String, icon: String, modifier: Modifier, action: ()
         .clickable(role = Role.Button, onClick = action),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         BrassIcon(icon, 25.dp)
-        Label(title, size = 9)
+        Spacer(Modifier.height(6.dp))
+        Label(title, size = 8)
     }
 }
 
 @Composable
-private fun MenuBoardFilm(wide: Boolean, modifier: Modifier) {
-    val context = LocalContext.current
-    var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    var prepared by remember { mutableStateOf(false) }
-    var resumed by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        resumed = true
-        if (prepared) player?.start()
-        onPauseOrDispose { resumed = false; if (prepared) player?.pause() }
-    }
-    key(wide) {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            AndroidView(modifier = Modifier.fillMaxWidth().aspectRatio(if (wide) 1.7f else .92f), factory = {
-                TextureView(it).apply {
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
-                            val media = MediaPlayer()
-                            player = media
-                            prepared = false
-                            val surface = Surface(texture)
-                            try {
-                                media.setSurface(surface)
-                                val name = if (wide) "wide" else "tall"
-                                context.assets.openFd("overture/overture-$name.mp4").use { fd ->
-                                    media.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
-                                }
-                                media.isLooping = true
-                                media.setVolume(0f, 0f)
-                                media.setOnPreparedListener { if (player === it) { prepared = true; if (resumed) it.start() } }
-                                media.prepareAsync()
-                            } catch (_: Exception) { media.release(); player = null }
-                            finally { surface.release() }
-                        }
-                        override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, w: Int, h: Int) {}
-                        override fun onSurfaceTextureUpdated(s: SurfaceTexture) {}
-                        override fun onSurfaceTextureDestroyed(s: SurfaceTexture): Boolean {
-                            prepared = false; player?.setOnPreparedListener(null); player?.release(); player = null
-                            return true
-                        }
-                    }
+private fun ForwardChevron() {
+    BrassIcon("chevron.right", 16.dp)
+}
+
+@Composable
+internal fun PlayChoices(navigator: Navigator) {
+    val local = navigator.current == Destination.LOCAL_MENU
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 760.dp && maxWidth > maxHeight
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Theatre.ink.copy(alpha = .22f), Theatre.ink.copy(alpha = .85f))))) {
+            Screen(title = if (local) t("play.local", "Local game") else t("progress.play", "Play"), onBack = navigator::back,
+                trailing = if (local) null else ({ MenuAction(t("online.friends", "Friends"), "person.2.fill") { navigator.open(Destination.FRIENDS) } })) {}
+            Column(Modifier.weight(1f).widthIn(max = if (wide) 490.dp else 500.dp).fillMaxWidth()
+                .align(if (wide) Alignment.Start else Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp, if (wide) Alignment.CenterVertically else Alignment.Bottom)) {
+                if (local) {
+                    ModeRow(t("play.vsAI", "VS AI"), "cpu") { navigator.open(Destination.PLAY) }
+                    ModeRow(t("play.board", "Board"), "square.grid.3x3") { navigator.openBoard() }
+                } else {
+                    ModeRow(t("play.local", "Local game"), "chess") { navigator.open(Destination.LOCAL_MENU) }
+                    ModeRow(t("play.multiplayer", "Multiplayer"), "globe") { navigator.open(Destination.ONLINE) }
+                    ModeRow(t("play.privateGame", "Private game"), "lock") { navigator.open(Destination.PRIVATE) }
                 }
-            })
+            }
         }
+    }
+}
+
+@Composable
+private fun ModeRow(title: String, icon: String, onClick: () -> Unit) {
+    val shape = CutCornerShape(14.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(Brush.horizontalGradient(listOf(Theatre.ink4, Theatre.ink2)))
+        .border(1.dp, Theatre.brassDeep, shape).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(64.dp).background(Theatre.brassGlow, CircleShape).border(1.dp, Theatre.brassDeep, CircleShape),
+            contentAlignment = Alignment.Center) { BrassIcon(icon, 38.dp) }
+        Body(title, Modifier.weight(1f), size = 22)
+        ForwardChevron()
+    }
+}
+
+@Composable
+internal fun SocialDestination(navigator: Navigator) {
+    val context = LocalContext.current
+    val model = com.artesoft.brasspawn.online.OnlineModel.shared(context)
+    val kind = if (navigator.current == Destination.FRIENDS) PeopleKind.FRIENDS else PeopleKind.RANKS
+    val profile = com.artesoft.brasspawn.online.PlayGamesAccount
+    if (profile.player == null && (profile.connected(context) || model.alias.isBlank())) {
+        Screen(title = if (kind == PeopleKind.FRIENDS) t("online.friends", "Friends") else t("online.rankList", "Rank list"), onBack = navigator::back) { PlayGamesSignIn() }
+        return
+    }
+    DisposableEffect(model) { model.appear(); onDispose { model.disappear() } }
+    LaunchedEffect(model.game, model.state) {
+        if (model.game != null || model.state is com.artesoft.brasspawn.online.OnlineModel.State.Inviting) navigator.open(Destination.PRIVATE)
+    }
+    if (model.isSignedIn) PeopleScreen(model, kind, com.artesoft.brasspawn.match.TimeControl.FIVE, navigator::back)
+    else Screen(title = t("online.players", "Players"), onBack = navigator::back) {
+        if (model.state is com.artesoft.brasspawn.online.OnlineModel.State.Offline)
+            ChipButton(t("common.tryAgain", "Try again")) { model.connect() }
+        else Body(t("online.connecting", "Connecting…"))
     }
 }

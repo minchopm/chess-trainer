@@ -61,5 +61,6 @@
   "pgs.signIn": "Sign in with Google Play Games",
   "pgs.switch": "Choose Play Games profile",
   "pgs.disconnect": "Disconnect Play Games",
-  "pgs.failed": "Could not connect to Play Games. Check your game profile and try again."
+  "pgs.failed": "Could not connect to Play Games. Check your game profile and try again.",
+  "pgs.accountHint": "Use a Play Games profile for matches, ratings and friends across Android devices. Your device account stays available when you disconnect."
 }

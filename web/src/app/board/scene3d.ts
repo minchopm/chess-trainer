@@ -34,7 +34,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { boardTexture, Canvas2D, scratch } from '../three/board';
-import { squareToPosition } from '../three/board-play';
+import { PlayingBoard, squareToPosition } from '../three/board-play';
 import { buildParlourGeometries, PARLOUR_HEIGHT } from '../three/parlour-set';
 import { buildPieceGeometries, PieceKind } from '../three/pieces';
 import { BoardConfig, Carving } from './config';
@@ -176,6 +176,40 @@ export class Board3D {
     this.dragToTurn();
   }
 
+  private titleEye?: Vector3;
+
+  /** Uses the same room and carvings as the interactive board, with the title sequence's moving pieces. */
+  mountTitle(carving: Carving): PlayingBoard {
+    this.renderer.setPixelRatio(Math.min(1.35, window.devicePixelRatio || 1));
+    this.dress(carving);
+    this.room!.coordinates.visible = false;
+    const set = this.turned!;
+    const play = new PlayingBoard(set.geometries, {
+      ivory: set.light[0], ebony: set.dark[0], ivoryLit: set.light[0], ebonyLit: set.dark[0],
+      brass: set.light[1] ?? set.light[0], brassLit: set.light[1] ?? set.light[0],
+    });
+    this.scene.add(play.group);
+    this.azimuth = -0.72;
+    this.elevation = 0.66;
+    this.titleEye = new Vector3();
+    this.frameTitle();
+    return play;
+  }
+
+  frameTitle(): void {
+    if (this.titleEye) this.render();
+  }
+
+  drawTitle(seconds: number): void {
+    if (!this.titleEye) return;
+    this.camera.position.copy(this.titleEye);
+    this.camera.position.x += Math.sin(seconds * .42) * .055;
+    this.camera.position.y += Math.sin(seconds * .31 + 1.2) * .0385;
+    this.camera.position.z += Math.cos(seconds * .36) * .055;
+    this.camera.lookAt(Board3D.target);
+    this.renderer.render(this.scene, this.camera);
+  }
+
   /** Set the position and the set, and draw it. */
   show(position: Position2D, config: BoardConfig): void {
     this.dress(config.carving);
@@ -310,6 +344,7 @@ export class Board3D {
     this.frame++;
     const { distance, shift } = this.fit();
     this.place(distance);
+    this.titleEye?.copy(this.camera.position);
     // The lens moved rather than the camera turned: the fitted board is centred
     // in the frame without changing the angle it is seen from.
     this.camera.updateProjectionMatrix();

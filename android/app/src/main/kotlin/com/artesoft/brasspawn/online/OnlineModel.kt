@@ -19,6 +19,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 
 /**
@@ -75,6 +77,8 @@ class OnlineModel(context: Context, private val player: String? = null) {
         private set
     var alias by mutableStateOf(preferences.getString("alias", "").orEmpty())
         private set
+    var totals by mutableStateOf(listOf(0, 0, 0))
+        private set
     var records by mutableStateOf<Map<Int, Record>>(emptyMap())
         private set
     var game by mutableStateOf<Game?>(null)
@@ -86,7 +90,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
     /** Something the service refused, said once and cleared by the screen. */
     var notice by mutableStateOf<String?>(null)
 
-    val isSignedIn: Boolean get() = account.isNotEmpty() && state !is State.NeedsNickname
+    val isSignedIn: Boolean get() = account.isNotEmpty() && state !is State.NeedsNickname && state !is State.Offline && state != State.Connecting
     fun record(clock: TimeControl): Record = records[clock.minutes] ?: Record.new
 
     // MARK: - Coming and going
@@ -103,13 +107,11 @@ class OnlineModel(context: Context, private val player: String? = null) {
     /** The online screen is gone. A game under way keeps its connection; a search does not. */
     fun disappear() {
         visible = false
-        presence?.cancel()
         when (state) {
             is State.Searching -> cancelSearch()
-            is State.Inviting -> cancelInvite()
             else -> Unit
         }
-        if (game == null) scope.launch { runCatching { api?.gone() } }
+        startPresence()
     }
 
     private suspend fun login(service: OnlineApi, nickname: String?): Login =
@@ -129,6 +131,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
                 ).also { api = it }
                 val login = login(service, nickname ?: alias.ifBlank { null })
                 account = login.account
+                totals = login.totals
                 records = login.records
                 if (login.aliasNeeded) {
                     state = State.NeedsNickname(rejected = false)
@@ -175,7 +178,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
         }
     }
 
-    fun deleteAccount() {
+    fun deleteAccount(onDeleted: () -> Unit = {}) {
         val service = api ?: return
         scope.launch {
             runCatching { service.deleteAccount() }.onFailure { refuse(it); return@launch }
@@ -186,9 +189,11 @@ class OnlineModel(context: Context, private val player: String? = null) {
             api = null
             account = ""
             alias = ""
+            totals = listOf(0, 0, 0)
             records = emptyMap()
             friends = Friends(emptyList(), emptyList(), emptyList(), emptyList())
             state = State.Idle
+            onDeleted()
         }
     }
 
@@ -210,14 +215,65 @@ class OnlineModel(context: Context, private val player: String? = null) {
         val service = api ?: return
         scope.launch {
             try {
-                state = State.Inviting(service.createInvite(clock.minutes))
+                roomOffer = null
+                val invite = service.createInvite(clock.minutes)
+                if (visible && game == null) state = State.Inviting(invite) else service.cancelInvite()
             } catch (error: Exception) {
                 refuse(error)
             }
         }
     }
 
+    var roomOffer by mutableStateOf<Player?>(null)
+        private set
+    private val roomActionLock = Mutex()
+    private var roomOfferExpiry: Job? = null
+    suspend fun updateRoom(room: InviteCode, action: String): Unit = roomActionLock.withLock {
+        val service = api ?: return
+        val current = (state as? State.Inviting)?.invite ?: return
+        if (current.code != room.code || action in setOf("kick", "start") && current.guest != room.guest) return
+        try {
+            val updated = service.roomAction(room, action)
+            if ((state as? State.Inviting)?.invite?.code != room.code) return
+            if (updated != null) {
+                state = State.Inviting(updated)
+                if (updated.guest != null) roomOffer = null
+            } else if (action == "leave") {
+                roomOffer = null
+                state = State.Lobby
+            }
+        } catch (e: OnlineException) {
+            if (e.code == "no-invite" && (state as? State.Inviting)?.invite?.code == room.code) {
+                roomOffer = null
+                state = State.Lobby
+            } else if (action != "status") refuse(e)
+        } catch (e: Exception) {
+            if (action != "status") refuse(e)
+        }
+    }
+
+    fun changeRoom(room: InviteCode, action: String) { scope.launch { updateRoom(room, action) } }
+
+    fun roomFriend(room: InviteCode, friend: Player?) {
+        val service = api ?: return
+        scope.launch {
+            try {
+                if (friend == null) roomOffer?.let { service.cancelOffer(it.id) }
+                else {
+                    val until = service.offerGame(friend.id, room.minutes, room.code)
+                    roomOfferExpiry?.cancel()
+                    roomOfferExpiry = scope.launch {
+                        delay((until * 1000 - System.currentTimeMillis()).coerceAtLeast(0))
+                        if ((state as? State.Inviting)?.invite?.code == room.code && roomOffer?.id == friend.id) roomOffer = null
+                    }
+                }
+                if ((state as? State.Inviting)?.invite?.code == room.code) roomOffer = friend
+            } catch (e: Exception) { refuse(e) }
+        }
+    }
+
     fun cancelInvite() {
+        roomOffer = null
         if (state is State.Inviting) state = State.Lobby
         scope.launch { runCatching { api?.cancelInvite() } }
     }
@@ -226,7 +282,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
         val service = api ?: return
         scope.launch {
             try {
-                service.joinInvite(code.trim().uppercase())
+                service.joinInvite(code.trim().uppercase())?.let { if (game == null) state = State.Inviting(it) }
             } catch (error: Exception) {
                 refuse(error)
             }
@@ -245,7 +301,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
         friends = friends.copy(invites = friends.invites.filterNot { it.id == invite.id })
         scope.launch {
             try {
-                api?.answerOffer(invite.id, accept)
+                api?.answerOffer(invite.id, accept)?.let { if (game == null) state = State.Inviting(it) }
             } catch (error: Exception) {
                 refuse(error)
             }
@@ -284,6 +340,21 @@ class OnlineModel(context: Context, private val player: String? = null) {
             runCatching { service.online() }.onSuccess { onlineNow = it }
         }
     }
+
+    suspend fun requestByCode(code: String): Boolean {
+        val service = api ?: return false
+        return try {
+            service.requestFriend(code)
+            refreshFriends()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    suspend fun history(offset: Int): HistoryPage? = api?.history(offset, account, alias)
 
     fun requestFriend(player: Player) = friendCall { it.requestFriend(player.id) }
     fun acceptFriend(player: Player) = friendCall { it.acceptFriend(player.id) }
@@ -383,6 +454,7 @@ class OnlineModel(context: Context, private val player: String? = null) {
             is OnlineEvent.Matched -> begin(event.match)
             is OnlineEvent.Packet -> game?.takeIf { it.info.id == event.match }?.session?.receive(event.packet)
             is OnlineEvent.Result -> {
+                event.result.totals?.let { totals = it }
                 records = records + (event.result.minutes to event.result.record)
                 game?.takeIf { it.info.id == event.result.match }?.let { current ->
                     current.result = event.result
@@ -396,6 +468,10 @@ class OnlineModel(context: Context, private val player: String? = null) {
             }
             is OnlineEvent.SeekEnded -> if (state is State.Searching) state = State.Lobby
             OnlineEvent.FriendsChanged -> refreshFriends()
+            is OnlineEvent.Declined -> {
+                if (roomOffer?.id == event.from) roomOffer = null
+                if ((state as? State.Offering)?.friend?.id == event.from) state = State.Lobby
+            }
             is OnlineEvent.Invited -> {
                 if (friends.invites.none { it.id == event.invite.id }) friends = friends.copy(invites = friends.invites + event.invite)
             }
@@ -430,11 +506,27 @@ class OnlineModel(context: Context, private val player: String? = null) {
     }
 
     /** Say what this player is doing, while the screen is up: each word lasts five minutes. */
+    private val training get() = com.artesoft.brasspawn.data.TrainingStore.shared(app)
+    val showsOnline get() = training.progress.appearance.showsOnline
+
+    fun showOnline(value: Boolean) {
+        training.update { it.copy(appearance = it.appearance.copy(showsOnline = value)) }
+        startPresence()
+    }
+
     private fun startPresence() {
         presence?.cancel()
         val service = api ?: return
-        if (!visible && game == null) return
+        if (!isSignedIn) return
         presence = scope.launch {
+            if (!inForeground || !showsOnline) {
+                runCatching { service.gone() }
+                while (isActive && inForeground) {
+                    runCatching { service.friends() }.onSuccess { friends = it }
+                    delay(60_000)
+                }
+                return@launch
+            }
             while (isActive) {
                 val (status, minutes) = when (val now = state) {
                     is State.Searching -> "looking" to now.clock.minutes
@@ -451,13 +543,30 @@ class OnlineModel(context: Context, private val player: String? = null) {
     }
 
     companion object {
+        private var inForeground = false
+        fun foreground(value: Boolean) {
+            inForeground = value
+            instance?.let { model ->
+                model.startPresence()
+                if (value && model.isSignedIn) {
+                    model.listen()
+                    model.refreshFriends()
+                } else if (!value && model.game == null) {
+                    model.events?.cancel()
+                    if (model.state is State.Searching) model.cancelSearch()
+                }
+            }
+        }
+
         @Volatile private var instance: OnlineModel? = null
 
         fun shared(context: Context): OnlineModel {
             val selected = PlayGamesAccount.player
             val current = instance
             if (current != null && current.player == selected) return current
+            val oldService = current?.api
             current?.scope?.cancel()
+            if (oldService?.session != null) CoroutineScope(Dispatchers.Main).launch { runCatching { oldService.gone() } }
             return OnlineModel(context, selected).also { instance = it }
         }
     }

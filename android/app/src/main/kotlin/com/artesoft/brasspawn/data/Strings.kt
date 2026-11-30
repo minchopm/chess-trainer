@@ -2,6 +2,11 @@ package com.artesoft.brasspawn.data
 
 import android.content.Context
 import android.os.LocaleList
+import android.app.LocaleManager
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.artesoft.brasspawn.match.L
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -17,9 +22,9 @@ import java.util.Locale
  * at every call site, as on iOS.
  */
 object Strings {
-    @Volatile private var table: Map<String, String> = emptyMap()
+    private var table by mutableStateOf<Map<String, String>>(emptyMap())
     @Volatile private var english: Map<String, String> = emptyMap()
-    @Volatile var language: String = "en"
+    var language by mutableStateOf("en")
         private set
 
     val isRightToLeft: Boolean
@@ -30,11 +35,16 @@ object Strings {
         Json.decodeFromString<JsonObject>(text).mapValues { it.value.jsonPrimitive.content }
     }.getOrDefault(emptyMap())
 
-    private fun availableTables(context: Context): List<String> = runCatching {
+    fun availableTables(context: Context): List<String> = runCatching {
         Json.decodeFromString<List<String>>(context.assets.open("l10n/index.json").bufferedReader().use { it.readText() })
     }.getOrDefault(listOf("en"))
 
     fun load(context: Context, locales: LocaleList = context.resources.configuration.locales) {
+        val saved = selection(context)
+        if (saved.isNotBlank()) {
+            loadExplicit(context, saved)
+            return
+        }
         val available = availableTables(context)
         english = readAssetTable(context, "en")
         val chosen = (0 until locales.size()).firstNotNullOfOrNull { match(locales[it], available) } ?: "en"
@@ -46,6 +56,25 @@ object Strings {
             else -> readAssetTable(context, chosen)
         }
         L.resolver = Strings::lookup
+    }
+
+    fun selection(context: Context): String =
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.getSystemService(LocaleManager::class.java)?.applicationLocales?.takeUnless { it.isEmpty }?.get(0)?.toLanguageTag().orEmpty()
+        } else context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("language", "").orEmpty()
+
+    fun choose(context: Context, tag: String) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.getSystemService(LocaleManager::class.java)?.applicationLocales = LocaleList.forLanguageTags(tag)
+        } else {
+            context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("language", tag).apply()
+        }
+        if (tag.isEmpty()) {
+            val locales = if (Build.VERSION.SDK_INT >= 33) context.getSystemService(LocaleManager::class.java)?.systemLocales ?: context.resources.configuration.locales
+                         else context.resources.configuration.locales
+            load(context, locales)
+            Locale.setDefault(locales[0])
+        } else loadExplicit(context, tag)
     }
 
     /**

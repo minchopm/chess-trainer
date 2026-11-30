@@ -104,7 +104,7 @@ fun ProgressScreen(navigator: Navigator) {
     if (confirmsReset) {
         ConfirmDialog(
             title = t("progress.resetAllProgress", "Reset all progress"),
-            message = t("progress.android.resetMessage", "Your ratings, records and history will be cleared."),
+            message = t("progress.resetMessage", "Your ratings, records and history will be cleared."),
             confirm = t("progress.resetAllProgress", "Reset all progress"),
             dismiss = t("progress.stay", "Stay"),
             onConfirm = {
@@ -112,169 +112,36 @@ fun ProgressScreen(navigator: Navigator) {
                 store.resetProgress()
             },
             onDismiss = { confirmsReset = false },
+            destructive = true,
         )
     }
 }
 
 @Composable
 private fun WhereYouAreSection(progress: TrainingProgress) {
-    val overall = progress.overallRating
     ProgressSection(t("progress.whereYouAre", "Where you are")) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Label(t("progress.overall", "Overall"), size = 10, color = Theatre.brass)
-                BasicText(overall.toString(), style = LocalFaces.current.display(42, FontWeight.SemiBold))
-            }
-            MilestoneSummary(overall)
-        }
-
-        Spacer(Modifier.height(10.dp))
-        MilestoneBar(overall)
-        Spacer(Modifier.height(14.dp))
-
-        DisciplineRow(
-            icon = "target",
-            title = t("progress.tactics", "Tactics"),
-            rating = progress.rating(TrainingMode.TACTICS),
-            games = progress.gamesPlayed(RatedPool.Training(TrainingMode.TACTICS)),
-        )
-        DisciplineRow(
-            icon = "square.grid.3x3.middle.filled",
-            title = t("progress.positional", "Positional"),
-            rating = progress.rating(TrainingMode.POSITIONAL),
-            games = progress.gamesPlayed(RatedPool.Training(TrainingMode.POSITIONAL)),
-        )
-        DisciplineRow(
-            icon = "flag.checkered",
-            title = t("progress.endgames", "Endgames"),
-            rating = progress.rating(TrainingMode.ENDGAME),
-            games = progress.gamesPlayed(RatedPool.Training(TrainingMode.ENDGAME)),
-        )
-
-        Spacer(Modifier.height(8.dp))
-        Body(
-            t(
-                "progress.puzzleRatingsRunAFew",
-                "Puzzle ratings run a few hundred points above over-the-board ratings — treat them as a measure of progress against yourself."
-            ),
-            size = 12,
-            color = Theatre.ivoryFaint,
-        )
-    }
-}
-
-@Composable
-private fun MilestoneSummary(overall: Int) {
-    val reached = ratingMilestones.lastOrNull { overall >= it.elo }
-    val next = ratingMilestones.firstOrNull { overall < it.elo }
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Label(t("progress.android.ladder", "Milestones"), size = 9, color = Theatre.ivoryFaint)
-        if (reached != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BrassIcon("trophy.fill", 15.dp)
-                Body(
-                    "${reached.label} (${reached.elo})",
-                    size = 14,
-                    style = LocalFaces.current.body(14, weight = FontWeight.SemiBold, color = Theatre.brassHot),
-                )
-            }
-        }
-        Body(
-            if (next != null) t("progress.android.nextMilestone", "Next: %1\$@ (%2\$lld)", next.label, next.elo)
-            else t("progress.android.topMilestone", "Highest rung reached"),
-            size = 12,
-            color = Theatre.ivoryDim,
-        )
-    }
-}
-
-@Composable
-private fun MilestoneBar(overall: Int) {
-    val floor = 1000f
-    val ceiling = 2700f
-    val fraction = ((overall - floor) / (ceiling - floor)).coerceIn(0.04f, 1f)
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(CircleShape)
-                .background(Theatre.ink2)
-                .border(0.7.dp, Theatre.rule, CircleShape),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction)
-                    .height(7.dp)
-                    .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(Theatre.brassDeep, Theatre.brassHot))),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (rung in ratingMilestones) {
-                val lit = overall >= rung.elo
-                BasicText(
-                    rung.elo.toString(),
-                    style = LocalFaces.current.figures(10, if (lit) Theatre.brassHot else Theatre.ivoryFaint),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DisciplineRow(icon: String, title: String, rating: Int, games: Int) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BrassIcon(icon, 20.dp)
-        Spacer(Modifier.width(10.dp))
-        Body(title, Modifier.weight(1f), size = 15, color = Theatre.ivory)
-        if (games > 0) {
-            BasicText(
-                "($games)",
-                style = LocalFaces.current.figures(12, Theatre.ivoryFaint),
-            )
-            Spacer(Modifier.width(10.dp))
-        }
-        BasicText(rating.toString(), style = LocalFaces.current.figures(17, Theatre.ivory))
+        ProgressRow(t("progress.overall", "Overall"), progress.overallRating.toString())
+        ProgressRow(t("progress.tactics", "Tactics"), progress.rating(TrainingMode.TACTICS).toString())
+        ProgressRow(t("progress.positional", "Positional"), progress.rating(TrainingMode.POSITIONAL).toString())
+        ProgressRow(t("progress.endgames", "Endgames"), progress.rating(TrainingMode.ENDGAME).toString())
+        Body(t("progress.puzzleRatingsRunAFew", "Puzzle ratings run a few hundred points above over-the-board ratings — treat them as a measure of progress against yourself."), size = 12, color = Theatre.ivoryFaint)
     }
 }
 
 @Composable
 private fun TodayAndStreakSection(progress: TrainingProgress) {
     val today = progress.sessionStats()
-    val totalAttempted = progress.history.size
-    val totalSolved = progress.history.count { it.correct }
     ProgressSection(t("progress.today", "Today")) {
-        ProgressRow(t("progress.dayStreak", "Day streak"), progress.currentStreak.toString(), highlight = progress.currentStreak > 0)
-        if (progress.bestStreak > 1) {
-            ProgressRow(t("progress.android.bestStreak", "Best streak"), progress.bestStreak.toString())
-        }
         ProgressRow(t("progress.attempted", "Attempted"), today.attempted.toString())
         ProgressRow(t("progress.solved", "Solved"), today.solved.toString())
         ProgressRow(t("progress.accuracy", "Accuracy"), "${(today.accuracy * 100).toInt()}%")
-
-        if (totalAttempted > today.attempted) {
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Theatre.ruleSoft))
-            Spacer(Modifier.height(6.dp))
-            ProgressRow(
-                t("progress.android.allTime", "All time"),
-                "$totalSolved / $totalAttempted",
-            )
-        }
+        ProgressRow(t("progress.dayStreak", "Day streak"), progress.currentStreak.toString())
     }
 }
 
 @Composable
 private fun WeakSpotsSection(progress: TrainingProgress) {
-    val weak = progress.weakestThemes().ifEmpty { progress.weakestThemes(limit = 5, minimumSeen = 1) }
+    val weak = progress.weakestThemes()
     if (weak.isEmpty()) return
     val targeted = progress.trainingTargets().map { it.name }.toSet()
 
@@ -301,7 +168,7 @@ private fun WeakSpotsSection(progress: TrainingProgress) {
                                         .border(0.6.dp, Theatre.brass.copy(alpha = 0.5f), CircleShape)
                                         .padding(horizontal = 7.dp, vertical = 2.dp),
                                 ) {
-                                    Label(t("progress.android.targeting", "Targeting"), size = 8, color = Theatre.brassHot)
+                                    Label(t("progress.targeting", "targeting"), size = 8, color = Theatre.brassHot)
                                 }
                             }
                         }
@@ -311,27 +178,7 @@ private fun WeakSpotsSection(progress: TrainingProgress) {
                             style = LocalFaces.current.figures(12, Theatre.ivoryDim),
                         )
                     }
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(Theatre.ink2),
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(theme.record.accuracy.toFloat().coerceIn(0.03f, 1f))
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        theme.record.accuracy >= 0.75 -> Theatre.good
-                                        theme.record.accuracy >= 0.5 -> Theatre.warn
-                                        else -> Theatre.bad
-                                    }
-                                ),
-                        )
-                    }
+
                 }
             }
         }
@@ -360,18 +207,23 @@ private fun EngineAndOnlineSection(progress: TrainingProgress) {
         }
     }
 
-    val playedClocks = TimeControl.entries.filter { progress.gamesPlayed(RatedPool.Online(it.minutes)) > 0 }
-    if (playedClocks.isNotEmpty()) {
+    val account = com.artesoft.brasspawn.online.OnlineModel.shared(LocalContext.current)
+    val online = account.takeIf { it.isSignedIn }
+    val totals = online?.totals ?: listOf(progress.onlineWins, progress.onlineLosses, progress.onlineDraws)
+    val playedClocks = TimeControl.entries.filter { clock ->
+        (online?.record(clock)?.games ?: progress.gamesPlayed(RatedPool.Online(clock.minutes))) > 0
+    }
+    if (playedClocks.isNotEmpty() || totals.any { it > 0 }) {
         ProgressSection(t("progress.online", "Online")) {
             for (control in playedClocks) {
                 ProgressRow(
                     "${control.label} · ${control.displayName}",
-                    progress.rating(RatedPool.Online(control.minutes)).toString(),
+                    (online?.record(control)?.rating ?: progress.rating(RatedPool.Online(control.minutes))).toString(),
                 )
             }
             ProgressRow(
                 t("progress.record", "Record"),
-                "${progress.onlineWins}W · ${progress.onlineLosses}L · ${progress.onlineDraws}D",
+                totals.joinToString("–"),
             )
             Spacer(Modifier.height(4.dp))
             Body(

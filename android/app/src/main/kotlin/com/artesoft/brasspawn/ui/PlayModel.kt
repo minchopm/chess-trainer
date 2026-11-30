@@ -1,6 +1,9 @@
 package com.artesoft.brasspawn.ui
 
 import android.content.Context
+import com.artesoft.brasspawn.match.PremoveQueue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,7 +42,7 @@ data class OpponentLevel(val id: Int, val key: String, val english: String, val 
 data class PlayedMove(val san: String, val grade: MoveGrade? = null)
 
 /** How a finished game went, for the card that closes it. */
-data class GameSummary(val result: String, val accuracy: Int, val blunders: Int, val mistakes: Int, val inaccuracies: Int)
+data class GameSummary(val result: String, val accuracy: Int, val blunders: Int, val mistakes: Int, val inaccuracies: Int, val noSeriousErrors: Boolean)
 
 /**
  * A game against the engine, with the coach grading each of the player's
@@ -57,6 +60,10 @@ class PlayModel(context: Context) {
     var lastMove by mutableStateOf<Pair<Square, Square>?>(null)
         private set
     var arrows by mutableStateOf<List<BoardArrow>>(emptyList())
+        private set
+    var rings by mutableStateOf<List<BoardRing>>(emptyList())
+        private set
+    var premoves by mutableStateOf(PremoveQueue())
         private set
     var evaluation by mutableStateOf<EngineScore?>(null)
         private set
@@ -81,6 +88,16 @@ class PlayModel(context: Context) {
     val legalMoves: List<Move>
         get() = if (hasStarted && !isThinking && position.sideToMove == side && !isOver) position.legalMoves() else emptyList()
 
+    val boardMoves: List<Move>
+        get() = if (hasStarted && !isOver && position.sideToMove != side)
+            premoves.planned(position, side).legalMoves() else legalMoves
+
+    fun queue(move: Move) {
+        premoves.queue(move.from, move.to, move.promotion, position, side)?.let { premoves = it }
+    }
+
+    fun clearQueue() { premoves = PremoveQueue() }
+
     val statusText: String
         get() = when {
             position.isCheckmate ->
@@ -93,11 +110,13 @@ class PlayModel(context: Context) {
         }
 
     suspend fun start(engine: StockfishEngine) {
+        if (hasStarted) return
         gameID = java.util.UUID.randomUUID().toString()
         recorded = false
         opponent = level.elo?.let { level.name + " (" + it + ")" } ?: engine.name
         position = Position.start
         moves = emptyList()
+        rings = emptyList()
         arrows = emptyList()
         lastMove = null
         evaluation = EngineScore.Centipawns(20)
@@ -106,10 +125,11 @@ class PlayModel(context: Context) {
         summary = null
         losses = emptyList()
         hasStarted = true
-        engine.newGame()
-        if (side == PieceColor.BLACK) {
-            isThinking = true
-            playEngineMove(engine)
+        isThinking = true
+        try {
+            engine.newGame()
+            if (side == PieceColor.BLACK) respondAndDrain(engine)
+        } finally {
             isThinking = false
         }
     }
@@ -118,21 +138,43 @@ class PlayModel(context: Context) {
         if (!hasStarted || isThinking || position.sideToMove != side || isOver) return
         val legal = position.legalMove(move) ?: return
         isThinking = true
+        try {
+            applyPlayer(legal, engine)
+            respondAndDrain(engine)
+        } finally {
+            isThinking = false
+        }
+    }
+
+    private suspend fun respondAndDrain(engine: StockfishEngine) {
+        while (!isOver) {
+            playEngineMove(engine)
+            if (isOver || position.sideToMove != side) break
+            val next = premoves.next(position)
+            premoves = next.queue
+            val queued = next.move ?: break
+            delay(280)
+            applyPlayer(queued, engine)
+        }
+        if (isOver) {
+            clearQueue()
+            finish()
+        }
+    }
+
+    private suspend fun applyPlayer(legal: Move, engine: StockfishEngine) {
         val before = position
         apply(legal)
         // Graded while the engine has not yet replied: the coach's two searches
         // and the opponent's move share the one engine, in that order.
         if (coachingEnabled) {
-            runCatching { CoachService(engine).review(before, legal) }.getOrNull()?.let { review ->
+            try { CoachService(engine).review(before, legal) } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { null }?.let { review ->
                 latestReview = review
                 moves = moves.dropLast(1) + moves.last().copy(grade = review.assessment.grade)
                 losses = losses + review.assessment.centipawnsLost
                 evaluation = review.scoreAfter
             }
         }
-        if (!isOver) playEngineMove(engine)
-        isThinking = false
-        if (isOver) finish()
     }
 
     private fun finish() {
@@ -143,6 +185,7 @@ class PlayModel(context: Context) {
             blunders = graded.count { it == MoveGrade.BLUNDER },
             mistakes = graded.count { it == MoveGrade.MISTAKE },
             inaccuracies = graded.count { it == MoveGrade.INACCURACY },
+            noSeriousErrors = losses.maxOrNull()?.let { it < 60 } == true,
         )
         val result = summary ?: return
         if (recorded) return
@@ -163,6 +206,7 @@ class PlayModel(context: Context) {
         position = position.make(move)
         lastMove = move.from to move.to
         moves = moves + PlayedMove(san)
+        rings = emptyList()
         arrows = emptyList()
         hintLevel = 0
         sounds.play(move, captured, position)
@@ -175,13 +219,13 @@ class PlayModel(context: Context) {
     private val budget: SearchBudget get() = if (level.elo == null) SearchBudget.fullStrength else SearchBudget.limited
 
     private suspend fun playEngineMove(engine: StockfishEngine) {
-        val uci = runCatching { engine.chooseMove(position.fen, level.elo, budget) }.getOrNull() ?: return
+        val uci = try { engine.chooseMove(position.fen, level.elo, budget) } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { null } ?: return
         val move = Move.fromUci(uci)?.let(position::legalMove) ?: return
         apply(move)
     }
 
     fun takeBack() {
-        if (isThinking || moves.size < 2) return
+        if (isOver || isThinking || moves.size < 2) return
         // Undo is a position rebuild rather than a move stack: replaying from
         // the start is instant at these lengths and cannot drift out of step.
         val kept = moves.dropLast(2)
@@ -193,6 +237,7 @@ class PlayModel(context: Context) {
         summary = null
         position = replay
         lastMove = null
+        rings = emptyList()
         arrows = emptyList()
         hintLevel = 0
     }
@@ -203,11 +248,16 @@ class PlayModel(context: Context) {
     suspend fun hint(engine: StockfishEngine) {
         if (isThinking || position.sideToMove != side || isOver) return
         hintLevel++
+        if (hintLevel == 1) {
+            rings = legalMoves.map { it.from }.distinct().map { BoardRing(it) }
+            return
+        }
         isThinking = true
         try {
             val analysis = engine.analyse(position.fen, SearchBudget.hint)
             val move = analysis.lines.firstOrNull()?.bestMove?.let(Move::fromUci)?.let(position::legalMove) ?: return
-            arrows = listOf(BoardArrow(move.from, move.to))
+            rings = emptyList()
+            arrows = listOf(BoardArrow(move.from, move.to, BoardColors.suggestion))
         } catch (_: Exception) {
         } finally {
             isThinking = false

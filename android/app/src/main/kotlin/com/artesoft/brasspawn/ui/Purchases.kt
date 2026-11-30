@@ -1,8 +1,9 @@
 package com.artesoft.brasspawn.ui
 
 import android.app.Activity
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.ui.Alignment
@@ -30,8 +31,17 @@ fun Purchases(navigator: Navigator) {
     var choice by rememberSaveable { mutableStateOf(Plan.YEARLY) }
     LaunchedEffect(Unit) { store.reload() }
     val offer = store.offers.firstOrNull { it.plan == choice } ?: store.offers.firstOrNull()
+    fun launch(intent: Intent) {
+        runCatching { context.startActivity(intent) }.onFailure { store.message = t("store.unavailable", "The store is unavailable right now. Please try again.") }
+    }
     Screen(t("store.purchases", "Purchases"), navigator::back, maxWidth = readingWidth) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (store.hasAccess) Panel(Modifier.fillMaxWidth()) {
+                Label(t("store.currentPlan", "Current plan"))
+                Body(if (store.hasLifetime) Plan.LIFETIME.label() else t("store.title", "Brass Pawn Pro"), size = 20)
+                if (store.hasSubscription && Plan.MONTHLY.productId in store.autoRenewing)
+                    Body(t("store.renews", "Renews automatically"), size = 13, color = Theatre.ivoryDim)
+            }
             Panel(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Body(t("store.support", "Support Brass Pawn"), Modifier.weight(1f), size = 21)
@@ -52,22 +62,20 @@ fun Purchases(navigator: Navigator) {
                 ).forEach { (symbol, text) ->
                     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (symbol == "camera.viewfinder") Image(androidx.compose.ui.res.painterResource(com.artesoft.brasspawn.R.drawable.camera_viewfinder), null, Modifier.size(20.dp))
-                        else BrassIcon(symbol, 20.dp)
+                        BrassIcon(symbol, 20.dp)
                         Body(text, size = 14)
                     }
                 }
-                if (store.hasAccess) Label(t("store.currentPlan", "Current plan") + " · " +
-                    if (store.hasLifetime) t("store.lifetimeUnlock", "One-off unlock") else t("store.title", "Brass Pawn Pro"))
             }
             for (item in store.offers) {
                 val shape = CutCornerShape(12.dp)
                 Panel(Modifier.fillMaxWidth().border(1.dp, if (offer == item) Theatre.brass else Theatre.rule, shape)
-                    .clickable(role = Role.RadioButton) { choice = item.plan }) {
+                    .selectable(offer == item, role = Role.RadioButton) { choice = item.plan }) {
                     Row(Modifier.fillMaxWidth()) {
                         Body(item.plan.label(), Modifier.weight(1f), size = 16)
                         OfferPrice(item, selected = offer == item)
                     }
+                    if (item.details.description.isNotBlank()) Body(item.details.description, size = 13, color = Theatre.ivoryDim)
                     Body(item.terms(), size = 13, color = if (item.promoted) Theatre.brassHot else Theatre.ivoryDim)
                 }
             }
@@ -80,9 +88,20 @@ fun Purchases(navigator: Navigator) {
                 Body(if (store.isLoading) t("store.loadingPrices", "Loading prices…") else t("store.unavailable", "The store is unavailable right now. Please try again."))
                 ChipButton(t("store.tryAgain", "Try again"), enabled = !store.isLoading) { store.reload() }
             }
-            ChipButton(t("store.redeemCode", "Redeem Offer Code"), Modifier.fillMaxWidth()) { context.startActivity(store.redeemIntent()) }
-            ChipButton(t("store.restore", "Restore purchases")) { store.restore() }
-            ChipButton(t("store.manage", "Manage subscription")) { context.startActivity(store.manageIntent()) }
+            ChipButton(t("store.redeemCode", "Redeem Offer Code"), Modifier.fillMaxWidth()) { launch(store.redeemIntent()) }
+            Panel(Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipButton(t("store.restore", "Restore purchases"), Modifier.weight(1f), icon = "arrow.counterclockwise", enabled = !store.isRestoring) { store.restore() }
+                    ChipButton(t("store.manage", "Manage subscription"), Modifier.weight(1f), icon = "creditcard") { launch(store.manageIntent()) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipButton(t("store.privacy", "Privacy Policy"), Modifier.weight(1f), icon = "lock.shield") { launch(Intent(Intent.ACTION_VIEW, Uri.parse("https://brasspawn.com/privacy"))) }
+                    ChipButton(t("store.terms", "Terms of Use"), Modifier.weight(1f), icon = "doc.text") { launch(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/intl/en_us/about/play-terms/"))) }
+                }
+                Spacer(Modifier.height(8.dp))
+                ChipButton(t("settings.about", "About & licence"), Modifier.fillMaxWidth(), icon = "doc.text") { navigator.open(Destination.ABOUT) }
+            }
             store.message?.let { Body(it) }
         }
     }

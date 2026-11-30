@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -48,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,16 +77,18 @@ fun rememberArt(path: String): ImageBitmap? {
 @Composable
 fun BrassIcon(name: String, size: Dp, modifier: Modifier = Modifier) {
     val image = rememberArt("icons/$name.png")
-    if (image != null) Image(image, contentDescription = null, modifier = modifier.size(size))
+    val directional = name == "chevron.left" || name == "chevron.right" || name == "chevron.forward" || name == "chevron.backward"
+    val artwork = if (directional && LocalLayoutDirection.current == LayoutDirection.Rtl) modifier.scale(-1f, 1f) else modifier
+    if (image != null) Image(image, contentDescription = null, modifier = artwork.size(size))
     else Spacer(modifier.size(size))
 }
 
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, size: Int = 11, color: Color = Theatre.ivoryDim, align: TextAlign? = null) {
+fun Label(text: String, modifier: Modifier = Modifier, size: Int = 11, color: Color = Theatre.ivoryDim, align: TextAlign? = null, maxLines: Int = 1) {
     BasicText(
         text.uppercase(), modifier,
         style = LocalFaces.current.label(size, color).let { if (align != null) it.copy(textAlign = align) else it },
-        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines, overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -116,7 +120,7 @@ fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
 @Composable
 fun ChipButton(
     title: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true,
-    icon: String? = null, onClick: () -> Unit,
+    icon: String? = null, destructive: Boolean = false, onClick: () -> Unit,
 ) {
     val shape = androidx.compose.foundation.shape.CutCornerShape(9.dp)
     Row(
@@ -124,8 +128,8 @@ fun ChipButton(
             .heightIn(min = 44.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(shape)
-            .background(if (primary) Theatre.brassGlow else Theatre.ink3)
-            .border(1.dp, if (primary) Theatre.brass.copy(alpha = 0.7f) else Theatre.rule, shape)
+            .background(if (destructive) Theatre.bad.copy(alpha = 0.12f) else if (primary) Theatre.brassGlow else Theatre.ink3)
+            .border(1.dp, if (destructive) Theatre.bad.copy(alpha = 0.75f) else if (primary) Theatre.brass.copy(alpha = 0.7f) else Theatre.rule, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -135,14 +139,13 @@ fun ChipButton(
             BrassIcon(icon, 18.dp)
             Spacer(Modifier.width(8.dp))
         }
-        Label(title, color = if (primary) Theatre.brassHot else Theatre.ivory, size = 12)
+        Label(title, color = if (destructive) Theatre.bad else if (primary) Theatre.brassHot else Theatre.ivory, size = 12, align = TextAlign.Center, maxLines = 2)
     }
 }
 
 /** The round button at the top of every screen but the first. */
 @Composable
 fun BackButton(description: String, onClick: () -> Unit) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         Modifier
             .size(44.dp)
@@ -152,7 +155,7 @@ fun BackButton(description: String, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { BrassIcon("chevron.left", 18.dp, if (rtl) Modifier.scale(scaleX = -1f, scaleY = 1f) else Modifier) }
+    ) { BrassIcon("chevron.left", 18.dp) }
 }
 
 /**
@@ -243,7 +246,7 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
                     .clip(inner)
                     .background(if (chosen) Theatre.brassGlow else Color.Transparent)
                     .then(if (chosen) Modifier.border(1.dp, Theatre.brass.copy(alpha = 0.6f), inner) else Modifier)
-                    .clickable(role = Role.Tab) { onSelect(index) }
+                    .selectable(chosen, role = Role.Tab) { onSelect(index) }
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -298,13 +301,13 @@ fun Screen(
             Modifier.widthIn(max = maxWidth).fillMaxWidth()
                 .padding(horizontal = 14.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     BackButton(com.artesoft.brasspawn.data.t("common.back", "Back"), onBack)
                     Spacer(Modifier.width(12.dp))
                 }
                 if (title != null) {
-                    BasicText(title, Modifier.weight(1f), style = LocalFaces.current.body(19, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(title, Modifier.weight(1f), style = LocalFaces.current.body(20, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else Spacer(Modifier.weight(1f))
                 if (trailing != null) trailing.invoke(this) else if (onBack != null) Spacer(Modifier.width(52.dp))
             }
@@ -355,17 +358,17 @@ fun TextInput(
 @Composable
 fun ConfirmDialog(
     title: String, message: String, confirm: String, dismiss: String,
-    onConfirm: () -> Unit, onDismiss: () -> Unit,
+    onConfirm: () -> Unit, onDismiss: () -> Unit, destructive: Boolean = false,
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Panel(padding = PaddingValues(18.dp)) {
-            BasicText(title, style = LocalFaces.current.display(24))
+        Panel(Modifier.fillMaxWidth().widthIn(max = 440.dp), padding = PaddingValues(18.dp)) {
+            Body(title, Modifier.fillMaxWidth(), size = 22, style = LocalFaces.current.body(22, weight = FontWeight.SemiBold), align = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Body(message, size = 14, color = Theatre.ivoryDim)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ChipButton(dismiss, Modifier.weight(1f), onClick = onDismiss)
-                ChipButton(confirm, Modifier.weight(1f), primary = true, onClick = onConfirm)
+                ChipButton(confirm, Modifier.weight(1f), primary = !destructive, destructive = destructive, onClick = onConfirm)
             }
         }
     }

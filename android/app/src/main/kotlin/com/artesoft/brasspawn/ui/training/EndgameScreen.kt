@@ -272,9 +272,9 @@ class EndgameModel(context: Context) {
         val current = drill
         isFinished = true
         val tail = when {
-            success -> t("endgame.android.resultNeeded", "That is the result you needed.")
-            current?.goal == EndgameDrill.Goal.WIN -> t("endgame.android.neededWin", "You needed to win this.")
-            else -> t("endgame.android.neededDraw", "You needed to draw this.")
+            success -> t("endgame.resultNeeded", "That is the result you needed.")
+            current?.goal == EndgameDrill.Goal.WIN -> t("endgame.neededWin", "You needed to win this.")
+            else -> t("endgame.neededDraw", "You needed to draw this.")
         }
         val lines = buildList {
             add("$how $tail")
@@ -311,10 +311,13 @@ fun EndgameScreen(navigator: Navigator) {
     }
 
     var startedAttempt by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    TrainingAllowance(TrainingActivity.ENDGAME, startedAttempt, navigator, denied)
+
     fun beginAttempt(): Boolean {
         if (startedAttempt) return true
         startedAttempt = store.beginAttempt(TrainingActivity.ENDGAME)
-        if (!startedAttempt) navigator.open(Destination.PURCHASES)
+        denied = !startedAttempt
         return startedAttempt
     }
 
@@ -368,12 +371,14 @@ fun EndgameScreen(navigator: Navigator) {
                         name = t("endgame.drill", "Drill"),
                         rating = model.drill?.rating,
                         color = model.orientation.opponent,
+                        position = model.position,
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                         EvaluationBar(
                             share = model.playerEvaluation?.winProbability,
                             playerIsWhite = model.side == PieceColor.WHITE,
+                            score = model.playerEvaluation?.text,
                         )
                         Spacer(Modifier.width(6.dp))
                         ChessBoard(
@@ -417,6 +422,7 @@ fun EndgameScreen(navigator: Navigator) {
                         name = t("endgame.you", "You"),
                         rating = store.progress.rating(TrainingMode.ENDGAME),
                         color = model.orientation,
+                        position = model.position,
                     )
                 }
             },

@@ -223,9 +223,9 @@ class PositionalModel(context: Context) {
                     )
                     val bestSan = position.san(bestMove).notation
                     if (reasons.isEmpty()) {
-                        add(t("positional.android.enginePrefers", "The engine prefers %@.", bestSan))
+                        add(t("positional.enginePrefers", "The engine prefers %@.", bestSan))
                     } else {
-                        add(t("positional.android.enginePrefersWhy", "The engine prefers %1\$@ — it %2\$@.", bestSan, MoveDescription.join(reasons)))
+                        add(t("positional.enginePrefersWhy", "The engine prefers %1\$@ — it %2\$@.", bestSan, MoveDescription.join(reasons)))
                     }
                 }
                 add(
@@ -244,9 +244,9 @@ class PositionalModel(context: Context) {
 
             val playedSan = position.san(legal).notation
             val title = when (tone) {
-                FeedbackTone.CORRECT -> t("positional.android.sameChoice", "%@ — the engine's choice too", playedSan)
-                FeedbackTone.PARTIAL -> t("positional.android.playable", "%@ is playable", playedSan)
-                else -> t("positional.android.makesWorse", "%@ makes it worse", playedSan)
+                FeedbackTone.CORRECT -> t("positional.sameChoice", "%@ — the engine's choice too", playedSan)
+                FeedbackTone.PARTIAL -> t("positional.playable", "%@ is playable", playedSan)
+                else -> t("positional.makesWorse", "%@ makes it worse", playedSan)
             }
 
             result = MoveResult(tone = tone, title = title, lines = lines)
@@ -271,10 +271,13 @@ fun PositionalScreen(navigator: Navigator) {
     val scope = rememberCoroutineScope()
 
     var startedAttempt by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    TrainingAllowance(TrainingActivity.POSITIONAL, startedAttempt, navigator, denied)
+
     fun beginAttempt(): Boolean {
         if (startedAttempt) return true
         startedAttempt = store.beginAttempt(TrainingActivity.POSITIONAL)
-        if (!startedAttempt) navigator.open(Destination.PURCHASES)
+        denied = !startedAttempt
         return startedAttempt
     }
 
@@ -297,6 +300,7 @@ fun PositionalScreen(navigator: Navigator) {
                         name = t("positional.exercise", "Exercise"),
                         rating = model.exercise?.rating,
                         color = model.orientation.opponent,
+                        position = model.position,
                     )
                     Spacer(Modifier.height(6.dp))
                     ChessBoard(
@@ -333,6 +337,7 @@ fun PositionalScreen(navigator: Navigator) {
                         name = t("positional.you", "You"),
                         rating = store.progress.rating(TrainingMode.POSITIONAL),
                         color = model.orientation,
+                        position = model.position,
                     )
                 }
             },
@@ -367,10 +372,10 @@ fun PositionalScreen(navigator: Navigator) {
                         val correct = model.correctJudgement
                         if (correct != null) {
                             val title = if (model.judgementWasRight) {
-                                t("positional.android.rightRead", "Right read")
+                                t("positional.rightRead", "Right read")
                             } else {
                                 t(
-                                    "positional.android.engineSays",
+                                    "positional.engineSays",
                                     "Engine says: %1\$@ (%2\$@)",
                                     correct.label.lowercase(),
                                     EngineScore.Centipawns(exercise.cp).text,

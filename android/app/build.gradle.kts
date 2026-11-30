@@ -129,7 +129,6 @@ abstract class GatherAssets : DefaultTask() {
         val out = outputDir.get()
         files.sync {
             into(out)
-            from(root.dir("web/public/overture")) { include("*.mp4"); into("overture") }
             from(root.dir("data")) {
                 include("tactics.json", "positions.json", "endgames.json", "classics.json", "games.json")
                 into("data")
@@ -166,6 +165,10 @@ abstract class GatherAssets : DefaultTask() {
             commandLine(esbuild.path, root.file("android/tools/board3d.ts").asFile.path, "--bundle", "--minify",
                 "--target=chrome90", "--outfile=" + out.file("board3d/board.js").asFile.path)
         }
+        processes.exec {
+            commandLine(esbuild.path, root.file("android/tools/menu3d.ts").asFile.path, "--bundle", "--minify",
+                "--target=chrome90", "--outfile=" + out.file("board3d/menu.js").asFile.path)
+        }
         val networks = out.dir("networks").asFile.listFiles().orEmpty().count { it.name.endsWith(".nnue") }
         if (networks < 3) throw GradleException("The engine networks are missing. Run: sh ios/scripts/fetch-networks.sh")
         processes.exec {
@@ -183,7 +186,7 @@ val gatherAssets = tasks.register<GatherAssets>("gatherAssets") {
     sources.from(
         root.dir("web/src/app/board"), root.dir("web/src/app/three"), root.file("web/package-lock.json"),
         root.file("android/tools/board3d.ts"),
-        root.dir("web/public/overture").asFileTree.matching { include("*.mp4") },
+        root.file("android/tools/menu3d.ts"),
         root.dir("data").asFileTree.matching { include("tactics.json", "positions.json", "endgames.json", "classics.json", "games.json") },
         root.dir("ios/Resources/BoardAssets.xcassets"), root.dir("ios/Resources/Assets.xcassets/BrassIcons"),
         root.dir("ios/Resources/AppIcon.icon/Assets"),

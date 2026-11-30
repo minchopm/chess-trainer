@@ -8,6 +8,9 @@ import com.artesoft.brasspawn.match.L
 class BrassPawnApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (com.artesoft.brasspawn.online.PlayGamesAccount.connected(this)) {
+            com.google.android.gms.games.PlayGamesSdk.initialize(this)
+        }
         Strings.load(this)
         // The rules and the training layer build their own sentences: they ask here for the words.
         L.resolver = Strings::lookup

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.artesoft.brasspawn",
+      "sha256_cert_fingerprints": [
+        "93:58:CA:EF:25:09:E1:BA:C9:41:FC:52:5F:5C:A2:C8:8D:E2:FE:D6:6C:E5:F9:BA:5D:FD:00:F0:B8:AA:40:2F"
+      ]
+    }
+  }
+]

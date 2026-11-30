@@ -1,5 +1,10 @@
 package com.artesoft.brasspawn.ui
 
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import kotlin.math.roundToInt
+import androidx.compose.ui.Alignment
+import com.artesoft.brasspawn.chess.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,16 +26,46 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private data class Story(val id: String, val date: String, val title: String, val body: String, val moves: String, val players: String, val event: String, val premium: JSONObject?) {
+private class Story(val data: JSONObject) {
+    val id = data.getString("id")
+    val date = data.getString("date")
+    val moves = data.optString("moves")
+    val premium = data.optJSONObject("premium")
+    val result = data.optString("result")
+    val orientation = if (result == "0-1") PieceColor.BLACK else PieceColor.WHITE
+    val white = data.getJSONObject("white").getString("short")
+    val black = data.getJSONObject("black").getString("short")
+    val title: String get() = when (result) {
+        "1-0" -> t("today.beat", "%1\$@ beat %2\$@", white, black)
+        "0-1" -> t("today.beat", "%1\$@ beat %2\$@", black, white)
+        else -> t("today.drew", "%1\$@ and %2\$@ drew", white, black)
+    }
+    val key = data.optJSONObject("key")
+    val localeDay: String get() = runCatching {
+        val locale = java.util.Locale.forLanguageTag(Strings.language)
+        LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(locale))
+    }.getOrDefault(date)
+    fun keyLabel(move: String): String = ((focus + 1) / 2).toString() + (if (focus % 2 == 1) "." else "...") + move
+    val focus = key?.optInt("ply") ?: moves.split(' ').count { it.isNotBlank() }
+    val event: String get() = data.getJSONObject("event").let { event ->
+        listOfNotNull(event.optString("short"), event.optionalText("section"),
+            event.optInt("round").takeIf { it > 0 }?.let { t("today.round", "Round %lld", it) }).joinToString(" · ")
+    }
     val recent get() = runCatching { LocalDate.now(ZoneOffset.UTC) < LocalDate.parse(date).plusDays(2) }.getOrDefault(true)
 }
 
+private fun JSONObject.optionalText(field: String) = if (isNull(field)) null else optString(field).takeIf { it.isNotBlank() }
+
 private fun stories(raw: String): List<Story> {
     val list = JSONObject(raw).getJSONArray("stories")
-    return List(list.length()) { i ->
-        val s = list.getJSONObject(i)
-        Story(s.getString("id"), s.optString("date"), s.getString("headline"), s.optString("body"), s.optString("moves"), listOf("white", "black").mapNotNull { s.optJSONObject(it)?.optString("short") }.joinToString(" — "), s.optJSONObject("event")?.optString("short").orEmpty(), s.optJSONObject("premium"))
-    }
+    return List(list.length()) { Story(list.getJSONObject(it)) }
+}
+
+private fun lastMove(obj: JSONObject): Pair<Square, Square>? {
+    val last = obj.optJSONObject("last") ?: return null
+    val from = Square.parse(last.optString("from")) ?: return null
+    val to = Square.parse(last.optString("to")) ?: return null
+    return from to to
 }
 
 private fun fetchFeed(url: String): String {
@@ -48,15 +83,25 @@ fun TodayScreen(navigator: Navigator) {
     var entries by remember { mutableStateOf(emptyList<Story>()) }
     var reload by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    val locale = context.resources.configuration.locales[0]
-    val scope = rememberCoroutineScope()
+    var selected by rememberSaveable { mutableStateOf(navigator.storyID) }
+    var initialPly by rememberSaveable { mutableStateOf(navigator.storyPly) }
+    val locale = java.util.Locale.forLanguageTag(Strings.language.replace('_', '-'))
     var days by remember { mutableStateOf(emptyList<String>()) }
-    var loadingArchive by remember { mutableStateOf(false) }
+    var archiveRetry by remember { mutableIntStateOf(0) }
     val root = "https://brasspawn.com/media/feed/v1/"
     var activeFolder by remember { mutableStateOf("") }
     val folders = remember(locale) {
-        listOf(locale.toLanguageTag(), locale.language, "").distinct().map { if (it.isBlank()) "" else "$it/" }
+        val tag = locale.toLanguageTag()
+        val candidates = when {
+            locale.language == "en" -> emptyList()
+            tag == "pt-PT" -> listOf(tag, "pt-BR")
+            locale.language == "pt" -> listOf("pt-BR")
+            tag in listOf("es-MX", "es-419", "es-US") -> listOf("es-MX", "es")
+            locale.language == "zh" -> listOf(if (locale.script == "Hant" || locale.country in setOf("MO", "HK", "TW")) "zh-Hant" else "zh-Hans")
+            locale.language in setOf("nb", "nn") -> listOf("no")
+            else -> listOf(locale.language)
+        }
+        (candidates + "").distinct().map { if (it.isBlank()) "" else "$it/" }
     }
     fun show(raw: String, folder: String) {
         entries = stories(raw)
@@ -85,72 +130,201 @@ fun TodayScreen(navigator: Navigator) {
         if (fresh == null) failed = true else show(fresh.first, fresh.second)
     }
     val billing = Billing.shared(context)
-    val story = entries.firstOrNull { it.id == selected }
+    var linked by remember { mutableStateOf<Story?>(null) }
+    var linkFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(selected, locale, reload) {
+        val id = selected ?: return@LaunchedEffect
+        if (entries.any { it.id == id } || linked?.id == id) return@LaunchedEffect
+        linkFailed = false
+        linked = withContext(Dispatchers.IO) {
+            folders.firstNotNullOfOrNull { folder ->
+                runCatching { Story(JSONObject(fetchFeed(root + folder + "stories/" + id + ".json"))) }.getOrNull()?.takeIf { it.id == id }
+            }
+        }
+        linkFailed = linked == null
+    }
+    val story = entries.firstOrNull { it.id == selected } ?: linked?.takeIf { it.id == selected }
     if (story != null) {
-        BackHandler { selected = null }
-        ReplayScreen(story.title, story.moves, navigator, { selected = null }, continueLocked = !story.recent && !billing.hasAccess) {
-            Body(story.date)
-            Body(story.body)
+        StoryDetail(story, navigator, !story.recent && !billing.hasAccess, initialPly) { selected = null; initialPly = null }
+    } else Screen(t("today.title", "Today"), navigator::back, maxWidth = readingWidth, trailing = {
+        BrassArtworkButton("arrow.clockwise", t("common.tryAgain", "Try again")) { reload++ }
+    }) {
+        if (failed || linkFailed || entries.isEmpty()) {
+            if (failed || linkFailed) ChipButton(t("store.tryAgain", "Try again")) { reload++ }
+            else Body(t("today.loading", "Loading stories…"))
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val shown = entries.mapTo(HashSet()) { it.date }
+            val next = days.firstOrNull { it !in shown && it.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")) }
+            entries.groupBy { it.date }.forEach { (date, day) ->
+                item(key = "date-$date") { Label(day.first().localeDay, color = Theatre.brass) }
+                items(day, key = { it.id }) { s ->
+                    Panel(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { selected = s.id; initialPly = null; linkFailed = false }) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val position = remember(s) { Position.fromFen(s.data.optString("fen")) }
+                            if (position != null) ChessBoard(position, Modifier.width(82.dp), s.orientation,
+                                lastMove = lastMove(s.data), showCoordinates = false, flatPreview = true)
+                            Column(Modifier.weight(1f)) {
+                                Label(s.event)
+                                Body(s.title, size = 17)
+                                Body(s.data.optString("headline"), size = 13, color = Theatre.ivoryDim)
+                                if (s.premium != null) Label(t("today.premiumBadge", "Premium"), color = Theatre.brassHot)
+                            }
+                        }
+                    }
+                }
+            }
+            if (next != null) item(key = "load-$next") {
+                var archiveFailed by remember(next) { mutableStateOf(false) }
+                if (archiveFailed) ChipButton(t("common.tryAgain", "Try again")) { archiveRetry++ }
+                else Body(t("today.loading", "Fetching today’s games…"), size = 13, color = Theatre.ivoryDim)
+                LaunchedEffect(next, archiveRetry) {
+                    archiveFailed = false
+                    try {
+                        val old = withContext(Dispatchers.IO) {
+                            val file = File(context.cacheDir, "today-" + locale.toLanguageTag() + "-" + next + ".json")
+                            runCatching { stories(file.readText()) }.getOrElse {
+                                val raw = fetchFeed(root + activeFolder + "days/" + next + ".json")
+                                stories(raw).also { runCatching { file.writeText(raw) } }
+                            }
+                        }
+                        entries = (entries + old).distinctBy { it.id }
+                        days = days - next
+                    } catch (_: java.io.IOException) { archiveFailed = true }
+                    catch (_: org.json.JSONException) { archiveFailed = true }
+                }
+            }
+            if (entries.isNotEmpty()) item {
+                if (billing.hasAccess) Body(t("store.supportThanks", "Thank you for supporting Brass Pawn."), size = 13, color = Theatre.ivoryDim)
+                else {
+                    Body(t("today.supportLine", "The stories in Today are free and have no ads. If you enjoy them, you can support Brass Pawn."), size = 13)
+                    ChipButton(t("store.support", "Support Brass Pawn")) { navigator.open(Destination.PURCHASES) }
+                }
+                Body(t("today.privacy", "Opening Today downloads the latest games from brasspawn.com, and earlier days as you scroll back. Nothing about you is sent, and nothing is kept."), size = 12, color = Theatre.ivoryDim)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoryDetail(story: Story, navigator: Navigator, locked: Boolean, initialPly: Int?, back: () -> Unit) {
+    val context = LocalContext.current
+    var replay by rememberSaveable(story.id) { mutableStateOf(initialPly) }
+    val scope = rememberCoroutineScope()
+    var boardBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
+    var sharing by remember { mutableStateOf(false) }
+    val close = { if (replay != null) replay = null else back() }
+    BackHandler(onBack = close)
+    replay?.let { start ->
+        ReplayScreen(story.title, story.moves, navigator, close, initialPly = start,
+            continueLocked = locked, orientation = story.orientation) { Body(story.event) }
+        return
+    }
+    val line by produceState<List<Position>>(emptyList(), story.id) {
+        value = withContext(Dispatchers.Default) {
+            val parsed = GameImport.read(story.moves) ?: return@withContext emptyList()
+            parsed.moves.runningFold(parsed.start) { position, move -> position.make(move) }
+        }
+    }
+    val focus = remember(story, line) {
+        Position.fromFen(story.data.optString("fen")) ?: line.getOrNull(story.focus) ?: Position.start
+    }
+    Screen(t("today.title", "Today"), close) {
+        BoardScreenLayout(board = {
+            ChessBoard(focus, Modifier.fillMaxWidth().onGloballyPositioned {
+                val rect = it.boundsInWindow()
+                boardBounds = android.graphics.Rect(rect.left.roundToInt(), rect.top.roundToInt(), rect.right.roundToInt(), rect.bottom.roundToInt())
+            }, story.orientation, lastMove = lastMove(story.data))
+        }, panel = {
+            Label(story.event + " · " + story.localeDay)
+            Body(story.title, size = 21)
+            story.key?.let { key ->
+                val after = t("today.after", "After %@", story.keyLabel(key.optString("played")))
+                fun score(score: JSONObject): String {
+                    if (!score.isNull("mate")) return "#" + score.getInt("mate")
+                    val value = score.optInt("cp") / 100.0
+                    return (if (value > 0) "+" else "") + String.format(java.util.Locale.forLanguageTag(Strings.language), "%.2f", value)
+                }
+                val before = key.optJSONObject("before")
+                val following = key.optJSONObject("after")
+                val annotation = if (before != null && following != null) t("today.stockfish", "Stockfish %1\$@ → %2\$@", score(before), score(following)) else null
+                Body(listOfNotNull(after, annotation).joinToString(" · "), size = 12)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChipButton(t("today.replay", "Replay"), primary = true) { replay = (story.focus - 1).coerceAtLeast(0) }
+                ChipButton(t("today.tryIt", "Try it yourself"), enabled = line.isNotEmpty() || locked) {
+                    if (locked) navigator.open(Destination.PURCHASES)
+                    else navigator.openBoard(line.take(story.focus + 1).map { it.fen })
+                }
+                story.data.optionalText("url")?.let { url ->
+                    BrassArtworkButton("square.and.arrow.up", t("today.share", "Share"), enabled = !sharing) {
+                        sharing = true
+                        scope.launch {
+                            try {
+                                val caption = story.key?.let { t("today.after", "After %@", story.keyLabel(it.optString("played"))) }.orEmpty()
+                                shareStory(context, boardBounds, story.event, story.title, url, caption)
+                            } finally { sharing = false }
+                        }
+                    }
+                }
+            }
+            if (locked) Body(t("today.playOnPro", "Replaying is free. Playing on from a story older than a day is part of Brass Pawn Pro."), size = 12)
+            Body(story.data.optString("headline"), size = 18)
+            Body(story.data.optString("body"))
             story.premium?.let { article ->
-                article.optString("subtitle").takeIf { it.isNotBlank() }?.let { Body(it, size = 18) }
+                article.optionalText("subtitle")?.let { Body(it, size = 18) }
                 val sections = article.optJSONArray("sections")
                 val count = sections?.length() ?: 0
-                val visible = if (story.recent || billing.hasAccess) count else minOf(1, count)
+                val visible = if (locked) minOf(1, count) else count
                 for (i in 0 until visible) {
                     val section = sections!!.getJSONObject(i)
                     Panel(Modifier.fillMaxWidth()) {
-                        Body(section.optString("heading"), size = 18)
-                        com.artesoft.brasspawn.chess.Position.fromFen(section.optString("fen"))?.let {
-                            ChessBoard(it, Modifier.fillMaxWidth())
+                        Body("${i + 1}. " + section.optString("heading"), size = 18)
+                        val ply = section.optInt("ply", -1)
+                        val diagram = Position.fromFen(section.optString("fen")) ?: line.getOrNull(ply)
+                        if (diagram != null) {
+                            ChessBoard(diagram, Modifier.widthIn(max = 196.dp).fillMaxWidth(), story.orientation,
+                                lastMove = lastMove(section), showCoordinates = false, flatPreview = true)
+                            ChipButton(t("today.tapToReplay", "Tap board to replay from here")) { replay = if (ply >= 0) ply else story.focus }
                         }
+                        listOf("evalBefore", "evalAfter").mapNotNull(section::optionalText).takeIf { it.isNotEmpty() }?.let {
+                            Body("Stockfish " + it.joinToString(" → "), size = 13)
+                        }
+                        section.optionalText("engineLine")?.let { Body(it, size = 13) }
                         Body(section.optString("body"))
                         val tips = section.optJSONArray("takeaways")
                         for (j in 0 until (tips?.length() ?: 0)) Body("• " + tips!!.getString(j))
-                        section.optString("engineLine").takeIf { it.isNotBlank() && it != "null" }?.let { Body(it) }
                     }
                 }
                 if (visible < count) ChipButton(t("store.premiumArchiveLocked", "Full Premium Article archive is part of Brass Pawn Pro.")) {
                     navigator.open(Destination.PURCHASES)
                 }
             }
-        }
-    } else Screen(t("today.title", "Today"), navigator::back, maxWidth = readingWidth) {
-        if (failed || entries.isEmpty()) {
-            if (failed) ChipButton(t("store.tryAgain", "Try again")) { reload++ }
-            else Body(t("today.loading", "Loading stories…"))
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val shown = entries.mapTo(HashSet()) { it.date }
-            val next = days.firstOrNull { it !in shown && it.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")) }
-            items(entries, key = { it.id }) { s ->
-                Panel(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { selected = s.id }) {
-                    Label(s.event + " · " + s.date, color = Theatre.brass)
-                    Body(s.title, size = 17)
-                    Body(s.players, size = 12, color = Theatre.ivoryDim)
-                    if (s.premium != null) Label(t("today.premiumBadge", "Premium"), color = Theatre.brassHot)
+            Panel(Modifier.fillMaxWidth()) {
+                for ((color, label) in listOf("white" to t("guess.white", "White"), "black" to t("guess.black", "Black"))) {
+                    val player = story.data.getJSONObject(color)
+                    val name = listOfNotNull(player.optionalText("title"), player.optionalText("name")).joinToString(" ")
+                    StoryFact(label, listOfNotNull(name, player.optionalText("elo"), player.optionalText("team")).joinToString(" · "))
+                }
+                StoryFact(t("today.result", "Result"), story.result + " · " + t("watch.moveCount", "%lld moves", (story.moves.split(' ').size + 1) / 2))
+                story.data.optJSONObject("opening")?.let { opening ->
+                    opening.optionalText("name")?.let { StoryFact(t("theme.opening", "Opening"), listOfNotNull(it, opening.optionalText("eco")).joinToString(" · ")) }
+                }
+                story.data.optJSONObject("event")?.let { event -> StoryFact(t("today.event", "Event"), listOfNotNull(event.optionalText("name"), event.optionalText("location")).joinToString(" · ")) }
+                story.key?.let { key ->
+                    StoryFact(t("today.keyMoveLabel", "Key move"), story.keyLabel(key.optString("played")))
+                    key.optionalText("better")?.let { StoryFact(t("today.enginesChoice", "Engine’s choice"), story.keyLabel(it)) }
                 }
             }
-            if (next != null) item {
-                ChipButton(t("today.earlier", "Earlier games") + " · " + next, enabled = !loadingArchive) {
-                    loadingArchive = true
-                    scope.launch {
-                        try {
-                            val old = withContext(Dispatchers.IO) {
-                                val file = File(context.cacheDir, "today-" + locale.toLanguageTag() + "-" + next + ".json")
-                                runCatching { stories(file.readText()) }.getOrElse {
-                                    val raw = fetchFeed(root + activeFolder + "days/" + next + ".json")
-                                    stories(raw).also { runCatching { file.writeText(raw) } }
-                                }
-                            }
-                            entries = (entries + old).distinctBy { it.id }
-                            days = days - next
-                            failed = false
-                        } catch (_: java.io.IOException) { failed = true }
-                        catch (_: org.json.JSONException) { failed = true }
-                        finally { loadingArchive = false }
-                    }
-                }
-            }
-        }
+            Body(t("today.source", "Moves from the official broadcast, relayed by Lichess. Evaluations by Stockfish. Brass Pawn is not affiliated with the event or the players."), size = 12)
+        })
+    }
+}
+
+@Composable
+private fun StoryFact(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Label(label, Modifier.width(100.dp))
+        Body(value, Modifier.weight(1f), size = 13)
     }
 }

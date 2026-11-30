@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,15 +56,14 @@ import com.artesoft.brasspawn.online.OnlineModel.State
  * only one side gets is not a game.
  */
 @Composable
-fun OnlineScreen(navigator: Navigator) {
+fun OnlineScreen(navigator: Navigator, privateGame: Boolean = false) {
     val context = LocalContext.current
     val model = OnlineModel.shared(context)
     var clock by rememberSaveable { mutableStateOf(TimeControl.FIVE) }
-    var people by rememberSaveable { mutableStateOf<PeopleKind?>(null) }
     var leaving by remember { mutableStateOf(false) }
 
     val profile = com.artesoft.brasspawn.online.PlayGamesAccount
-    val awaitingAccount = profile.connected(context) && profile.player == null
+    val awaitingAccount = profile.player == null && (profile.connected(context) || model.alias.isBlank())
     DisposableEffect(model, awaitingAccount) {
         if (!awaitingAccount) model.appear()
         onDispose { model.disappear() }
@@ -87,20 +87,25 @@ fun OnlineScreen(navigator: Navigator) {
         return
     }
 
-    val open = people
-    if (open != null) {
-        BackHandler { people = null }
-        PeopleScreen(model, open, clock, onBack = { people = null })
-        return
-    }
-
-    Screen(title = t("online.playOnline", "Play online"), onBack = navigator::back, maxWidth = readingWidth) {
+    val room = (model.state as? State.Inviting)?.invite
+    var choosingFriend by rememberSaveable(room?.code) { mutableStateOf(false) }
+    var confirmLeave by rememberSaveable(room?.code) { mutableStateOf(false) }
+    val back = { if (choosingFriend) choosingFriend = false else if (room != null) confirmLeave = true else navigator.back() }
+    if (room != null) BackHandler(onBack = back)
+    if (confirmLeave && room != null) ConfirmDialog(t("online.leaveRoom", "Leave room"), room.code,
+        t("progress.leave", "Leave"), t("common.cancel", "Cancel"),
+        onConfirm = { confirmLeave = false; model.changeRoom(room, "leave") }, onDismiss = { confirmLeave = false })
+    Screen(title = if (choosingFriend) t("online.inviteFriends", "Invite friends") else if (room != null) t("online.privateLobby", "Private lobby") else if (privateGame) t("play.privateGame", "Private game") else t("play.multiplayer", "Multiplayer"), onBack = back, maxWidth = readingWidth) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PlayGamesPanel(model.state == State.Lobby || model.state is State.Offline || model.state == State.Idle || model.state is State.NeedsNickname)
-            if (!awaitingAccount) when (val state = model.state) {
+            val openProfile = { navigator.open(Destination.PROFILE) }
+            if (room == null) ClockCard(model, clock, privateGame, enabled = awaitingAccount || model.state == State.Lobby || model.state is State.NeedsNickname) { clock = it }
+            if (awaitingAccount) {
+                if (!privateGame) ProfileCard(model, clock, openProfile)
+                PlayGamesSignIn()
+            } else when (val state = model.state) {
                 State.Idle, State.Connecting -> Panel(Modifier.fillMaxWidth()) {
                     Body(t("online.android.connecting", "Connecting…"), color = Theatre.ivoryDim)
                 }
@@ -110,15 +115,16 @@ fun OnlineScreen(navigator: Navigator) {
                     ChipButton(t("online.android.retry", "Try again"), primary = true) { model.connect() }
                 }
                 is State.NeedsNickname -> NicknameCard(model, state.rejected)
-                else -> Lobby(model, clock, onClock = { clock = it }, onPeople = { people = it })
+                else -> Lobby(model, clock, privateGame, openProfile, choosingFriend) { choosingFriend = it }
             }
         }
     }
 
     model.notice?.let { code ->
         val message = when (code) {
-            "unknown", "invite-unknown" -> t("online.android.codeUnknown", "Nobody is waiting on that code. Ask for a new one.")
-            "busy", "in-match" -> t("online.android.busy", "Finish the game under way first.")
+            "no-invite", "unknown", "invite-unknown" -> t("online.android.codeUnknown", "Nobody is waiting on that code. Ask for a new one.")
+            "own-code" -> t("online.ownCode", "That is your own invitation code. Share it with somebody else.")
+            "opponent-busy", "busy", "in-match" -> t("online.android.busy", "Finish the game under way first.")
             "alias-rejected" -> t("online.android.nicknameRejected", "That nickname cannot be used. Try another.")
             else -> t("online.android.offline", "The server cannot be reached. Check the connection and try again.")
         }
@@ -153,20 +159,14 @@ private fun NicknameCard(model: OnlineModel, rejected: Boolean) {
 }
 
 @Composable
-private fun ColumnScope.Lobby(model: OnlineModel, clock: TimeControl, onClock: (TimeControl) -> Unit, onPeople: (PeopleKind) -> Unit) {
-    val context = LocalContext.current
-    val state = model.state
-    val idle = state == State.Lobby
-
-    // Games friends have offered: answered here, wherever in the lobby the player is.
-    for (invite in model.friends.invites) InviteBanner(model, invite)
-
+private fun ClockCard(model: OnlineModel, clock: TimeControl, privateGame: Boolean, enabled: Boolean, onClock: (TimeControl) -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
         Label(t("online.clock", "Clock"))
         Spacer(Modifier.height(8.dp))
         Segmented(TimeControl.entries.map { it.minutes.toString() }, TimeControl.entries.indexOf(clock), Modifier.fillMaxWidth()) {
-            if (idle) onClock(TimeControl.entries[it])
+            if (enabled) onClock(TimeControl.entries[it])
         }
+        if (privateGame) return@Panel
         Spacer(Modifier.height(8.dp))
         Body(
             t("online.clockExplanation", "%@ each — %@. You are only paired with players who chose the same clock.", clock.label, clock.displayName.lowercase()),
@@ -178,84 +178,181 @@ private fun ColumnScope.Lobby(model: OnlineModel, clock: TimeControl, onClock: (
             Body(t("online.lookingNow", "Looking for a %1\$@ game right now: %2\$lld", clock.label, looking), size = 13, color = Theatre.brass)
         }
     }
+}
 
+@Composable
+private fun ProfileCard(model: OnlineModel, clock: TimeControl, open: () -> Unit, enabled: Boolean = true) {
     Panel(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Body(model.alias, size = 15, style = LocalFaces.current.body(15, weight = FontWeight.SemiBold), maxLines = 1)
-                BasicText(model.record(clock).rating.toString(), style = LocalFaces.current.figures(24, Theatre.ivory))
+            Column(Modifier.weight(1f).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button,
+                onClickLabel = t("settings.title", "Profile"), onClick = open).padding(vertical = 4.dp)) {
+                Body(model.alias.ifBlank { com.artesoft.brasspawn.online.PlayGamesAccount.name.ifBlank { t("settings.title", "Profile") } },
+                    style = LocalFaces.current.body(15, weight = FontWeight.SemiBold), maxLines = 1)
+                BasicText(model.record(clock).rating.toString(), style = LocalFaces.current.figures(22, Theatre.ivory))
             }
-            when (state) {
-                is State.Searching -> ChipButton(t("online.searchingTapToCancel", "Searching — tap to cancel"), primary = true) { model.cancelSearch() }
-                else -> ChipButton(t("online.findOpponent", "Find opponent"), primary = true, enabled = idle, icon = "play.fill") { model.search(clock) }
+            Column(horizontalAlignment = Alignment.End) {
+                Label(t("online.record", "Record"))
+                Body(model.totals.joinToString("–"), size = 15, color = Theatre.ivoryDim)
             }
-        }
-        if (state is State.Offering) {
-            Spacer(Modifier.height(10.dp))
-            ChipButton(t("online.waitingForTapToCancel", "Waiting for %@ — tap to cancel", state.friend.alias), Modifier.fillMaxWidth()) { model.withdrawOffer() }
-        }
-    }
-
-    Panel(Modifier.fillMaxWidth()) {
-        Label(t("online.inviteSomebody", "Invite somebody"))
-        Spacer(Modifier.height(6.dp))
-        Body(t("online.android.inviteExplanation", "Send the link, or read the code out. Whoever opens it is put straight through to you, on iPhone, iPad, Mac or Android."), size = 13, color = Theatre.ivoryDim)
-        Spacer(Modifier.height(10.dp))
-        if (state is State.Inviting) {
-            BasicText(state.invite.code, style = LocalFaces.current.figures(30, Theatre.brassHot).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(6f, androidx.compose.ui.unit.TextUnitType.Sp)))
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChipButton(t("online.sendTheLink", "Send the link"), Modifier.weight(1f), primary = true) {
-                    val text = t("online.inviteMessage", "A game of chess, %@ each: %@", clock.label, state.invite.link)
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-                ChipButton(t("common.cancel", "Cancel"), Modifier.weight(1f)) { model.cancelInvite() }
-            }
-        } else {
-            ChipButton(t("online.invite", "Invite"), enabled = idle, icon = "plus.circle") { model.invite(clock) }
-            Spacer(Modifier.height(14.dp))
-            Label(t("online.android.joinWithCode", "Have a code?"))
-            Spacer(Modifier.height(8.dp))
-            var code by rememberSaveable { mutableStateOf("") }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextInput(code, { code = it.uppercase().filter(Char::isLetterOrDigit).take(6) }, t("online.android.inviteCode", "Invitation code"), Modifier.weight(1f), capitalize = true) {
-                    if (code.length == 6) model.join(code)
-                }
-                ChipButton(t("online.android.join", "Join"), enabled = idle && code.length == 6) { model.join(code) }
-            }
-        }
-    }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ChipButton(t("online.rankList", "Rank list"), Modifier.weight(1f), icon = "trophy.fill") { onPeople(PeopleKind.RANKS) }
-        ChipButton(t("online.friends", "Friends"), Modifier.weight(1f)) { onPeople(PeopleKind.FRIENDS) }
-        ChipButton(t("online.players", "Players"), Modifier.weight(1f)) { onPeople(PeopleKind.PLAYERS) }
-    }
-    Body(
-        t("online.friendlyNote", "Invitations and rematches are friendly games, and only one game a day against the same opponent is rated."),
-        size = 12, color = Theatre.ivoryFaint,
-    )
-
-    // An invitation link opened the app: join as soon as there is a lobby to join from.
-    val pending = PendingInvitation.code
-    LaunchedEffect(pending, idle) {
-        if (pending != null && idle) {
-            PendingInvitation.code = null
-            model.join(pending)
         }
     }
 }
 
 @Composable
-private fun InviteBanner(model: OnlineModel, invite: FriendInvite) {
-    val clock = TimeControl.fromMinutes(invite.minutes) ?: TimeControl.FIVE
+private fun ColumnScope.Lobby(model: OnlineModel, clock: TimeControl, privateGame: Boolean, onProfile: () -> Unit, choosingFriend: Boolean, chooseFriend: (Boolean) -> Unit) {
+    val state = model.state
+    val pending = PendingInvitation.code
+    LaunchedEffect(pending, state == State.Lobby) {
+        if (pending != null && state == State.Lobby) {
+            PendingInvitation.code = null
+            model.join(pending)
+        }
+    }
+    when {
+        state is State.Inviting -> RoomView(model, state.invite, choosingFriend, chooseFriend)
+        privateGame -> {
+            Panel(Modifier.fillMaxWidth()) {
+                ChipButton(t("online.createRoom", "Create room"), Modifier.fillMaxWidth(), primary = false, enabled = state == State.Lobby) { model.invite(clock) }
+            }
+            Panel(Modifier.fillMaxWidth()) {
+                var code by rememberSaveable { mutableStateOf("") }
+                Label(t("online.joinWithCode", "Have a code?"))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextInput(code, { code = it.uppercase().filter { c -> c in 'A'..'Z' || c in '0'..'9' }.take(6) }, t("online.inviteCode", "Invitation code"), Modifier.weight(1f), capitalize = true) {
+                        if (code.length == 6 && state == State.Lobby) model.join(code)
+                    }
+                    ChipButton(t("online.join", "Join"), enabled = state == State.Lobby && code.length == 6) { model.join(code) }
+                }
+            }
+        }
+        else -> {
+            ProfileCard(model, clock, onProfile, enabled = state == State.Lobby)
+            when (state) {
+                is State.Searching -> ChipButton(t("online.searchingTapToCancel", "Searching — tap to cancel"), Modifier.fillMaxWidth()) { model.cancelSearch() }
+                is State.Offering -> ChipButton(t("online.waitingForTapToCancel", "Waiting for %@ — tap to cancel", state.friend.alias), Modifier.fillMaxWidth()) { model.withdrawOffer() }
+                else -> ChipButton(t("online.findOpponent", "Find opponent"), Modifier.fillMaxWidth(), primary = true, enabled = state == State.Lobby) { model.search(clock) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomView(model: OnlineModel, room: com.artesoft.brasspawn.online.InviteCode, choosingFriend: Boolean, chooseFriend: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val host = room.host == model.account
+    var copied by rememberSaveable(room.code) { mutableStateOf(false) }
+    LaunchedEffect(room) {
+        while (true) {
+            kotlinx.coroutines.delay(1500)
+            model.updateRoom(room, "status")
+        }
+    }
+    if (choosingFriend && room.guest == null) {
+        LaunchedEffect(Unit) { model.refreshFriends() }
+        Panel(Modifier.fillMaxWidth()) {
+            Label(t("online.yourFriends", "Your friends"))
+            if (model.friends.friends.isEmpty()) Body(t("online.noFriendsYet", "No friends yet."))
+            model.friends.friends.sortedBy { it.alias.lowercase() }.forEach { friend ->
+                val status = model.onlineNow[friend.id]
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Body(friend.alias)
+                        val presence = when (status?.first) {
+                            "online" -> t("online.presence.online", "Online now")
+                            "looking" -> t("online.presence.looking", "Looking for a %@ game", TimeControl.fromMinutes(status.second ?: 5)?.label.orEmpty())
+                            "playing" -> t("online.presence.playing", "In a game")
+                            else -> t("online.friendOffline", "Offline")
+                        }
+                        Body(presence, size = 13, color = Theatre.ivoryDim)
+                    }
+                    ChipButton(t("online.invite", "Invite"), primary = true, enabled = status?.first == "online") {
+                        model.roomFriend(room, friend)
+                        chooseFriend(false)
+                    }
+                }
+            }
+        }
+        return
+    }
     Panel(Modifier.fillMaxWidth()) {
-        Body(t("online.friendInvite", "%1\$@ invites you to a %2\$@ game.", invite.alias, clock.label))
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChipButton(t("online.accept", "Accept"), Modifier.weight(1f), primary = true) { model.answer(invite, true) }
-            ChipButton(t("online.decline", "Decline"), Modifier.weight(1f)) { model.answer(invite, false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Label(t("online.inviteCode", "Invitation code"), modifier = Modifier.weight(1f))
+            Body(TimeControl.fromMinutes(room.minutes)?.label.orEmpty(), size = 13)
+        }
+        BasicText(room.code, style = LocalFaces.current.figures(30, Theatre.brassHot))
+        Spacer(Modifier.height(8.dp))
+        ChipButton(if (copied) t("online.copied", "Copied") else t("online.copy", "Copy"), Modifier.fillMaxWidth(),
+            icon = if (copied) "checkmark" else "doc.on.doc") {
+            context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Brass Pawn", room.code))
+            copied = true
+        }
+    }
+    Panel(Modifier.fillMaxWidth()) {
+        Row {
+            Label(t("online.players", "Players"), modifier = Modifier.weight(1f))
+            Body(if (room.guest == null) "1 / 2" else "2 / 2")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrassIcon("crown.fill", 18.dp)
+            Spacer(Modifier.width(8.dp))
+            Body(room.hostAlias ?: model.alias)
+        }
+        room.guestAlias?.let { alias ->
+            val row: @Composable RowScope.() -> Unit = {
+                Body(alias, Modifier.weight(1f))
+                Body(if (room.ready) t("online.roomReady", "Ready") else t("online.roomNotReady", "Not ready"), color = Theatre.ivoryDim)
+            }
+            if (host) PlayerActionMenuRow(alias, t("online.kickGuest", "Remove from room"),
+                { model.changeRoom(room, "kick") }, row)
+            else Row(content = row)
+        }
+        model.roomOffer?.let { friend ->
+            PlayerActionMenuRow(friend.alias, t("online.withdrawInvitation", "Withdraw invitation"), { model.roomFriend(room, null) }) {
+                Body(t("online.inviting", "Inviting %@…", friend.alias), Modifier.weight(1f))
+            }
+        }
+    }
+    if (host && room.guest == null) {
+        ChipButton(t("online.inviteFriends", "Invite friends"), Modifier.fillMaxWidth(), primary = true, enabled = model.roomOffer == null, icon = "person.badge.plus") { chooseFriend(true) }
+    }
+    ChipButton(if (host) t("play.startGame", "Start game") else if (room.ready) t("online.roomNotReady", "Not ready") else t("online.roomReady", "Ready"),
+        Modifier.fillMaxWidth(), primary = true, enabled = !host || room.ready && room.guest != null) { model.changeRoom(room, if (host) "start" else "ready") }
+
+}
+
+@Composable
+internal fun OnlineInvitationPresenter(navigator: Navigator) {
+    val context = LocalContext.current
+    val model = OnlineModel.shared(context)
+    val profile = com.artesoft.brasspawn.online.PlayGamesAccount
+    LaunchedEffect(model) {
+        if (model.state == State.Idle && (profile.player != null || model.alias.isNotEmpty() && !profile.connected(context))) model.connect()
+    }
+    val onGameScreen = navigator.current == Destination.ONLINE || navigator.current == Destination.PRIVATE
+    LaunchedEffect(model.game, model.state is State.Inviting) {
+        if (!onGameScreen && (model.game != null || model.state is State.Inviting)) navigator.open(Destination.PRIVATE)
+    }
+    val invite = model.friends.invites.firstOrNull() ?: return
+    if (model.game != null || navigator.current in setOf(Destination.PLAY, Destination.RUSH, Destination.TACTICS,
+            Destination.ENDGAMES, Destination.POSITIONAL)) return
+    val clock = TimeControl.fromMinutes(invite.minutes) ?: TimeControl.FIVE
+    var decline by rememberSaveable(invite.id) { mutableStateOf(false) }
+    if (decline) {
+        ConfirmDialog(t("online.declineInvitation", "Decline invitation?"), invite.alias, t("online.decline", "Decline"),
+            t("common.back", "Back"), onConfirm = { decline = false; model.answer(invite, false) }, onDismiss = { decline = false }, destructive = true)
+    } else androidx.compose.ui.window.Dialog(onDismissRequest = { decline = true }) {
+        Panel(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrassIcon("envelope", 29.dp)
+                Label(t("online.gameInvitation", "Game invitation"))
+                Body(invite.alias, size = 24)
+                Body(clock.label, size = 14, color = Theatre.ivoryDim)
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipButton(t("online.decline", "Decline"), Modifier.weight(1f), destructive = true) { decline = true }
+                ChipButton(t("online.accept", "Accept"), Modifier.weight(1f), primary = true) { model.answer(invite, true) }
+            }
         }
     }
 }
@@ -276,6 +373,29 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
     val phase = session.phase
     var resigning by remember { mutableStateOf(false) }
 
+    val sounds = com.artesoft.brasspawn.data.SoundBoard.shared(LocalContext.current)
+    var previousMoves by remember(session, session.gameNumber) { mutableStateOf(session.moves.size) }
+    LaunchedEffect(session.gameNumber, session.moves.size) {
+        if (session.moves.size > previousMoves) sounds.sampleMove()
+        previousMoves = session.moves.size
+    }
+    if (phase is MatchSession.Phase.Finished) {
+        Box(Modifier.fillMaxSize().background(Theatre.ink).padding(20.dp), contentAlignment = Alignment.Center) {
+            Panel(Modifier.widthIn(max = 500.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                BrassIcon(if (phase.result.outcome == MatchResult.Outcome.WIN) "trophy.fill" else "flag.checkered", 42.dp)
+                Spacer(Modifier.height(10.dp))
+                FinishedCard(model, game, phase.result, opponentName)
+                Spacer(Modifier.height(16.dp))
+                if (!session.opponentLeft && !game.closed && !session.rematchOffered && !session.rematchDeclined) {
+                    ChipButton(t("online.playAgain", "Play again"), Modifier.fillMaxWidth(), primary = true,
+                        enabled = !session.rematchOfferSent, icon = "arrow.clockwise") { session.offerRematch() }
+                }
+                ChipButton(t("online.backToTheLobby", "Back to the lobby"), Modifier.fillMaxWidth()) { model.leaveGame() }
+            }
+        }
+        return
+    }
+
     Screen(title = null, onBack = onBack, trailing = {
         Label(if (session.unratedByMatch == null) t("online.android.rated", "Rated game") else t("online.android.friendly", "Friendly game"), color = Theatre.brass)
     }) {
@@ -291,7 +411,7 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
                     PlayerBar(
                         name = opponentName, rating = session.opponent?.rating ?: game.info.opponent.record.rating,
                         color = session.myColor.opponent, clock = session.clock.remaining(session.opponentClockKey),
-                        running = phase == MatchSession.Phase.Playing && !session.isMyTurn,
+                        position = session.position, running = phase == MatchSession.Phase.Playing && !session.isMyTurn,
                     )
                     Spacer(Modifier.height(8.dp))
                     ChessBoard(
@@ -306,7 +426,7 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
                     PlayerBar(
                         name = model.alias, rating = model.record(session.timeControl).rating,
                         color = session.myColor, clock = session.clock.remaining(session.myClockKey),
-                        running = phase == MatchSession.Phase.Playing && session.isMyTurn,
+                        position = session.position, running = phase == MatchSession.Phase.Playing && session.isMyTurn,
                     )
                 }
             },
@@ -328,20 +448,12 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
                                 Spacer(Modifier.height(6.dp))
                                 Body(t("online.android.opponentAway", "%@ has lost the connection — waiting for them to come back.", opponentName), size = 13, color = Theatre.warn)
                             }
-                            if (session.drawOffered) {
-                                Spacer(Modifier.height(10.dp))
-                                Body(t("online.offersADraw", "%@ offers a draw.", opponentName))
-                                Spacer(Modifier.height(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ChipButton(t("online.accept", "Accept"), Modifier.weight(1f), primary = true) { session.respondToDraw(true) }
-                                    ChipButton(t("online.playOn", "Play on"), Modifier.weight(1f)) { session.respondToDraw(false) }
-                                }
-                            } else if (session.drawOfferSent) {
+                            if (session.drawOfferSent) {
                                 Spacer(Modifier.height(6.dp))
                                 Body(t("online.drawOfferedWaitingForAn", "Draw offered — waiting for an answer."), size = 13, color = Theatre.ivoryDim)
                             }
                         }
-                        is MatchSession.Phase.Finished -> FinishedCard(model, game, phase.result, opponentName)
+                        is MatchSession.Phase.Finished -> Unit
                     }
                 }
 
@@ -360,20 +472,16 @@ private fun GameView(model: OnlineModel, game: OnlineModel.Game, onBack: () -> U
                         ActionButton(t("online.offerDraw", "Offer draw"), "equal.circle", enabled = !session.drawOfferSent && !session.drawOffered) { session.offerDraw() }
                     }
                 })
-                is MatchSession.Phase.Finished -> ({
-                    ActionBar {
-                        ActionButton(
-                            t("online.playAgain", "Play again"), "arrow.clockwise", primary = true,
-                            enabled = !session.opponentLeft && !game.closed && !session.rematchOfferSent,
-                        ) { session.offerRematch() }
-                        ActionButton(t("online.backToTheLobby", "Back to the lobby"), "chevron.left") { model.leaveGame() }
-                    }
-                })
                 else -> null
             },
         )
     }
 
+    if (phase == MatchSession.Phase.Playing && session.drawOffered) {
+        ConfirmDialog(t("online.drawOffered", "Draw offered."), t("online.offersADraw", "%@ offers a draw.", opponentName),
+            t("online.accept", "Accept"), t("online.playOn", "Play on"),
+            onConfirm = { session.respondToDraw(true) }, onDismiss = { session.respondToDraw(false) })
+    }
     if (resigning) {
         ConfirmDialog(
             title = t("online.resign", "Resign"),
@@ -444,7 +552,7 @@ private fun FinishedCard(model: OnlineModel, game: OnlineModel.Game, result: Mat
 
 /** A player's row over or under the board: colour, name, rating, and the clock. */
 @Composable
-fun PlayerBar(name: String, rating: Int?, color: PieceColor, clock: Double? = null, running: Boolean = false) {
+fun PlayerBar(name: String, rating: Int?, color: PieceColor, clock: Double? = null, running: Boolean = false, position: com.artesoft.brasspawn.chess.Position? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(10.dp).clip(CircleShape)
@@ -461,6 +569,26 @@ fun PlayerBar(name: String, rating: Int?, color: PieceColor, clock: Double? = nu
             }
         }
         Spacer(Modifier.width(8.dp))
+        if (position != null) {
+            val balance = remember(position) { com.artesoft.brasspawn.chess.MaterialBalance(position) }
+            val captured = balance.capturedBy(color)
+            val set = com.artesoft.brasspawn.data.Settings.shared(LocalContext.current).darkSet
+            if (captured.size <= 8) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    captured.groupBy { it }.forEach { (kind, pieces) ->
+                        val piece = com.artesoft.brasspawn.chess.Piece.of(color.opponent, kind)
+                        val art = if (set == "glyph") remember(piece) { classicPiece(piece) } else rememberArt(pieceArt(piece, set))
+                        if (art != null) Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                            repeat(pieces.size) { androidx.compose.foundation.Image(art, null, Modifier.size(17.dp)) }
+                        }
+                    }
+                }
+            }
+            if (balance.lead(of = color) > 0) {
+                Spacer(Modifier.width(6.dp))
+                BasicText("+${balance.lead(color)}", style = LocalFaces.current.figures(12, Theatre.ivoryDim))
+            }
+        }
         if (clock != null) {
             val low = clock < 20
             Box(

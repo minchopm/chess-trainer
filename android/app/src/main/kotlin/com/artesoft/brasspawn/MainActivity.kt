@@ -27,6 +27,7 @@ import com.artesoft.brasspawn.data.Settings
 import com.artesoft.brasspawn.data.Strings
 import com.artesoft.brasspawn.data.TrainingStore
 import com.artesoft.brasspawn.ui.*
+import com.artesoft.brasspawn.online.PlayGamesAccount
 import com.artesoft.brasspawn.data.Billing
 import com.artesoft.brasspawn.ui.AboutScreen
 import com.artesoft.brasspawn.ui.BrassPawnTheme
@@ -84,8 +85,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.artesoft.brasspawn.online.PlayGamesAccount.authenticate(this, false)
+        PlayGamesAccount.authenticate(this, false)
         Billing.shared(this).refreshOnResume()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        com.artesoft.brasspawn.online.OnlineModel.foreground(true)
+    }
+
+    override fun onStop() {
+        com.artesoft.brasspawn.online.OnlineModel.foreground(false)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -101,10 +112,26 @@ class MainActivity : ComponentActivity() {
      * (`--es storefront_scene 02-playMistake --es storefront_locale ar-SA`).
      */
     private fun handle(intent: Intent?) {
+        intent?.data?.takeIf { it.isHierarchical }?.let { link ->
+            val parts = link.pathSegments
+            val story = when {
+                link.scheme == "brasspawn" && link.host == "today" -> parts.singleOrNull()
+                link.scheme == "https" && link.host in setOf("brasspawn.com", "www.brasspawn.com") &&
+                    parts.size == 2 && parts.first() == "today" ->
+                    if (parts.last() == "story") link.getQueryParameter("id") else parts.last()
+                else -> null
+            }
+            if (story != null && story.matches(Regex("[a-z0-9-]{1,120}"))) {
+                val ply = link.getQueryParameter("ply")?.takeIf { it.matches(Regex("[0-9]{1,4}")) }
+                    ?.toIntOrNull()?.takeIf { it <= 1200 }
+                navigator.openStory(story, ply)
+                return
+            }
+        }
         intent?.data?.takeIf { it.host == "brasspawn.com" }?.getQueryParameter("i")?.let { code ->
             if (code.length == 6 && code.all(Char::isLetterOrDigit)) {
                 PendingInvitation.code = code.uppercase()
-                navigator.reset(Destination.ONLINE)
+                navigator.reset(Destination.PRIVATE)
             }
             return
         }
@@ -146,16 +173,20 @@ private fun Root(navigator: Navigator) {
         navigator.onPop = holder::removeState
         onDispose { navigator.onPop = {} }
     }
-    holder.SaveableStateProvider(navigator.entryID) {
+    val menu = navigator.current in setOf(Destination.MENU, Destination.PLAY_MENU, Destination.LOCAL_MENU)
+    holder.SaveableStateProvider(if (menu) "cinematic-menu" else navigator.entryID) {
         when (navigator.current) {
-            Destination.MENU -> MenuScreen(navigator)
-            Destination.ONLINE -> OnlineScreen(navigator)
+            Destination.MENU, Destination.PLAY_MENU, Destination.LOCAL_MENU -> MenuScreen(navigator)
+            Destination.FRIENDS, Destination.RANKS -> SocialDestination(navigator)
+            Destination.PRIVATE -> key(PlayGamesAccount.player) { OnlineScreen(navigator, privateGame = true) }
+            Destination.ONLINE -> key(PlayGamesAccount.player) { OnlineScreen(navigator) }
             Destination.PLAY -> PlayScreen(navigator)
             Destination.TACTICS -> TacticsScreen(navigator)
             Destination.POSITIONAL -> PositionalScreen(navigator)
             Destination.ENDGAMES -> EndgameScreen(navigator)
             Destination.PROGRESS -> ProgressScreen(navigator)
-            Destination.SETTINGS -> SettingsScreen(navigator)
+            Destination.PROFILE -> key(PlayGamesAccount.player) { OnlineProfileScreen(navigator) }
+            Destination.SETTINGS -> key(PlayGamesAccount.player) { SettingsScreen(navigator) }
             Destination.WATCH -> WatchLibrary(navigator)
             Destination.GUESS -> GuessGame(navigator)
             Destination.BOARD -> AnalysisBoard(navigator)
@@ -166,4 +197,6 @@ private fun Root(navigator: Navigator) {
             Destination.ABOUT -> AboutScreen(navigator)
         }
     }
+    OnlineInvitationPresenter(navigator)
+
 }

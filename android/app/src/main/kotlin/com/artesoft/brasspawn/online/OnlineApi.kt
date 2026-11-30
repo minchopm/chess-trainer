@@ -37,7 +37,7 @@ data class Player(val id: String, val alias: String, val record: Record = Record
 
 data class Login(
     val session: String, val expires: Long, val account: String, val alias: String,
-    val aliasNeeded: Boolean, val records: Map<Int, Record>,
+    val aliasNeeded: Boolean, val records: Map<Int, Record>, val totals: List<Int>,
 )
 
 data class MatchInfo(
@@ -47,7 +47,7 @@ data class MatchInfo(
 
 data class GameResult(
     val match: String, val game: Int, val winner: String?, val reason: String,
-    val rated: Boolean, val unrated: String?, val minutes: Int, val delta: Int, val record: Record,
+    val rated: Boolean, val unrated: String?, val minutes: Int, val delta: Int, val record: Record, val totals: List<Int>?,
 )
 
 data class FriendInvite(val id: String, val alias: String, val minutes: Int)
@@ -58,7 +58,8 @@ data class Friends(
 
 data class Leaderboard(val entries: List<Player>, val me: Player?, val total: Int)
 
-data class InviteCode(val code: String, val minutes: Int, val link: String, val expires: Long)
+data class InviteCode(val code: String, val minutes: Int, val link: String, val expires: Long,
+    val host: String?, val hostAlias: String?, val guest: String?, val guestAlias: String?, val ready: Boolean)
 
 sealed interface OnlineEvent {
     data class Matched(val match: MatchInfo) : OnlineEvent
@@ -68,6 +69,7 @@ sealed interface OnlineEvent {
     data class MatchEnded(val match: String) : OnlineEvent
     data class SeekEnded(val reason: String) : OnlineEvent
     data object FriendsChanged : OnlineEvent
+    data class Declined(val from: String) : OnlineEvent
     data class Invited(val invite: FriendInvite) : OnlineEvent
 }
 
@@ -101,6 +103,7 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
             expires = reply.long("expires") ?: 0,
             account = reply.string("account").orEmpty(),
             alias = reply.string("alias").orEmpty(),
+            totals = reply.totals() ?: listOf(0, 0, 0),
             aliasNeeded = reply.bool("aliasNeeded") ?: false,
             records = records,
         ).also { session = it.session }
@@ -120,12 +123,29 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
     suspend fun seek(minutes: Int) { post("/seek", buildJsonObject { put("minutes", minutes) }) }
     suspend fun cancelSeek() { post("/seek/cancel") }
 
-    suspend fun createInvite(minutes: Int): InviteCode {
-        val reply = post("/invite/create", buildJsonObject { put("minutes", minutes) })
-        return InviteCode(reply.string("code").orEmpty(), reply.int("minutes") ?: minutes, reply.string("link").orEmpty(), reply.long("expires") ?: 0)
+    private fun room(reply: JsonObject): InviteCode? {
+        val code = reply.string("code") ?: return null
+        return InviteCode(code, reply.int("minutes") ?: 5, reply.string("link").orEmpty(), reply.long("expires") ?: 0,
+            reply.string("host"), reply.string("hostAlias"), reply.string("guest")?.ifEmpty { null }, reply.string("guestAlias"), reply.bool("ready") == true)
     }
 
-    suspend fun joinInvite(code: String) { post("/invite/join", buildJsonObject { put("code", code) }) }
+    suspend fun createInvite(minutes: Int): InviteCode = requireNotNull(room(post("/invite/create", buildJsonObject {
+        put("minutes", minutes)
+        put("manual", true)
+    })))
+
+    suspend fun joinInvite(code: String): InviteCode? = room(post("/invite/join", buildJsonObject {
+        put("code", code)
+        put("manual", true)
+    }))
+
+    suspend fun roomAction(invite: InviteCode, action: String): InviteCode? = room(post("/invite/room", buildJsonObject {
+        put("code", invite.code)
+        put("action", action)
+        if (action == "ready") put("ready", !invite.ready)
+        if (action == "start" || action == "kick") put("guest", requireNotNull(invite.guest))
+    }))
+
     suspend fun cancelInvite() { post("/invite/cancel") }
 
     suspend fun send(match: String, packet: String) {
@@ -137,7 +157,7 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
 
     suspend fun leave(match: String) { post("/match/leave", buildJsonObject { put("match", match) }) }
 
-    suspend fun leaderboard(minutes: Int, scope: String, limit: Int = 50): Leaderboard {
+    suspend fun leaderboard(minutes: Int, scope: String, limit: Int = 100): Leaderboard {
         val reply = post("/leaderboard", buildJsonObject {
             put("minutes", minutes)
             put("scope", scope)
@@ -175,15 +195,21 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
         )
     }
 
+    suspend fun history(offset: Int, account: String, alias: String): HistoryPage {
+        val reply = post("/history", buildJsonObject { put("offset", offset) })
+        return HistoryPage(reply.list("games").mapNotNull { it.savedGame(account, alias) }, reply.int("nextOffset") ?: offset)
+    }
+
     suspend fun requestFriend(id: String) { post("/friends/request", buildJsonObject { put("to", id) }) }
     suspend fun acceptFriend(id: String) { post("/friends/accept", buildJsonObject { put("from", id) }) }
     suspend fun removeFriend(id: String) { post("/friends/remove", buildJsonObject { put("other", id) }) }
-    suspend fun offerGame(id: String, minutes: Int) {
-        post("/friends/invite", buildJsonObject { put("to", id); put("minutes", minutes) })
+    suspend fun offerGame(id: String, minutes: Int, roomCode: String? = null): Long {
+        val reply = post("/friends/invite", buildJsonObject { put("to", id); put("minutes", minutes); roomCode?.let { put("room", it) } })
+        return reply.long("until") ?: System.currentTimeMillis() / 1000 + 120
     }
-    suspend fun answerOffer(id: String, accept: Boolean) {
-        post("/friends/answer", buildJsonObject { put("from", id); put("accept", accept) })
-    }
+    suspend fun answerOffer(id: String, accept: Boolean): InviteCode? = room(post("/friends/answer", buildJsonObject {
+        put("from", id); put("accept", accept); put("manual", true)
+    }))
     suspend fun cancelOffer(id: String) { post("/friends/cancel", buildJsonObject { put("to", id) }) }
 
     // MARK: -
@@ -228,12 +254,14 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
                 minutes = json.int("minutes") ?: 5,
                 delta = json.int("delta") ?: 0,
                 record = Record.from(json.obj("record")),
+                totals = json.totals(),
             )
         )
         "peer" -> OnlineEvent.Peer(json.string("match").orEmpty(), json.bool("connected") ?: true)
         "matchEnded" -> OnlineEvent.MatchEnded(json.string("match").orEmpty())
         "seekEnded" -> OnlineEvent.SeekEnded(json.string("reason").orEmpty())
         "friends" -> OnlineEvent.FriendsChanged
+        "inviteDeclined" -> OnlineEvent.Declined(json.string("from").orEmpty())
         "invite" -> OnlineEvent.Invited(FriendInvite(json.string("from").orEmpty(), json.string("alias").orEmpty(), json.int("minutes") ?: 5))
         else -> null
     }
@@ -255,3 +283,6 @@ internal fun JsonObject.double(key: String): Double? = (this[key] as? JsonPrimit
 internal fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 internal fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
 internal fun JsonObject.list(key: String): List<JsonObject> = (this[key] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+
+private fun JsonObject.totals(): List<Int>? = (this["totals"] as? JsonArray)
+    ?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }?.takeIf { it.size == 3 }

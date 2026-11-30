@@ -57,8 +57,8 @@ object Theatre {
     val bad = Color(0xFFC96A5B)
 }
 
-/** The three faces of the app: a display serif, the system sans, and a mono for figures. */
-class Faces(context: Context) {
+/** The selected interface typeface and the main menu’s original branded families. */
+class Faces(context: Context, typeface: com.artesoft.brasspawn.training.AppTypeface) {
     private val assets = context.assets
 
     private fun cormorant(weight: Int, italic: Boolean = false) = Font(
@@ -79,19 +79,25 @@ class Faces(context: Context) {
     val serif = FontFamily(cormorant(400), cormorant(500), cormorant(600), cormorant(400, italic = true))
     val mono = FontFamily(mono(400), mono(500), mono(700))
 
-    /** A title: the serif, as on the title screen. */
+    val family = when (typeface) {
+        com.artesoft.brasspawn.training.AppTypeface.SYSTEM -> FontFamily.Default
+        com.artesoft.brasspawn.training.AppTypeface.CORMORANT_GARAMOND -> serif
+        com.artesoft.brasspawn.training.AppTypeface.JET_BRAINS_MONO -> mono
+    }
+
+    /** A screen title in the chosen interface family. */
     fun display(size: Int, weight: FontWeight = FontWeight.Medium) =
-        TextStyle(fontFamily = serif, fontSize = size.sp, fontWeight = weight, color = Theatre.ivory)
+        TextStyle(fontFamily = family, fontSize = size.sp, fontWeight = weight, color = Theatre.ivory)
 
     /** A small capital label: wide tracking, as on every button of the iOS app. */
     fun label(size: Int = 11, color: Color = Theatre.ivoryDim) =
-        TextStyle(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (size * 0.16f).sp, color = color)
+        TextStyle(fontFamily = family, fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (size * 0.16f).sp, color = color)
 
     fun body(size: Int = 15, color: Color = Theatre.ivory, weight: FontWeight = FontWeight.Normal) =
-        TextStyle(fontSize = size.sp, fontWeight = weight, color = color, lineHeight = (size * 1.4f).sp)
+        TextStyle(fontFamily = family, fontSize = size.sp, fontWeight = weight, color = color, lineHeight = (size * 1.4f).sp)
 
     fun figures(size: Int = 13, color: Color = Theatre.ivoryDim) =
-        TextStyle(fontFamily = mono, fontSize = size.sp, color = color)
+        TextStyle(fontFamily = family, fontSize = size.sp, color = color, fontFeatureSettings = "tnum")
 }
 
 val LocalFaces = staticCompositionLocalOf<Faces> { error("No faces: wrap the content in BrassPawnTheme") }
@@ -99,7 +105,8 @@ val LocalFaces = staticCompositionLocalOf<Faces> { error("No faces: wrap the con
 @Composable
 fun BrassPawnTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val faces = remember(context) { Faces(context.applicationContext) }
+    val typeface = com.artesoft.brasspawn.data.TrainingStore.shared(context).progress.appearance.typeface
+    val faces = remember(context, typeface) { Faces(context.applicationContext, typeface) }
     val colors = darkColorScheme(
         primary = Theatre.brass,
         onPrimary = Theatre.ink,

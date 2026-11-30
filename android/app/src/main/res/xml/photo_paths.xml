@@ -1,1 +1,4 @@
-<paths><cache-path name="board-camera" path="board-camera/" /></paths>
+<paths>
+    <cache-path name="board-camera" path="board-camera/" />
+    <cache-path name="story-share" path="story-share/" />
+</paths>

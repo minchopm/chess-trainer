@@ -3,6 +3,7 @@ package com.artesoft.brasspawn.online
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ShortcutManager
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +27,8 @@ object PlayGamesAccount {
         private set
 
     private fun prefs(context: Context) = context.getSharedPreferences("play_games", Context.MODE_PRIVATE)
-    fun connected(context: Context) = prefs(context).getBoolean("connected", false)
+    private var connection by mutableStateOf<Boolean?>(null)
+    fun connected(context: Context): Boolean = connection ?: prefs(context).getBoolean("connected", false)
 
     fun authenticate(activity: Activity, interactive: Boolean) {
         if (!interactive && !connected(activity)) return
@@ -44,7 +46,10 @@ object PlayGamesAccount {
             name = displayName
             failed = id == null
             checking = false
-            if (id != null) prefs(activity).edit().putBoolean("connected", true).apply()
+            if (id != null) {
+                connection = true
+                prefs(activity).edit().putBoolean("connected", true).apply()
+            }
         }
         task.addOnCompleteListener { result ->
             if (request != generation || activity.isDestroyed) return@addOnCompleteListener
@@ -68,6 +73,7 @@ object PlayGamesAccount {
 
     fun disconnect(activity: Activity) {
         generation++
+        connection = false
         prefs(activity).edit().remove("connected").apply()
         checking = false
         failed = false
@@ -76,6 +82,13 @@ object PlayGamesAccount {
     }
 
     fun chooseAccount(activity: Activity) {
+        // Play Games publishes a per-game profile picker on supported devices.
+        val picker = activity.getSystemService(ShortcutManager::class.java)?.dynamicShortcuts
+            ?.firstOrNull { shortcut ->
+                shortcut.isEnabled && shortcut.intent?.component?.className ==
+                    "com.google.android.gms.games.internal.v2.appshortcuts.PlayGamesAppShortcutsActivity"
+            }?.intent
+        if (picker != null && runCatching { activity.startActivity(picker) }.isSuccess) return
         val settings = Intent("com.google.android.gms.games.ui.settings.LAUNCH_GAMES_SETTINGS_V2")
             .setPackage("com.google.android.gms")
         if (runCatching { activity.startActivity(settings) }.isFailure) {

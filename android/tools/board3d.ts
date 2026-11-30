@@ -2,7 +2,7 @@ import { Board3D } from '../../web/src/app/board/scene3d';
 import { DEFAULT_CONFIG, type Carving } from '../../web/src/app/board/config';
 
 type Board = {fen:string, flip:boolean, coordinates:boolean, carving:Carving, last?:{from:string,to:string},
-  movable:string[], labels:Record<string,string>, dots:string[], rings:string[], arrows:{from:string,to:string}[]};
+  movable:string[], labels:Record<string,string>, dots:string[], rings:{square:string,color:string}[], arrows:{from:string,to:string,color:string}[]};
 
 const board = document.querySelector<HTMLCanvasElement>('#board')!;
 const marks = document.querySelector<HTMLCanvasElement>('#marks')!;
@@ -13,14 +13,16 @@ function annotate() {
   ctx.clearRect(0, 0, marks.width, marks.height);
   if (!state) return;
   const radius = Math.max(3, marks.width / 60);
-  ctx.strokeStyle = '#9dc9eb';
   ctx.lineWidth = radius * .42;
-  for (const [squares, ring] of [[state.dots,false],[state.rings,true]] as const) {
-    for (const s of squares) {
-      const {x,y} = scene.screenPoint(s);
-      ctx.beginPath(); ctx.arc(x, y, radius * (ring ? 1.8 : .7), 0, 2*Math.PI);
-      if (ring) ctx.stroke(); else { ctx.fillStyle = '#e5cda0'; ctx.fill(); }
-    }
+  ctx.fillStyle = '#e5cda0';
+  for (const square of state.dots) {
+    const {x,y} = scene.screenPoint(square);
+    ctx.beginPath(); ctx.arc(x, y, radius * .7, 0, 2*Math.PI); ctx.fill();
+  }
+  for (const mark of state.rings) {
+    const {x,y} = scene.screenPoint(mark.square);
+    ctx.strokeStyle = mark.color;
+    ctx.beginPath(); ctx.arc(x, y, radius * 1.8, 0, 2*Math.PI); ctx.stroke();
   }
   ctx.font = `bold ${Math.max(10, marks.width / 42)}px sans-serif`;
   ctx.textAlign = 'center';
@@ -30,8 +32,8 @@ function annotate() {
     ctx.fillStyle = '#14171e'; ctx.fillRect(x-width/2, y-radius, width, radius*2.5);
     ctx.fillStyle = '#f4e6d2'; ctx.fillText(label, x, y+radius);
   }
-  ctx.strokeStyle = ctx.fillStyle = '#74b787';
   for (const arrow of state.arrows) {
+    ctx.strokeStyle = ctx.fillStyle = arrow.color;
     const a = scene.screenPoint(arrow.from), b = scene.screenPoint(arrow.to);
     const angle = Math.atan2(b.y-a.y,b.x-a.x);
     ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();

@@ -61,9 +61,11 @@ board, and keeps the ratings, rank lists, friends and invitation codes. The
 wire protocol is `SharedExtensions/go/transport/chessplay/PROTOCOL.md` in the
 Cloud Rush repository, which is where the server lives.
 
-- **Identity.** An ECDSA P-256 key made in the Android Keystore on first use;
-  signing in is signing a fresh timestamp. The player chooses a nickname.
-  Nothing else about the person or the device is sent.
+- **Identity.** Players can connect Google Play Games in Settings or the online lobby.
+  The server exchanges a single-use authorization code and verifies the player with Google's
+  Games API for project `artesoft-brass-pawn` (947519786476). Accounts, ratings and friends
+  follow the verified player across Android devices. Disconnecting restores the existing
+  device-key account. The app signing and debug certificate credentials are in Play Console.
 - **Transport.** The phone uses Cronet and HTTP/3. For an emulator connected
   to the local development server, build with `-PonlineBaseUrl=http://10.0.2.2:8787`.
 - **Invitations.** A six-character code and a link,

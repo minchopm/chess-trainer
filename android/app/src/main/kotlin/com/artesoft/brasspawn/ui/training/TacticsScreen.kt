@@ -62,6 +62,7 @@ import com.artesoft.brasspawn.ui.ActionBar
 import com.artesoft.brasspawn.ui.ActionButton
 import com.artesoft.brasspawn.ui.BoardArrow
 import com.artesoft.brasspawn.ui.BoardColors
+import com.artesoft.brasspawn.ui.BrassArtworkButton
 import com.artesoft.brasspawn.ui.BoardRing
 import com.artesoft.brasspawn.ui.Body
 import com.artesoft.brasspawn.ui.BrassIcon
@@ -507,9 +508,12 @@ fun TacticsScreen(navigator: Navigator) {
     val scope = rememberCoroutineScope()
     var hasRecordedCurrent by remember { mutableStateOf(false) }
 
+    var denied by remember { mutableStateOf(false) }
+    TrainingAllowance(TrainingActivity.TACTICS, hasRecordedCurrent, navigator, denied)
+
     fun canAttempt(): Boolean {
         if (hasRecordedCurrent || store.hasAllowance(TrainingActivity.TACTICS)) return true
-        navigator.open(Destination.PURCHASES)
+        denied = true
         return false
     }
 
@@ -570,7 +574,7 @@ fun TacticsScreen(navigator: Navigator) {
                 }
             },
         ) {
-            com.artesoft.brasspawn.ui.Segmented(listOf(t("training.practice", "Practice"), t("progress.rush", "Rush")), 0) {
+            com.artesoft.brasspawn.ui.Segmented(listOf(t("common.practice", "Practice"), t("progress.rush", "Rush")), 0) {
                 if (it == 1) navigator.open(com.artesoft.brasspawn.ui.Destination.RUSH)
             }
             TrainingLayout(
@@ -580,6 +584,7 @@ fun TacticsScreen(navigator: Navigator) {
                             name = t("tactics.puzzle", "Puzzle"),
                             rating = model.puzzle?.rating,
                             color = model.orientation.opponent,
+                            position = model.displayPosition,
                         )
                         Spacer(Modifier.height(6.dp))
                         ChessBoard(
@@ -600,6 +605,7 @@ fun TacticsScreen(navigator: Navigator) {
                             name = t("tactics.you", "You"),
                             rating = store.progress.rating(TrainingMode.TACTICS),
                             color = model.orientation,
+                            position = model.displayPosition,
                         )
                     }
                 },
@@ -655,9 +661,9 @@ fun TacticsScreen(navigator: Navigator) {
                         val atStart = model.replayIndex <= 0
                         val atEnd = model.replayIndex >= model.replaySteps.lastIndex
                         ActionBar {
-                            ActionButton("‹‹", "backward.end.fill", enabled = !atStart) { model.stepReplay(0) }
-                            ActionButton("‹", "backward.frame", enabled = !atStart) { model.stepReplay(model.replayIndex - 1) }
-                            ActionButton("›", "forward.frame", enabled = !atEnd) { model.stepReplay(model.replayIndex + 1) }
+                            BrassArtworkButton("backward.end.fill", t("board.startOver", "Start over"), !atStart, directional = true) { model.stepReplay(0) }
+                            BrassArtworkButton("backward.frame", t("guess.back", "Back"), !atStart, directional = true) { model.stepReplay(model.replayIndex - 1) }
+                            BrassArtworkButton("forward.frame", t("guess.forward", "Forward"), !atEnd, directional = true) { model.stepReplay(model.replayIndex + 1) }
                             ActionButton(t("tactics.nextPuzzle", "Next puzzle"), "forward.end", primary = true) { nextPuzzle() }
                         }
                     } else {
@@ -677,13 +683,12 @@ fun TacticsScreen(navigator: Navigator) {
                                 enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
                             ) { if (canAttempt()) recordOutcome(model.revealSolution()) }
                             ActionButton(
-                                title = if (model.isFinished) t("tactics.nextPuzzle", "Next puzzle") else t("tactics.skip", "Skip"),
+                                title = if (model.isFinished) t("tactics.nextPuzzle", "Next puzzle") else if (com.artesoft.brasspawn.data.Billing.shared(context).hasAccess) t("tactics.skip", "Skip") else t("tactics.skipRemaining", "Skip · %lld", store.progress.freeTacticsSkipsRemaining()),
                                 icon = "forward.end",
                                 primary = true,
-                                enabled = model.puzzle != null && !model.isReplying,
+                                enabled = model.puzzle != null && !model.isReplying && (model.isFinished || com.artesoft.brasspawn.data.Billing.shared(context).hasAccess || store.progress.freeTacticsSkipsRemaining() > 0),
                             ) {
                                 if (model.isFinished || store.useTacticsSkip()) nextPuzzle()
-                                else navigator.open(Destination.PURCHASES)
                             }
                         }
                     }

@@ -41,6 +41,10 @@ class SoundBoard private constructor(context: Context) {
         sounds[name]?.let { pool.play(it, volume, volume, 1, 0, 1f) }
     }
 
+    fun sampleMove() {
+        if (settings.sounds) sounds["move"]?.let { pool.play(it, volume, volume, 1, 0, 1f) }
+    }
+
     fun gameEnd() {
         if (settings.sounds) sounds["gameEnd"]?.let { pool.play(it, volume, volume, 1, 0, 1f) }
     }

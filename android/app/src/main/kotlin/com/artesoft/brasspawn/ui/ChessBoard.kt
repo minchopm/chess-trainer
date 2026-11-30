@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -88,6 +91,8 @@ data class BoardArrow(val from: Square, val to: Square, val color: Color = Board
 data class BoardRing(val square: Square, val color: Color = BoardColors.suggestion)
 
 /** The image of a piece, from the photographed set: light side boxwood, dark side `darkSet`. */
+private fun Color.css(): String = "rgba(${(red * 255).toInt()},${(green * 255).toInt()},${(blue * 255).toInt()},$alpha)"
+
 fun pieceArt(piece: Piece, darkSet: String = "black"): String {
     val side = if (piece.color == PieceColor.WHITE) "white" else darkSet
     val kind = when (piece.kind) {
@@ -101,7 +106,7 @@ fun pieceArt(piece: Piece, darkSet: String = "black"): String {
     return "pieces/$side-$kind.png"
 }
 
-private fun classicPiece(piece: Piece): ImageBitmap {
+internal fun classicPiece(piece: Piece): ImageBitmap {
     val bitmap = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -144,6 +149,8 @@ fun ChessBoard(
     showCoordinates: Boolean = com.artesoft.brasspawn.data.Settings.shared(LocalContext.current).coordinates,
     darkSet: String = com.artesoft.brasspawn.data.Settings.shared(LocalContext.current).darkSet,
     showValues: Boolean = false,
+    premoveSquares: List<Square> = emptyList(),
+    flatPreview: Boolean = false,
     onMove: (Move) -> Unit = {},
 ) {
     val context = LocalContext.current.applicationContext
@@ -216,7 +223,27 @@ fun ChessBoard(
         modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(6.dp))
-            .semantics { contentDescription = t("play.board", "Board") }
+            .semantics {
+                contentDescription = t("play.board", "Board")
+                stateDescription = com.artesoft.brasspawn.match.L.color(position.sideToMove) +
+                    (selected?.let { " · ${it.name}" } ?: "")
+                if (promotion == null) {
+                    val from = selected
+                    customActions = if (from == null) legalMoves.map { it.from }.distinct().map { origin ->
+                        val kind = position.pieceAt(origin)?.kind
+                        val piece = kind?.let { t("piece.${it.name.lowercase()}", it.name.lowercase()) }.orEmpty()
+                        CustomAccessibilityAction("${origin.name} $piece".trim()) { selected = origin; true }
+                    } else {
+                        legalMoves.filter { it.from == from }.map { it.to }.distinct().map { target ->
+                            CustomAccessibilityAction("${from.name} – ${target.name}") {
+                                selected = null
+                                attempt(from, target)
+                                true
+                            }
+                        } + CustomAccessibilityAction(t("common.back", "Back")) { selected = null; true }
+                    }
+                }
+            }
     ) {
         val look = com.artesoft.brasspawn.data.TrainingStore.shared(context).progress.appearance
         val shading = look.lightTone.shading
@@ -231,7 +258,7 @@ fun ChessBoard(
             }
         }
         var rendererFailed by remember(look.dimension) { mutableStateOf(false) }
-        if (look.dimension.isDimensional && !rendererFailed) {
+        if (!flatPreview && look.dimension.isDimensional && !rendererFailed) {
             val board = org.json.JSONObject().apply {
                 put("fen", position.fen)
                 put("flip", orientation == PieceColor.BLACK)
@@ -241,8 +268,9 @@ fun ChessBoard(
                 lastMove?.let { put("last", org.json.JSONObject().put("from", it.first.name).put("to", it.second.name)) }
                 put("labels", org.json.JSONObject(labels.mapKeys { it.key.name }))
                 put("dots", org.json.JSONArray(legalMoves.filter { it.from == selected }.map { it.to.name }.distinct()))
-                put("rings", org.json.JSONArray(rings.map { it.square.name } + listOfNotNull(selected?.name)))
-                put("arrows", org.json.JSONArray(arrows.map { org.json.JSONObject().put("from", it.from.name).put("to", it.to.name) }))
+                val marks = rings + premoveSquares.distinct().map { BoardRing(it) } + listOfNotNull(selected?.let { BoardRing(it) })
+                put("rings", org.json.JSONArray(marks.map { org.json.JSONObject().put("square", it.square.name).put("color", it.color.css()) }))
+                put("arrows", org.json.JSONArray(arrows.map { org.json.JSONObject().put("from", it.from.name).put("to", it.to.name).put("color", it.color.css()) }))
             }
             RoundBoard(Modifier.fillMaxSize(), board, onSquare = { target ->
                 val from = selected
@@ -255,7 +283,8 @@ fun ChessBoard(
         } else Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(flatPreview) {
+                    if (flatPreview) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         val cell = size.width / 8f
@@ -317,6 +346,7 @@ fun ChessBoard(
                 fill(from, BoardColors.lastMove)
                 fill(to, BoardColors.lastMove)
             }
+            premoveSquares.distinct().forEach { fill(it, BoardColors.premove) }
             (dragging ?: selected)?.let { fill(it, BoardColors.selection) }
             if (position.isCheck) position.king(position.sideToMove)?.let { king ->
                 val centre = origin(king) + Offset(cell / 2, cell / 2)
@@ -394,9 +424,9 @@ fun ChessBoard(
                 ) {
                     for (kind in listOf(PieceKind.QUEEN, PieceKind.ROOK, PieceKind.BISHOP, PieceKind.KNIGHT)) {
                         val move = choices.firstOrNull { it.promotion == kind } ?: continue
-                        val art = pieces[Piece.of(position.sideToMove, kind)] ?: continue
+                        val art = pieces[Piece.of(position.pieceAt(move.from)?.color ?: orientation, kind)] ?: continue
                         Image(
-                            art, contentDescription = kind.name.lowercase(),
+                            art, contentDescription = t("piece.${kind.name.lowercase()}", kind.name.lowercase()),
                             modifier = Modifier.size(58.dp).clip(RoundedCornerShape(10.dp)).clickable {
                                 promotion = null
                                 report(move)
