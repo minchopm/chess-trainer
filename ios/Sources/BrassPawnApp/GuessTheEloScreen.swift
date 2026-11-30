@@ -394,7 +394,7 @@ struct GuessTheEloScreen: View {
             showsEndButtons: false,
             primaryAction: ActionItem(
                 title: L.t("guess.lockIn", "Lock in"),
-                systemImage: "checkmark.circle",
+                iconName: "checkmark.circle",
                 emphasis: .primary,
                 action: lockIn
             ),

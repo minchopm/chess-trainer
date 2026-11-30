@@ -131,6 +131,7 @@ struct OnlineServiceTests {
             #expect(gc?["bundleID"] as? String == "com.arte-soft.brasspawn")
             return jsonResponse(200, [
                 "session": "bp1.tok.sig",
+                "totals": [13, 5, 6],
                 "expires": 1_790_086_400,
                 "account": "0123456789abcdef0123456789abcdef",
                 "alias": "Mincho",
@@ -154,6 +155,7 @@ struct OnlineServiceTests {
             )
         )
         #expect(login.session == "bp1.tok.sig")
+        #expect(login.totals == [13, 5, 6])
         #expect(login.account == "0123456789abcdef0123456789abcdef")
         #expect(login.records[5]?.rating == 1450)
         #expect(login.records[5]?.games == 24)
@@ -190,6 +192,7 @@ struct OnlineServiceTests {
                         "match": "m1",
                         "game": 1,
                         "winner": "white",
+                        "totals": [13, 5, 6],
                         "reason": "resignation",
                         "rated": false,
                         "unrated": "void",
@@ -220,6 +223,7 @@ struct OnlineServiceTests {
         }
         if case .result(let res) = batch.events[2] {
             #expect(!res.rated && res.unratedReason == .void)
+            #expect(res.totals == [13, 5, 6])
         } else {
             Issue.record("Expected result event")
         }

@@ -12,7 +12,7 @@ struct BrassBackButton: View {
     let action: () -> Void
 
     /// A finger's worth, and the same on every screen.
-    nonisolated static var diameter: CGFloat { 44 }
+    nonisolated static var diameter: CGFloat { BrassHeaderButton.diameter }
 
     /// How far the button rises into the strip above the row it sits in.
     ///
@@ -68,9 +68,20 @@ struct BrassBackButton: View {
     nonisolated private static var margin: CGFloat { 6 }
 
     var body: some View {
+        BrassHeaderButton(symbol: "chevron.backward", size: 15, label: L.t("common.back", "Back"), action: action)
+    }
+}
+
+struct BrassHeaderButton: View {
+    nonisolated static let diameter: CGFloat = 44
+    let symbol: String
+    let size: CGFloat
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
-            Image(systemName: "chevron.backward")
-                .font(.system(size: 15, weight: .semibold))
+            BrassIcon(symbol, size: size)
                 .foregroundStyle(Theatre.brassHot)
                 .frame(width: Self.diameter, height: Self.diameter)
                 .background {
@@ -86,7 +97,7 @@ struct BrassBackButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(BrassPressStyle())
-        .accessibilityLabel(L.t("common.back", "Back"))
+        .accessibilityLabel(label)
     }
 }
 
@@ -94,10 +105,12 @@ struct BrassNavigationHeader: View {
     let title: String
     var subtitle: String?
     let onBack: () -> Void
+    let backShortcut: KeyboardShortcut?
 
-    init(title: String, subtitle: String? = nil, onBack: @escaping () -> Void) {
+    init(title: String, subtitle: String? = nil, backShortcut: KeyboardShortcut? = nil, onBack: @escaping () -> Void) {
         self.title = title
         self.subtitle = subtitle
+        self.backShortcut = backShortcut
         self.onBack = onBack
     }
 
@@ -127,6 +140,7 @@ struct BrassNavigationHeader: View {
             // height to the header, so its lower edge cannot be clipped.
             HStack {
                 BrassBackButton(action: onBack)
+                    .keyboardShortcut(backShortcut)
                 Spacer(minLength: 0)
             }
         }

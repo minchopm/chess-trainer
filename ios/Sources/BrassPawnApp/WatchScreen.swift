@@ -120,8 +120,7 @@ struct ReplayViewer: View {
                     Text(L.t("watch.continueHere", "Play on from here"))
                 } icon: {
                     if continueLocked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 12, weight: .semibold))
+                        BrassIcon("lock.fill", size: 12)
                             .accessibilityLabel(L.t("store.title", "Brass Pawn Pro"))
                     } else {
                         BrassIcon("arrow.turn.down.right", size: 15)
@@ -393,7 +392,7 @@ struct ReplayTransport: View {
     private func primaryButton(_ item: ActionItem) -> some View {
         Button(action: item.action) {
             HStack(spacing: 4) {
-                BrassIcon(item.systemImage, size: 16)
+                BrassIcon(item.iconName, size: 16)
                 Text(item.title)
                     .appFont(size: usesPlainLabels ? 10 : 9, weight: .semibold)
                     .tracking(usesPlainLabels ? 0 : 0.8)

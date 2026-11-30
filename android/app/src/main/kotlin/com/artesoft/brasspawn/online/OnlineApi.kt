@@ -81,11 +81,13 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
     private val root = baseUrl.trimEnd('/') + "/brasspawn/v1"
     @Volatile var session: String? = null
 
-    suspend fun login(alias: String?, proof: DeviceIdentity.Proof): Login {
+    suspend fun login(alias: String?, proof: DeviceIdentity.Proof? = null, code: String? = null): Login {
         val reply = post("/login", buildJsonObject {
             put("device", device)
             if (!alias.isNullOrBlank()) put("alias", alias)
-            put("key", buildJsonObject {
+            require((proof == null) != (code == null))
+            if (code != null) put("playGames", buildJsonObject { put("code", code) })
+            if (proof != null) put("key", buildJsonObject {
                 put("publicKey", proof.publicKey)
                 put("timestampMs", proof.timestampMs)
                 put("signature", proof.signature)

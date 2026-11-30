@@ -22,23 +22,6 @@
 	<key>com.apple.security.network.client</key>
 	<true/>
 
-	<!-- And the sandbox has to let something in as well, which is what this
-	     file used to say it did not.
-
-	     Multiplayer is real-time Game Center: GKMatchmaker finds the
-	     opponent, and the GKMatch then carries the game, the opponent's moves
-	     arriving through GKMatchDelegate. Apple's "Initializing and
-	     configuring Game Center" says it plainly: for Mac targets, enable
-	     both Incoming Connections and Outgoing Connections under App
-	     Sandbox > Network. With the client entitlement alone, a Mac was
-	     paired and then never connected.
-
-	     App Review's automated check flagged this key (2.4.5, 1 October
-	     2026) as unused; the answer, and the review notes, say what it is
-	     for. Keep it. -->
-	<key>com.apple.security.network.server</key>
-	<true/>
-
 	<!-- Reading a position off a photograph of a real board, on a Mac that
 	     has a camera pointed at one. -->
 	<key>com.apple.security.device.camera</key>

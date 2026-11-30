@@ -274,16 +274,16 @@ struct EndgameScreen: View {
             }
         } controls: {
             ActionBar(items: [
-                ActionItem(title: L.t("endgame.restart", "Restart"), systemImage: "arrow.counterclockwise",
+                ActionItem(title: L.t("endgame.restart", "Restart"), iconName: "arrow.counterclockwise",
                            isEnabled: !model.isThinking) {
                     values.reset()
                     model.load(model.drill)
                 },
             ActionItem(title: values.isEnabled ? L.t("common.hide", "Hide") : L.t("common.values", "Values"),
-                       systemImage: "number.square", isEnabled: !model.isThinking) {
+                       iconName: "number.square", isEnabled: !model.isThinking) {
                     values.toggle(fen: model.position.fen, engine: app.engine)
                 },
-                ActionItem(title: L.t("endgame.next", "Next"), systemImage: "forward.end", emphasis: .primary) {
+                ActionItem(title: L.t("endgame.next", "Next"), iconName: "forward.end", emphasis: .primary) {
                     next()
                 },
             ])

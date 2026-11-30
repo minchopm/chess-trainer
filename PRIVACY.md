@@ -1,100 +1,21 @@
 # Privacy Policy
 
-**Brass Pawn** collects nothing — apart from saying, while you play online, that
-you are online, and keeping the friends you make in the app, described under
-*Who is online* and *Friends* below.
+Brass Pawn keeps training progress and offline games on your device. Online play
+uses our game service to match players, referee games and keep online records.
 
-## What the App Store's privacy label means here
+## Online data
 
-Its categories are Apple's, and in Brass Pawn each is narrower than its name:
+On iPhone, iPad and Mac, Game Center signs an identity proof at login. Our
+service verifies it and uses a hash of the player identifier for the account.
+Android players can use a device key or connect Google Play Games. When connected, the service verifies a single-use Google authorization code, hashes the verified player identifier, and uses the game profile name as the initial nickname. Disconnecting returns the player to their device account. The service stores player nicknames, ratings for
+each clock, rankings, friend requests and friendships. Public and private games
+use the same service. For games played on the updated server, the service
+stores the participants, moves, clock readings and result. Only participants
+can retrieve their game history. On Apple devices, players can delete their online account under Multiplayer → Profile. This also removes their archived games from both participants’ histories.
 
-- **Contacts**: only the friends you add inside Brass Pawn, by their Game
-  Center nickname. The app never reads the contacts on your phone.
-- **Identifiers (User ID)**: a scrambled code made from your Game Center ID, so
-  a friend request or a game reaches the right player. Never your name, e-mail
-  address or Apple Account.
-- **User Content (Gameplay Content)**: whether you are online, looking for a
-  game or in one, deleted five minutes after you leave.
-
-All three come with online friends and "who is online", in version 1.3 and
-later. None of it is used for tracking or advertising, and nothing is shared
-or sold.
-
-The app makes no analytics calls, carries no advertising, and contains no
-third-party tracking of any kind. There is no account to create, and outside
-online play nothing about you is ever sent to us.
-
-## What stays on your device
-
-Your training ratings, solved puzzles, review schedule, streaks, game history
-and purchase state are stored in the app's own container on your device. Deleting
-the app deletes them. They are included in an encrypted device backup only if
-you have one; nothing is uploaded anywhere else.
-
-## Online play, Game Center and Android
-
-On iPhone, iPad and Mac, online play uses Apple's Game Center for your identity
-(no separate registration or password) and for direct Game Center invitations
-between Apple devices. On Android, where there is no Game Center, the app makes
-an ECDSA key in the Android Keystore on first use and lets you choose a
-nickname.
-
-Open matchmaking, 6-character invitation codes, rank lists, friends and presence
-go through Brass Pawn's own game service (`chat-api.wonek.com`, over encrypted
-QUIC / HTTP/3), so players on iPhone, iPad, Mac and Android can play each other.
-The service checks moves on its own board, computes Glicko ratings per clock,
-and keeps the rank lists and friend links under a one-way hash of your Game
-Center team player ID (or Android device public key) and your nickname. On Apple
-devices your rated score is also written to Game Center's leaderboards.
-
-You can remove everything our online service holds for you (nickname, ratings,
-rank-list entries and friend links) at any time from inside the app under
-*Settings → Delete online account*.
-
-If you allow it — Game Center asks the first time you open Friends — the app
-reads your Game Center friends, to show the ones who play so that you can ask
-them to be friends here too. They are read on the device and sent nowhere; only
-a request you choose to send leaves it, as *Friends* describes.
-
-## Who is online
-
-Game Center can say who played this week, but not who has the app open now. So
-the app tells a small service of ours — a function on Amazon Web Services, in
-Frankfurt — when you are there.
-
-While the app is on your screen and you are signed in to Game Center, it tells
-the service that you are here — online, looking for a game on a
-clock, or in one — again every three minutes, and that you have gone when it
-leaves the screen. Other signed-in players see it beside your nickname in the
-list of players, so an invitation reaches somebody who is there to play. Each
-such note lasts five minutes and is then deleted: nothing is kept about when you
-were online. *Settings → Show when I'm online* turns it off.
-
-Each note carries your Game Center team player ID — Apple's identifier for you
-in our apps, which is not your name, e-mail or Apple Account — with Apple's
-signature proving it is yours, and the service keeps it only as a scrambled
-code (a one-way hash of it). Your IP address reaches Amazon, as any web
-request's does. Nothing else is sent, and nothing is sold, shared or used for
-advertising or tracking. The function's logs are deleted after fourteen days.
-
-## Friends
-
-Game Center makes friends through Messages, with somebody in your contacts, and
-has no way to ask a player on a list by nickname. So the app keeps friends of
-its own, on the same service.
-
-When you ask somebody to be friends, the service keeps the request under both
-players' scrambled codes, with the Game Center nickname each of you had then —
-so each list can say who is who — and when it was made. Once it is accepted it
-is a friendship, kept the same way. Declining a request, taking it back or
-removing a friend deletes it on both sides at once. A game offered to a friend
-is kept, with its clock, for two minutes, and deleted as soon as it is answered
-or taken back. Only you and the other player see a request or a friendship.
-
-While the app is on your screen and you are signed in to Game Center, it asks
-the service for your friends, and — every twenty seconds, if you have any —
-whether one of them has offered you a game. Nothing in it is sold, shared or
-used for advertising or tracking.
+Presence is visible to other players and expires after five minutes. You can
+turn it off under Multiplayer → Profile on Apple devices. Friend game offers expire after two minutes. On Apple devices, you can allow Brass Pawn to show your Game Center friends alongside friends added in the app. While you share your online status, the server temporarily receives hashed identifiers for those friends to verify mutual game invitations. It never reads your device contacts. Online data
+is used to operate the game. The app contains no ads or third-party trackers.
 
 ## Today
 

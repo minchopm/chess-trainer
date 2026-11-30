@@ -83,7 +83,7 @@ struct AboutScreen: View {
                         Text(L.t("about.privacyApart", "Apart from online play, the app collects nothing and sends nothing about you. The one thing it downloads is the daily feed, when you open Today. Your training ratings and history are stored only on this device, and deleting the app deletes them."))
                             .appFont(.footnote)
                             .foregroundStyle(Theatre.ivoryFaint)
-                        Text(L.t("about.onlinePresence", "Online play is the exception. Your online rating on each clock is kept on Game Center's rank lists, where other players see it beside your nickname, as you allow; those are Apple's. While the app is on your screen, it also tells a small service of ours that you are online, looking for a game or in one, so that other players can see you are there to play — with Game Center's proof of who you are, kept only as a scrambled code, and forgotten five minutes after you leave. Settings → Show when I'm online turns it off."))
+                        Text(L.t("online.servicePlayersNote", "Nicknames and ratings are kept by Brass Pawn's own game service, the same for iPhone, iPad, Mac and Android. Online now means the app is on their screen."))
                             .appFont(.footnote)
                             .foregroundStyle(Theatre.ivoryFaint)
                         BrassLinkButton(
@@ -106,6 +106,7 @@ struct AboutScreen: View {
                 .padding(.bottom, 24)
             }
         }
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         .appCover(item: $document) { item in
             BundledTextView(resource: item.resource, title: item.title)
@@ -128,8 +129,7 @@ struct AboutScreen: View {
             HStack {
                 Text(label).appFont(.subheadline).foregroundStyle(Theatre.ivory)
                 Spacer()
-                Image(systemName: "chevron.forward")
-                    .font(.caption2)
+                BrassIcon("chevron.forward", size: 12)
                     .foregroundStyle(Theatre.ivoryFaint)
             }
             .padding(.horizontal, 10)
@@ -198,6 +198,7 @@ struct BundledTextView: View {
                 }
             }
         }
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         .task {
             guard text == nil else { return }

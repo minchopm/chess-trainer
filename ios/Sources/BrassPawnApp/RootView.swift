@@ -36,9 +36,9 @@ public struct RootView: View {
     public var body: some View {
         ZStack {
             content
+                .accessibilityHidden(navigator.showsMenu)
+                .allowsHitTesting(!navigator.showsMenu)
             if navigator.showsMenu {
-                // Over the current screen rather than instead of it, so choosing a
-                // destination does not rebuild every screen behind it.
                 MenuScreen(carving: app.progress.appearance.carving) { tab in
                     selection = tab
                     withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.6)) {
@@ -53,22 +53,8 @@ public struct RootView: View {
                 .zIndex(1)
             }
 
-            // A game a friend has offered, wherever in the app the player is —
-            // but not over a game being played.
-            if let offer = app.friendInvites.first, app.matchmaker.session == nil {
-                FriendOfferBanner(offer: offer) {
-                    app.accept(offer)
-                    navigator.playMode = .online
-                    navigator.pendingTab = .play
-                    navigator.showsMenu = false
-                } onDecline: {
-                    app.decline(offer)
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+            FriendOfferOverlay(app: app, activity: activity, navigator: navigator)
                 .zIndex(2)
-            }
 
             if activity.wantsExit {
                 BrassConfirmationOverlay(
@@ -236,15 +222,26 @@ public struct RootView: View {
     }
     #endif
 
+    private var isOnlineDestination: Bool {
+        !navigator.showsMenu && selection == .play && (navigator.playMode == .online || navigator.playMode == .privateGame)
+    }
+
     private var content: some View {
-        selectedScreen
+        ZStack {
+            if !navigator.showsMenu { selectedScreen }
+        }
+        .onChange(of: isOnlineDestination) { wasOnline, isOnline in
+            if wasOnline && !isOnline, app.matchmaker.session != nil {
+                app.matchmaker.leaveMatch()
+            }
+        }
         // A Mac window is whatever width somebody dragged it to, and every
         // screen here is a board with a column of reading beside it — both
         // capped already. Past their sum a wider window only pulls the two
         // apart, so the screen stops growing and centres itself in the ink
         // instead. The title board behind the menu is not capped: it is a
         // picture of a room, and a picture should fill its frame.
-        .macContentWidth()
+        .screenWidth(.board)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Under the content, not over it. The grain used to be an overlay here,
         // above every panel and pill, so each one that scrolled travelled
@@ -267,6 +264,7 @@ public struct RootView: View {
         // Online now: said while the app is on screen, and only then — a
         // window behind others, or a phone in a pocket, says nothing.
         .onChange(of: scenePhase, initial: true) { _, phase in app.setOnScreen(phase == .active) }
+        .onChange(of: app.service.gameCenterFriendIDs) { _, _ in app.sayPresence() }
         .onChange(of: app.presenceStatus) { _, _ in app.sayPresence() }
         .onChange(of: app.progress.appearance.showsOnline) { _, _ in app.sayPresence() }
         .onChange(of: app.matchmaker.isAuthenticated) { _, _ in
@@ -299,7 +297,14 @@ public struct RootView: View {
             // An invitation accepted in Game Center's own notification — the
             // app may have been opened by it: the online screen, where the
             // game it starts is played.
+            app.matchmaker.onRoomJoined = { [navigator] in
+                navigator.acceptedInvitation += 1
+                navigator.playMode = .privateGame
+                navigator.pendingTab = .play
+                navigator.showsMenu = false
+            }
             app.matchmaker.onInviteAccepted = { [navigator] in
+                navigator.acceptedInvitation += 1
                 navigator.playMode = .online
                 navigator.pendingTab = .play
                 navigator.showsMenu = false
@@ -414,6 +419,7 @@ struct ProgressScreen: View {
                 .padding(.bottom, 18)
             }
         }
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         .overlay {
             if confirmsReset {
@@ -592,35 +598,87 @@ struct ProgressScreen: View {
     }
 }
 
-/// "Ann invites you to a 5 min game": a friend's offer, with a yes and a no.
-private struct FriendOfferBanner: View {
-    let offer: FriendInvite
-    let onPlay: () -> Void
-    let onDecline: () -> Void
+struct FriendOfferOverlay: View {
+    let app: AppModel
+    let activity: ActivityGuard
+    let navigator: Navigator
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                BrassIcon("person.2.fill", size: 18)
-                    .foregroundStyle(Theatre.brassHot)
-                Text(L.t("online.friendInvite", "%1$@ invites you to a %2$@ game.", offer.alias, offer.clock.label))
-                    .appFont(.subheadline, weight: .semibold)
-                    .foregroundStyle(Theatre.ivory)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                Button(action: onDecline) { Text(L.t("online.notNow", "Not now")) }
-                    .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
-                Button(action: onPlay) { Text(L.t("online.playNow", "Play")) }
-                    .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+        if !activity.isActive, !activity.wantsExit, app.matchmaker.session == nil,
+           let offer = app.friendInvites.first {
+            GameInvitationCard(offer: offer, accept: {
+                app.accept(offer) {
+                    navigator.acceptedInvitation += 1
+                    navigator.playMode = .online
+                    navigator.pendingTab = .play
+                    navigator.showsMenu = false
+                }
+            }, decline: { app.decline(offer) })
+            .id(offer.id)
+        }
+    }
+}
+
+private struct GameInvitationCard: View {
+    let offer: FriendInvite
+    let accept: () -> Void
+    let decline: () -> Void
+    @State private var confirmingDecline = false
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if confirmingDecline {
+            BrassConfirmationOverlay(
+                title: L.t("online.declineInvitation", "Decline invitation?"),
+                message: offer.alias,
+                confirmTitle: L.t("online.decline", "Decline"),
+                cancelTitle: L.t("common.back", "Back"),
+                onConfirm: decline, onCancel: { confirmingDecline = false }
+            )
+        } else {
+            BrassModalBackdrop {
+                BrassModalPanel {
+                    VStack(spacing: 17) {
+                        HStack(spacing: 10) {
+                            ornament
+                            BrassIcon("envelope", size: 29)
+                            ornament
+                        }
+                        .accessibilityHidden(true)
+                        VStack(spacing: 5) {
+                            Text(L.t("online.gameInvitation", "Game invitation"))
+                                .appFont(.subheadline, weight: .semibold)
+                                .foregroundStyle(Theatre.brassHot)
+                            Text(verbatim: offer.alias)
+                                .appFont(.title, weight: .bold)
+                                .foregroundStyle(Theatre.ivory)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
+                            Label(offer.clock.label, brassIcon: "clock", size: 14)
+                                .appFont(.subheadline)
+                                .foregroundStyle(Theatre.ivoryDim)
+                                .padding(.top, 3)
+                        }
+                        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                        layout {
+                            Button { confirmingDecline = true } label: {
+                                Text(L.t("online.decline", "Decline")).frame(maxWidth: .infinity, minHeight: 20)
+                            }
+                            .buttonStyle(PillButtonStyle(emphasis: .danger, usesBodySize: true))
+                            Button(action: accept) {
+                                Text(L.t("online.accept", "Accept")).frame(maxWidth: .infinity, minHeight: 20)
+                            }
+                            .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                }
             }
         }
-        .padding(14)
-        .background { BrassPlateShape(cut: 10).fill(Theatre.ink3) }
-        .overlay { BrassPlateShape(cut: 10).strokeBorder(Theatre.brassDeep.opacity(0.85), lineWidth: 0.8) }
-        .shadow(color: Theatre.shadow.opacity(0.5), radius: 16, y: 6)
-        .frame(maxWidth: 520)
-        .padding(.horizontal, 14)
+    }
+
+    private var ornament: some View {
+        Rectangle().fill(Theatre.brassDeep.opacity(0.55)).frame(width: 42, height: 1)
     }
 }

@@ -33,26 +33,6 @@ enum Mac {
     /// window shrinks the one thing nobody wants shrunk.
     static let minimumWindowSize = CGSize(width: 880, height: 660)
 
-    /// How wide the laid-out screens are allowed to get before they stop
-    /// growing and simply centre themselves.
-    ///
-    /// Every screen in the app is a board with a column of text beside it, and
-    /// both have caps of their own. This is their sum — the widest the
-    /// composition can actually use. Past it a wider window stops adding
-    /// anything and starts pulling the two apart, until the board is against
-    /// one edge and the reading against the other with a stretch of empty ink
-    /// between them. A 6K display is two and a half times this wide.
-    ///
-    /// Taken from the layout rather than written down again, so that raising
-    /// either cap widens the window that holds them instead of quietly
-    /// squeezing one of the two.
-    ///
-    /// The title screen is deliberately not capped: it is a photograph of a
-    /// room, and a photograph should fill the frame it is given.
-    static var contentWidth: CGFloat {
-        TrainingLayout<EmptyView, EmptyView, EmptyView, EmptyView>.maximumWide
-    }
-
     /// Headroom above the top row.
     ///
     /// Four points on iOS, where the button is lifted clear. On a Mac the
@@ -124,13 +104,22 @@ public extension View {
         #endif
     }
 
-    /// Keeps a screen from stretching past the width it was designed for.
-    ///
-    /// Applied on the Mac, where the window is whatever width somebody dragged
-    /// it to. Nothing on iOS, where the widest screen is an iPad and the
-    /// layouts already have its measure.
-    internal func macContentWidth() -> some View {
-        frame(maxWidth: Mac.isCatalyst ? Mac.contentWidth : .infinity)
+}
+
+enum ScreenWidth {
+    case reading, board
+
+    var maximum: CGFloat {
+        switch self {
+        case .reading: 720
+        case .board: TrainingLayout<EmptyView, EmptyView, EmptyView, EmptyView>.maximumWide
+        }
+    }
+}
+
+extension View {
+    func screenWidth(_ layout: ScreenWidth) -> some View {
+        frame(maxWidth: layout.maximum)
             .frame(maxWidth: .infinity)
     }
 }

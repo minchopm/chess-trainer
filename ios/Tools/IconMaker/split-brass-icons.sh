@@ -56,6 +56,10 @@ for row in {0..5}; do
         width=$((x_edges[column + 1] - x))
         height=$((y_edges[row + 1] - y))
         imageset="$destination/$name.imageset"
+        case "$name" in
+            backward.end.fill|backward.fill|forward.fill|forward.end.fill)
+                imageset="$(dirname "$catalog")/BoardAssets.xcassets/Playback/$name.imageset" ;;
+        esac
         output="$imageset/$name.png"
 
         mkdir -p "$imageset"

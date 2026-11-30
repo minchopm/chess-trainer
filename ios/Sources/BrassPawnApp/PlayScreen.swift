@@ -97,7 +97,20 @@ final class PlayModel {
             : L.t("play.engineToMove", "Engine to move.")
     }
 
+    private var abandoned = false
+    private var searchingEngine: (any Engine)?
+
+    func abandon() {
+        abandoned = true
+        if let engine = searchingEngine { Task { await engine.stop() } }
+        searchingEngine = nil
+        isThinking = false
+        hasStarted = false
+        cancelPremoves()
+    }
+
     func start(engine: any Engine) async {
+        guard !abandoned else { return }
         position = Position()
         moves = []
         losses = []
@@ -113,6 +126,7 @@ final class PlayModel {
         premoveDestinations = [:]
 
         await engine.newGame()
+        guard !abandoned else { return }
         if side == .black { await playEngineMove(engine: engine) }
         refreshDestinations()
     }
@@ -125,6 +139,7 @@ final class PlayModel {
 
         isThinking = true
         await apply(move, engine: engine)
+        guard !abandoned else { return }
 
         if position.isGameOver {
             isThinking = false
@@ -136,17 +151,20 @@ final class PlayModel {
 
         // Whatever was queued now gets its turn, one move at a time, each
         // checked against the board the engine actually left behind.
-        while !position.isGameOver, let queued = premoves.next(in: position) {
+        while !abandoned, !position.isGameOver, let queued = premoves.next(in: position) {
             refreshPremoveDestinations()
             // Long enough to be seen. A move that appears in the same frame as
             // the engine's reply reads as one event, and you lose track of who
             // played what.
             try? await Task.sleep(for: .milliseconds(280))
+            guard !abandoned else { return }
             await apply(queued, engine: engine)
+            guard !abandoned else { return }
             if position.isGameOver { break }
             await playEngineMove(engine: engine)
         }
 
+        guard !abandoned else { return }
         isThinking = false
         refreshPremoveDestinations()
 
@@ -174,8 +192,10 @@ final class PlayModel {
         refreshPremoveDestinations()
 
         guard coachingEnabled else { return }
+        searchingEngine = engine
+        defer { searchingEngine = nil }
         let coach = CoachService(engine: engine)
-        if let review = try? await coach.review(position: before, move: move) {
+        if let review = try? await coach.review(position: before, move: move), !abandoned {
             latestReview = review
             moves[moves.count - 1].grade = review.assessment.grade
             losses.append(review.assessment.centipawnsLost)
@@ -226,7 +246,7 @@ final class PlayModel {
     private var hintLevel = 0
 
     func hint(engine: any Engine) async {
-        guard !isThinking, position.sideToMove == side else { return }
+        guard hasStarted, !isThinking, position.sideToMove == side else { return }
 
         // The first rung rings every piece that has a move; the second gives
         // the move. Tactics has used that grammar since it was written — a
@@ -239,12 +259,13 @@ final class PlayModel {
         }
 
         isThinking = true
-        defer { isThinking = false }
+        searchingEngine = engine
+        defer { isThinking = false; searchingEngine = nil }
         guard let analysis = try? await engine.analyse(
             fen: position.fen, depth: SearchBudget.hint.depth,
             movetimeMs: SearchBudget.hint.movetimeMs, multiPV: 1
           ),
-              let uci = analysis.lines.first?.bestMove,
+              !abandoned, let uci = analysis.lines.first?.bestMove,
               let parsed = Move(uci: uci),
               let move = position.legalMoves().first(where: { $0.matchesNotation(of: parsed) })
         else { return }
@@ -256,12 +277,15 @@ final class PlayModel {
     private var budget: SearchBudget { level.elo == nil ? .fullStrength : .limited }
 
     private func playEngineMove(engine: any Engine) async {
+        guard !abandoned else { return }
+        searchingEngine = engine
+        defer { searchingEngine = nil }
         guard let uci = try? await engine.chooseMove(
             fen: position.fen,
             elo: level.elo,
             depth: budget.depth,
             movetimeMs: budget.movetimeMs
-        ), let parsed = Move(uci: uci) else { return }
+        ), !abandoned, let parsed = Move(uci: uci) else { return }
 
         let san = position.san(for: position.legalMoves().first { $0.matchesNotation(of: parsed) } ?? parsed)
         let captured = position[parsed.to] != nil
@@ -389,7 +413,11 @@ struct PlayScreen: View {
         }
         .onChange(of: model.hasStarted) { _, _ in holdWhilePlaying() }
         .onChange(of: model.moves.count) { _, _ in holdWhilePlaying() }
-        .onDisappear { activity.release() }
+        .onDisappear {
+            model.abandon()
+            values.reset()
+            activity.release()
+        }
         #if DEBUG
         .task { await openScreenshotScene() }
         #endif
@@ -584,8 +612,7 @@ struct PlayScreen: View {
                 navigator.scanBoardFromPhoto()
             } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: "camera.viewfinder")
-                        .font(.system(size: 13, weight: .semibold))
+                    BrassIcon("camera.viewfinder", size: 13)
                     Text(L.t("play.scanBoard", "Scan a board from photo"))
                 }
                 .frame(maxWidth: .infinity)
@@ -660,25 +687,26 @@ struct PlayScreen: View {
             // your turn, the other for the engine's — so they share a slot
             // rather than each keeping one it cannot use.
             model.premoveCount == 0
-                ? ActionItem(title: L.t("play.takeback", "Takeback"), systemImage: "arrow.uturn.backward",
+                ? ActionItem(title: L.t("play.takeback", "Takeback"), iconName: "arrow.uturn.backward",
                              isEnabled: !model.isThinking && model.moves.count >= 2) {
                     model.takeBack()
                     values.invalidate(unless: model.position.fen)
                     Task { await values.refresh(fen: model.position.fen, engine: app.engine) }
                 }
-                : ActionItem(title: L.t("play.cancelPremoves", "Cancel %lld", model.premoveCount), systemImage: "xmark.circle",
+                : ActionItem(title: L.t("play.cancelPremoves", "Cancel %lld", model.premoveCount), iconName: "xmark.circle",
                              emphasis: .destructive) {
                     model.cancelPremoves()
                 },
-            ActionItem(title: L.t("play.hint", "Hint"), systemImage: "lightbulb", isEnabled: !model.isThinking) {
+            ActionItem(title: L.t("play.hint", "Hint"), iconName: "lightbulb", isEnabled: !model.isThinking) {
                 Task { await model.hint(engine: app.engine) }
             },
             ActionItem(title: values.isEnabled ? L.t("common.hide", "Hide") : L.t("common.values", "Values"),
-                       systemImage: "number.square", isEnabled: !model.isThinking) {
+                       iconName: "number.square", isEnabled: !model.isThinking) {
                 values.toggle(fen: model.position.fen, engine: app.engine)
             },
-            ActionItem(title: L.t("play.newGame", "New game"), systemImage: "plus.circle", emphasis: .primary) {
+            ActionItem(title: L.t("play.newGame", "New game"), iconName: "plus.circle", emphasis: .primary) {
                 values.reset()
+                model.abandon()
                 model = PlayModel()
             },
         ])

@@ -21,7 +21,6 @@ struct MenuScreen: View {
     @State private var caption: ShowGame?
     @State private var showsPurchases = false
     @State private var people: PeopleScreen.Kind?
-    @State private var showsPlayModes = false
     @State private var showsSettings = false
 
     init(carving: Carving, onChoose: @escaping (RootView.Tab) -> Void) {
@@ -68,7 +67,9 @@ struct MenuScreen: View {
                     .accessibilityHidden(true)
                 #endif
 
-                if wide {
+                if navigator.menuPage != .home {
+                    playPage
+                } else if wide {
                     HStack(spacing: 0) {
                         VStack(spacing: 18) {
                             title
@@ -79,6 +80,7 @@ struct MenuScreen: View {
                         .padding(.leading, 26)
                         Spacer(minLength: 0)
                     }
+                    .screenWidth(.board)
                 } else {
                     VStack(spacing: 0) {
                         title
@@ -94,30 +96,14 @@ struct MenuScreen: View {
                 }
             }
             .overlay(alignment: .top) {
-                menuActions
+                if navigator.menuPage == .home { menuActions.screenWidth(.board) }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-        .accessibilityHidden(showsPlayModes)
-        .overlay {
-            if showsPlayModes {
-                BrassModalBackdrop(onBackdropTap: { showsPlayModes = false }) {
-                    ViewThatFits(in: .vertical) {
-                        playModes
-                        ScrollView { playModes }
-                    }
-                }
-                .accessibilityAction(.escape) { showsPlayModes = false }
-            }
         }
         .ignoresSafeArea(edges: .horizontal)
         .background(Theatre.ink)
         .appCover(item: $people) { kind in
-            PeopleScreen(kind: kind, clock: .five) { player, control in
-                app.invite(player, on: control)
-                navigator.playMode = .online
-                onChoose(.play)
-            }
+            PeopleScreen(kind: kind, clock: .five)
         }
         .appCover(isPresented: $showsPurchases) { PaywallView() }
         .appCover(isPresented: $showsSettings) { SettingsScreen() }
@@ -126,6 +112,10 @@ struct MenuScreen: View {
         // it, in each language, before it can be submitted. Opened from here
         // because this is where the purchase screen is reached from anyway.
         .task {
+            if ProcessInfo.processInfo.arguments.contains("-check-friend-access") {
+                people = .friends
+                return
+            }
             guard ScreenshotScene.requested == .paywall || ScreenshotScene.requested == .paywallSubscribed else { return }
             if ScreenshotScene.requested == .paywallSubscribed { app.store.stageMonthlyForScreenshot() }
             try? await Task.sleep(for: .milliseconds(400))
@@ -136,16 +126,17 @@ struct MenuScreen: View {
         #endif
     }
 
-    /// Purchases and preferences together in the top-right, with settings at
-    /// the outside edge where it is quickest to find.
     private var menuActions: some View {
         HStack(spacing: 0) {
             HStack(spacing: 0) {
-                menuAction(symbol: "person.2", label: PeopleScreen.Kind.friends.title) {
-                    people = .friends
-                }
                 menuAction(symbol: "trophy.fill", label: PeopleScreen.Kind.ranks.title) {
                     people = .ranks
+                }
+                menuAction(
+                    symbol: "creditcard",
+                    label: L.t("store.title", "Brass Pawn Pro")
+                ) {
+                    showsPurchases = true
                 }
             }
             .background { BrassPlateShape(cut: 11).fill(Theatre.ink3.opacity(0.94)) }
@@ -174,11 +165,8 @@ struct MenuScreen: View {
                 .frame(width: 1, height: 27)
             #endif
 
-            menuAction(
-                symbol: "creditcard",
-                label: L.t("store.title", "Brass Pawn Pro")
-            ) {
-                showsPurchases = true
+            menuAction(symbol: "person.2.fill", label: PeopleScreen.Kind.friends.title) {
+                people = .friends
             }
 
             Rectangle()
@@ -288,8 +276,7 @@ struct MenuScreen: View {
                         .truncationMode(.tail)
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.forward")
-                    .font(.caption2.weight(.semibold))
+                BrassIcon("chevron.forward", size: 12)
                     .foregroundStyle(Theatre.ivoryFaint)
             }
             .padding(.horizontal, 16)
@@ -351,43 +338,108 @@ struct MenuScreen: View {
         .buttonStyle(BrassPressStyle())
     }
 
-    private var playModes: some View {
-        BrassModalPanel {
-            HStack {
-                Text(L.t("progress.play", "Play"))
-                    .appFont(.title, weight: .semibold)
-                    .foregroundStyle(Theatre.ivory)
-                Spacer()
-                menuAction(symbol: "xmark", label: L.t("common.cancel", "Cancel")) {
-                    showsPlayModes = false
+    private var playPage: some View {
+        let local = navigator.menuPage == .local
+        return VStack(spacing: 0) {
+            BrassNavigationHeader(
+                title: local ? L.t("play.local", "Local game") : L.t("progress.play", "Play"),
+                backShortcut: .cancelAction,
+                onBack: backFromPlayPage
+            )
+            .overlay(alignment: .trailing) {
+                if !local {
+                    BrassHeaderButton(symbol: "person.2.fill", size: 23, label: PeopleScreen.Kind.friends.title) {
+                        people = .friends
+                    }
+                    .padding(.trailing, 14)
+                    .padding(.top, 2)
                 }
             }
-            playChoice(.online)
-            playChoice(.privateGame)
-            playChoice(.play)
-            playChoice(.board)
+
+            GeometryReader { viewport in
+                let besideBoard = viewport.size.width >= 760 && viewport.size.width > viewport.size.height
+                let inset = besideBoard ? min(88, viewport.size.width * 0.055) : 20
+                ScrollView {
+                    VStack(spacing: 14) {
+                        if local {
+                            playChoice(.play)
+                            playChoice(.board)
+                        } else {
+                            modeRow(L.t("play.local", "Local game"), symbol: "chess") {
+                                navigator.menuPage = .local
+                            }
+                            playChoice(.online)
+                            playChoice(.privateGame)
+                        }
+                    }
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: besideBoard ? min(490, viewport.size.width * 0.36) : 500)
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, besideBoard ? 0 : 10)
+                    .frame(maxWidth: .infinity, minHeight: viewport.size.height,
+                           alignment: besideBoard ? .leading : .bottom)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
         }
+        .screenWidth(.board)
+        .background {
+            LinearGradient(colors: [Theatre.ink.opacity(0.80), Theatre.ink.opacity(0.13)],
+                           startPoint: .bottomLeading, endPoint: .topTrailing)
+                .ignoresSafeArea()
+        }
+        .accessibilityAction(.escape) { backFromPlayPage() }
+    }
+
+    private func backFromPlayPage() {
+        navigator.menuPage = navigator.menuPage == .local ? .play : .home
     }
 
     private func playChoice(_ mode: PlayTab.Mode) -> some View {
-        Button {
-            showsPlayModes = false
+        modeRow(mode.label, symbol: mode.symbol) {
             navigator.playMode = mode
             onChoose(.play)
-        } label: {
-            HStack(spacing: 12) {
-                BrassIcon(mode.symbol, size: 20).frame(width: 24)
-                Text(mode.label)
-                Spacer()
-                Image(systemName: "chevron.forward").font(.caption)
-            }
         }
-        .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+    }
+
+    private func modeRow(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 18) {
+                ZStack {
+                    Circle().fill(RadialGradient(colors: [Theatre.brassGlow, Theatre.ink2],
+                                                 center: .center, startRadius: 0, endRadius: 40))
+                    Circle().strokeBorder(Theatre.brassDeep.opacity(0.65), lineWidth: 0.8)
+                    BrassIcon(symbol, size: 38)
+                }
+                .frame(width: 64, height: 64)
+                Text(title)
+                    .appFont(size: 23, weight: .semibold)
+                    .foregroundStyle(Theatre.ivory)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                BrassIcon("chevron.forward", size: 16)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                BrassPlateShape(cut: 14).fill(LinearGradient(
+                    colors: [Theatre.ink4, Theatre.ink2.opacity(0.96)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .overlay {
+                BrassPlateShape(cut: 14).strokeBorder(LinearGradient(
+                    colors: [Theatre.brass, Theatre.brassDeep.opacity(0.45), Theatre.brassDeep],
+                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BrassPressStyle())
     }
 
     private var playEntry: some View {
         Button {
-            showsPlayModes = true
+            navigator.menuPage = .play
         } label: {
             ZStack {
                 BrassPlateShape(cut: 12)

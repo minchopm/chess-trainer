@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
  * from the event stream instead of a peer connection. The rating is the
  * service's: it is told here, never computed here.
  */
-class OnlineModel(context: Context) {
+class OnlineModel(context: Context, private val player: String? = null) {
     sealed interface State {
         /** Nothing asked of the service yet. */
         data object Idle : State
@@ -57,7 +58,7 @@ class OnlineModel(context: Context) {
 
     private val app = context.applicationContext
     private val identity = DeviceIdentity(app)
-    private val preferences = app.getSharedPreferences("online", Context.MODE_PRIVATE)
+    private val preferences = app.getSharedPreferences(player?.let { "online_pgs_$it" } ?: "online", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var api: OnlineApi? = null
@@ -111,6 +112,13 @@ class OnlineModel(context: Context) {
         if (game == null) scope.launch { runCatching { api?.gone() } }
     }
 
+    private suspend fun login(service: OnlineApi, nickname: String?): Login =
+        if (player != null) service.login(nickname ?: PlayGamesAccount.name, code = PlayGamesAccount.code(player))
+        else {
+            check(!PlayGamesAccount.connected(app))
+            service.login(nickname, identity.proof())
+        }
+
     fun connect(nickname: String? = null) {
         if (state == State.Connecting) return
         state = State.Connecting
@@ -119,7 +127,7 @@ class OnlineModel(context: Context) {
                 val service = api ?: OnlineApi(
                     Transports.forBaseUrl(app, BuildConfig.ONLINE_BASE_URL), BuildConfig.ONLINE_BASE_URL, identity.device,
                 ).also { api = it }
-                val login = service.login(nickname ?: alias.ifBlank { null }, identity.proof())
+                val login = login(service, nickname ?: alias.ifBlank { null })
                 account = login.account
                 records = login.records
                 if (login.aliasNeeded) {
@@ -170,10 +178,10 @@ class OnlineModel(context: Context) {
     fun deleteAccount() {
         val service = api ?: return
         scope.launch {
-            runCatching { service.deleteAccount() }
+            runCatching { service.deleteAccount() }.onFailure { refuse(it); return@launch }
             events?.cancel()
             presence?.cancel()
-            identity.reset()
+            if (player == null) identity.reset()
             preferences.edit().remove("alias").apply()
             api = null
             account = ""
@@ -262,7 +270,7 @@ class OnlineModel(context: Context) {
         }
     }
 
-    private fun refuse(error: Exception) {
+    private fun refuse(error: Throwable) {
         if (error is CancellationException) throw error
         notice = (error as? OnlineException)?.code ?: "network"
     }
@@ -407,7 +415,7 @@ class OnlineModel(context: Context) {
                 } catch (error: OnlineException) {
                     if (error.status == 401) {
                         // The session ran out (a day): sign in again, quietly.
-                        runCatching { service.login(alias.ifBlank { null }, identity.proof()) }
+                        runCatching { login(service, alias.ifBlank { null }) }
                             .onFailure { delay(5_000) }
                     } else delay(2_000)
                 } catch (error: Exception) {
@@ -442,7 +450,12 @@ class OnlineModel(context: Context) {
     companion object {
         @Volatile private var instance: OnlineModel? = null
 
-        fun shared(context: Context): OnlineModel =
-            instance ?: synchronized(this) { instance ?: OnlineModel(context).also { instance = it } }
+        fun shared(context: Context): OnlineModel {
+            val selected = PlayGamesAccount.player
+            val current = instance
+            if (current != null && current.player == selected) return current
+            current?.scope?.cancel()
+            return OnlineModel(context, selected).also { instance = it }
+        }
     }
 }

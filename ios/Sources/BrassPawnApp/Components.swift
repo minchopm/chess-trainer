@@ -42,7 +42,7 @@ struct TrainingLayout<Board: View, Notice: View, Panel: View, Controls: View>: V
     ///
     /// `nonisolated`, here and on every measurement below, because a `View` is
     /// main-actor isolated and these are plain numbers anything may read —
-    /// `Mac.contentWidth` takes two of them from outside the actor.
+    /// `ScreenWidth.board` takes two of them from outside the actor.
     nonisolated static var maximumBoard: CGFloat { 560 }
     /// The same rule, at the distance a tablet is held.
     ///
@@ -492,7 +492,8 @@ struct LibraryNotice: View {
 /// demand for money. The offer sits on the screen and waits to be tapped.
 struct AllowanceNotice: View {
     let activity: TrainingActivity
-    @State private var showsPaywall = false
+    let openPurchases: () -> Void
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         BrassModalPanel(tint: Theatre.brassHot) {
@@ -531,7 +532,7 @@ struct AllowanceNotice: View {
                     .accessibilityLabel(L.t("store.resetsIn", "Resets in %@", countdown(from: timeline.date, to: reset)))
                 }
 
-                Button { showsPaywall = true } label: {
+                Button(action: openPurchases) {
                     Label {
                         Text(L.t("store.unlockNow", "Upgrade now"))
                     } icon: {
@@ -540,9 +541,14 @@ struct AllowanceNotice: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                Button { navigator.goToMenu() } label: {
+                    Text(L.t("common.back", "Back"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PillButtonStyle(usesBodySize: true))
+                .keyboardShortcut(.cancelAction)
             }
         }
-        .appCover(isPresented: $showsPaywall) { PaywallView(activity: activity) }
     }
 
     private var allowanceTitle: String {
@@ -592,10 +598,11 @@ struct AllowanceNotice: View {
 /// interactive so the player can choose whether to open Purchases.
 struct AllowanceLockOverlay: View {
     let activity: TrainingActivity
+    let openPurchases: () -> Void
 
     var body: some View {
         BrassModalBackdrop {
-            AllowanceNotice(activity: activity)
+            AllowanceNotice(activity: activity, openPurchases: openPurchases)
         }
     }
 }
@@ -605,6 +612,7 @@ private struct AllowanceGateModifier: ViewModifier {
     let activity: TrainingActivity
     let hasStartedAttempt: Bool
     let wasDenied: Bool
+    @State private var showsPaywall = false
 
     /// Whether the lock could possibly come down. It cannot on a subscriber,
     /// and it cannot during an attempt already under way — `isLocked` answers
@@ -629,11 +637,12 @@ private struct AllowanceGateModifier: ViewModifier {
                     .accessibilityHidden(locked)
 
                 if locked {
-                    AllowanceLockOverlay(activity: activity)
+                    AllowanceLockOverlay(activity: activity) { showsPaywall = true }
                 }
             }
             .animation(.easeOut(duration: 0.2), value: locked)
         }
+        .appCover(isPresented: $showsPaywall) { PaywallView(activity: activity) }
     }
 
     private func isLocked(at now: Date) -> Bool {

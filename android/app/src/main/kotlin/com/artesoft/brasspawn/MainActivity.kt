@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.artesoft.brasspawn.online.PlayGamesAccount.authenticate(this, false)
         Billing.shared(this).refreshOnResume()
     }
 

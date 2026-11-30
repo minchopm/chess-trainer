@@ -19,7 +19,7 @@ struct ActionItem: Identifiable {
     /// all identity here has to be.
     var id: String { title }
     let title: String
-    let systemImage: String
+    let iconName: String
     var emphasis: Emphasis = .normal
     var isEnabled = true
     let action: () -> Void
@@ -39,7 +39,7 @@ struct ActionBar: View {
             ForEach(items) { item in
                 Button(action: item.action) {
                     VStack(spacing: 5) {
-                        BrassIcon(item.systemImage, size: 19)
+                        BrassIcon(item.iconName, size: 19)
                         Text(item.title)
                             .appFont(size: 9, weight: .medium)
                             .tracking(1.1)

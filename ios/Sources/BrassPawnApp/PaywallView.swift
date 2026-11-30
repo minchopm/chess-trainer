@@ -56,6 +56,7 @@ struct PaywallView: View {
                 .padding(18)
             }
         }
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         .task { await store.prepare() }
         #if canImport(UIKit)
@@ -81,6 +82,7 @@ struct PaywallView: View {
         .padding(.horizontal, 54)
         .overlay(alignment: .leading) {
             BrassBackButton { dismiss() }
+                .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 14)
         .padding(.top, 8)
@@ -421,7 +423,7 @@ struct PaywallView: View {
                     BrassIcon("doc.text", size: 19)
                     Text(L.t("settings.about", "About & licence"))
                     Spacer()
-                    Image(systemName: "chevron.forward")
+                    BrassIcon("chevron.forward", size: 12)
                 }
                 .appFont(.subheadline)
                 .foregroundStyle(Theatre.ivory)

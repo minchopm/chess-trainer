@@ -26,6 +26,13 @@ public final class OnlineService {
     public var onEvent: ((OnlineEvent) -> Void)?
 
     private var eventTask: Task<Void, Never>?
+    private var gameCenterRoster: [String: OnlinePlayer] = [:]
+    private var serviceFriendIDs: Set<String> = []
+    private var rosterOwner: String?
+    private var rosterChecked = Date.distantPast
+    private var rosterRevision = 0
+    private(set) var friendAccessMessage: String?
+
     private var cursor: Int64 = 0
     private var hasSyncedCursor = false
 
@@ -105,6 +112,10 @@ public final class OnlineService {
     }
 
     private func applyLogin(_ login: OnlineLogin) {
+        if account != login.account {
+            clearGameCenterRoster()
+            serviceFriendIDs = []
+        }
         account = login.account
         if !login.alias.isEmpty {
             alias = login.alias
@@ -198,7 +209,9 @@ public final class OnlineService {
     @discardableResult
     func here(_ status: PresenceStatus) async -> [FriendInvite]? {
         guard isSignedIn else { return nil }
-        return try? await api.here(status)
+        await loadGameCenterFriends(requestAccess: false)
+        guard !Task.isCancelled else { return nil }
+        return try? await api.here(status, gameCenterFriends: gameCenterFriendIDs.sorted())
     }
 
     func gone() async {
@@ -211,9 +224,96 @@ public final class OnlineService {
         return try? await api.online()
     }
 
-    func friends() async -> OnlineFriends? {
-        guard isSignedIn else { return nil }
-        return try? await api.friends()
+    private func clearGameCenterRoster() {
+        rosterRevision += 1
+        gameCenterRoster = [:]
+        rosterOwner = nil
+        rosterChecked = .distantPast
+        friendAccessMessage = nil
+    }
+
+    var gameCenterFriendIDs: Set<String> {
+        guard let account, rosterOwner == account else { return [] }
+        return Set(gameCenterRoster.keys)
+    }
+
+    func isGameCenterFriendOnly(_ id: String) -> Bool {
+        gameCenterFriendIDs.contains(id) && !serviceFriendIDs.contains(id)
+    }
+
+    private func loadGameCenterFriends(requestAccess: Bool) async {
+        #if canImport(GameKit)
+        let local = GKLocalPlayer.local
+        #if DEBUG
+        let diagnose = ProcessInfo.processInfo.arguments.contains("-check-friend-access")
+        if diagnose { print("FriendAccess authenticated=\(local.isAuthenticated) service=\(isSignedIn) requested=\(requestAccess)") }
+        #endif
+        guard local.isAuthenticated else {
+            clearGameCenterRoster()
+            return
+        }
+        let owner = Self.key(teamPlayerID: local.teamPlayerID)
+        if !requestAccess, rosterOwner == owner, Date().timeIntervalSince(rosterChecked) < 45 { return }
+        let revision = rosterRevision
+        do {
+            let status = try await local.loadFriendsAuthorizationStatus()
+            #if DEBUG
+            if diagnose { print("FriendAccess authorization=\(status.rawValue)") }
+            #endif
+            guard status != .notDetermined || requestAccess else { return }
+            var roster: [String: OnlinePlayer] = [:]
+            var message: String?
+            if status == .authorized || status == .notDetermined {
+                let players = try await local.loadFriends()
+                #if DEBUG
+                if diagnose, let probe = ProcessInfo.processInfo.environment["BRASS_FRIEND_PROBE"] {
+                    let fingerprint = Self.key(teamPlayerID: probe + owner).prefix(16)
+                    print("FriendProbe profile=\(fingerprint) gamekitCount=\(players.count) serviceMatches=\(account == owner)")
+                }
+                #endif
+                for player in players where !player.teamPlayerID.isEmpty {
+                    let id = Self.key(teamPlayerID: player.teamPlayerID)
+                    if id != owner { roster[id] = OnlinePlayer(id: id, alias: player.displayName) }
+                }
+            }
+            let permission = try await local.loadFriendsAuthorizationStatus()
+            #if DEBUG
+            if diagnose { print("FriendAccess result=\(permission.rawValue) count=\(roster.count)") }
+            #endif
+            if permission != .authorized {
+                roster = [:]
+                message = L.t("online.gcFriendAccess", "Check friend access in your Game Center privacy settings.")
+            }
+            guard !Task.isCancelled, revision == rosterRevision, account == owner,
+                  local.isAuthenticated, Self.key(teamPlayerID: local.teamPlayerID) == owner else { return }
+            gameCenterRoster = roster
+            rosterOwner = owner
+            rosterChecked = Date()
+            friendAccessMessage = message
+        } catch {
+            #if DEBUG
+            if diagnose { print("FriendAccess error=\((error as NSError).domain) code=\((error as NSError).code)") }
+            #endif
+            guard !Task.isCancelled, revision == rosterRevision, local.isAuthenticated,
+                  Self.key(teamPlayerID: local.teamPlayerID) == owner else { return }
+            clearGameCenterRoster()
+            friendAccessMessage = L.t("online.gcFriendAccess", "Check friend access in your Game Center privacy settings.")
+        }
+        #endif
+    }
+
+    func friends(requestGameCenterAccess: Bool = false) async -> OnlineFriends? {
+        if requestGameCenterAccess || isSignedIn {
+            await loadGameCenterFriends(requestAccess: requestGameCenterAccess)
+        }
+        guard isSignedIn, let owner = account else { return nil }
+        guard let list = try? await api.friends(), account == owner, !Task.isCancelled else { return nil }
+        var merged = rosterOwner == owner ? gameCenterRoster : [:]
+        serviceFriendIDs = Set(list.friends.map(\.id))
+        for friend in list.friends { merged[friend.id] = friend }
+        return OnlineFriends(friends: Array(merged.values),
+                             incoming: list.incoming.filter { merged[$0.id] == nil },
+                             outgoing: list.outgoing.filter { merged[$0.id] == nil }, invites: list.invites)
     }
 
     func invites() async -> [FriendInvite]? {
@@ -236,15 +336,10 @@ public final class OnlineService {
         return (try? await api.removeFriend(id)) != nil
     }
 
-    func offer(to id: String, minutes: Int) async -> Bool {
-        guard isSignedIn else { return false }
-        return (try? await api.offerGame(to: id, minutes: minutes)) != nil
-    }
-
     @discardableResult
     func answer(_ id: String, accept: Bool) async -> Bool {
         guard isSignedIn else { return false }
-        return (try? await api.answerOffer(from: id, accept: accept)) != nil
+        do { _ = try await api.answerOffer(from: id, accept: accept); return true } catch { return false }
     }
 
     func cancelOffer(to id: String) async {
@@ -272,6 +367,7 @@ public final class OnlineService {
         stopEvents()
         let deleted = (try? await api.deleteAccount()) != nil
         if deleted {
+            clearGameCenterRoster()
             account = nil
             alias = ""
             records = [:]

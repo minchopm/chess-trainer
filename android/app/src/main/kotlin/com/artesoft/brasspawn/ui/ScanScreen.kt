@@ -124,7 +124,7 @@ fun ScanScreen(navigator: Navigator) {
         }
         return
     }
-    Screen(t("photo.title", "Read a board from a photo"), navigator::back) {
+    Screen(t("photo.title", "Read a board from a photo"), navigator::back, maxWidth = readingWidth) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ChipButton(t("photo.camera", "Take a photo"), enabled = !reading) { camera.launch(cameraUri) }
             ChipButton(t("photo.choose", "Choose a photo"), enabled = !reading) { picker.launch("image/*") }

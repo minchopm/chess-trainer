@@ -83,6 +83,15 @@ final class BoardModel {
     /// hands. The engine reads it before and after its await and drops the
     /// answer if the board it was thinking about is not the board any more.
     private var generation = 0
+    private var isVisible = true
+
+    func setVisible(_ visible: Bool) {
+        isVisible = visible
+        if !visible {
+            invalidate()
+            abandonSearch()
+        }
+    }
 
     private func invalidate() { generation &+= 1 }
 
@@ -300,12 +309,12 @@ final class BoardModel {
             driver = nil
         }
 
-        while engineOwesMove {
+        while isVisible && engineOwesMove {
             // Looked up per move rather than passed in once: the two sides can
             // be held by different engines, and either can change hands while
             // this loop is running.
             guard let choice = seat(for: position.sideToMove).choice,
-                  let engine = await resolve(choice) else { return }
+                  let engine = await resolve(choice), isVisible else { return }
             driver = engine
 
             let token = generation
@@ -462,7 +471,10 @@ struct BoardScreen: View {
         .onChange(of: model.ply) { _, _ in driveEngines() }
         // A Stockfish kept alive is its networks kept in memory. Nothing on
         // this screen needs a second engine once the screen is gone.
-        .onDisappear { Task { await app.releaseSpare() } }
+        .onDisappear {
+            model.setVisible(false)
+            Task { await app.releaseSpare() }
+        }
         #if DEBUG
         // The end of the long preview: the game arrives from the library and a
         // move is played on it, because "carry on from here" is a promise and a
@@ -514,6 +526,7 @@ struct BoardScreen: View {
         // happens on another screen: by the time this one exists the game is
         // already waiting.
         .onAppear {
+            model.setVisible(true)
             if navigator.pendingPhotoScan {
                 navigator.pendingPhotoScan = false
                 isPhotographing = true

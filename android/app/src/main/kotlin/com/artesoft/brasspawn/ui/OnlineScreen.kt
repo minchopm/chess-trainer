@@ -57,13 +57,15 @@ import com.artesoft.brasspawn.online.OnlineModel.State
 @Composable
 fun OnlineScreen(navigator: Navigator) {
     val context = LocalContext.current
-    val model = remember { OnlineModel.shared(context) }
+    val model = OnlineModel.shared(context)
     var clock by rememberSaveable { mutableStateOf(TimeControl.FIVE) }
     var people by rememberSaveable { mutableStateOf<PeopleKind?>(null) }
     var leaving by remember { mutableStateOf(false) }
 
-    DisposableEffect(model) {
-        model.appear()
+    val profile = com.artesoft.brasspawn.online.PlayGamesAccount
+    val awaitingAccount = profile.connected(context) && profile.player == null
+    DisposableEffect(model, awaitingAccount) {
+        if (!awaitingAccount) model.appear()
         onDispose { model.disappear() }
     }
 
@@ -92,12 +94,13 @@ fun OnlineScreen(navigator: Navigator) {
         return
     }
 
-    Screen(title = t("online.playOnline", "Play online"), onBack = navigator::back) {
+    Screen(title = t("online.playOnline", "Play online"), onBack = navigator::back, maxWidth = readingWidth) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when (val state = model.state) {
+            PlayGamesPanel(model.state == State.Lobby || model.state is State.Offline || model.state == State.Idle || model.state is State.NeedsNickname)
+            if (!awaitingAccount) when (val state = model.state) {
                 State.Idle, State.Connecting -> Panel(Modifier.fillMaxWidth()) {
                     Body(t("online.android.connecting", "Connecting…"), color = Theatre.ivoryDim)
                 }
@@ -154,10 +157,6 @@ private fun ColumnScope.Lobby(model: OnlineModel, clock: TimeControl, onClock: (
     val context = LocalContext.current
     val state = model.state
     val idle = state == State.Lobby
-
-    Panel(Modifier.fillMaxWidth()) {
-        Body(t("online.android.intro", "A real opponent, on the clock. No hints, no engine, no take-backs."), size = 13, color = Theatre.ivoryDim)
-    }
 
     // Games friends have offered: answered here, wherever in the lobby the player is.
     for (invite in model.friends.invites) InviteBanner(model, invite)

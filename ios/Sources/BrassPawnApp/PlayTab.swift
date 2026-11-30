@@ -24,6 +24,7 @@ struct PlayTab: View {
         }
     }
 
+    @Environment(ActivityGuard.self) private var activity
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var navigator
 
@@ -36,19 +37,12 @@ struct PlayTab: View {
     }
 
     var body: some View {
-        @Bindable var navigator = navigator
-        return VStack(spacing: 0) {
-            TopBar(clocks: clocks) {
-                BrassSegmentedPicker(
-                    L.t("play.mode", "Mode"),
-                    selection: $navigator.playMode,
-                    options: Array(Mode.allCases)
-                ) { option in
-                    ViewThatFits(in: .horizontal) {
-                        Text(option.label).fixedSize()
-                        Image(systemName: option.symbol)
-                    }
-                    .accessibilityLabel(option.label)
+        VStack(spacing: 0) {
+            if (mode != .online && mode != .privateGame) || app.matchmaker.session != nil || activity.isActive {
+                TopBar(clocks: clocks) {
+                    Text(mode.label)
+                        .appFont(.headline, weight: .semibold)
+                        .foregroundStyle(Theatre.ivory)
                 }
             }
 

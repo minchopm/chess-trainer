@@ -195,7 +195,6 @@ struct SettingsScreen: View {
     @State private var volumeBeforeMute = 0.7
     @State private var showsAbout = false
     @State private var showsLanguages = false
-    @State private var confirmsDeleteOnline = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -213,9 +212,6 @@ struct SettingsScreen: View {
                     }
                     section(L.t("settings.coordinates", "Coordinates")) { CoordinatesSwitch() }
                     section(L.t("settings.training", "Training")) { SummarySwitch() }
-                    section(L.t("settings.online", "Online play")) {
-                        OnlineSwitch { confirmsDeleteOnline = true }
-                    }
                     section(L.t("settings.font", "Application font")) { TypefaceChoice() }
                     section(L.t("settings.language", "Language")) { languagePicker }
                     // About carries the licences and the address to write to.
@@ -234,27 +230,16 @@ struct SettingsScreen: View {
             }
             .background(Theatre.ink.ignoresSafeArea())
         }
+        .screenWidth(.reading)
         .accessibilityHidden(showsLanguages)
         .disabled(showsLanguages)
         .appCover(isPresented: $showsAbout) { AboutScreen() }
         .overlay {
             if showsLanguages {
                 LanguageChoices { showsLanguages = false }
-            } else if confirmsDeleteOnline {
-                BrassConfirmationOverlay(
-                    title: L.t("online.deleteAccount", "Delete online account"),
-                    message: L.t("online.deleteAccountNote", "Removes your nickname, ratings and friends from the game service. It cannot be undone."),
-                    confirmTitle: L.t("online.delete", "Delete"),
-                    cancelTitle: L.t("common.cancel", "Cancel"),
-                    onConfirm: {
-                        confirmsDeleteOnline = false
-                        Task { await app.deleteOnlineAccount() }
-                    },
-                    onCancel: { confirmsDeleteOnline = false }
-                )
+
             }
         }
-        .animation(.easeOut(duration: 0.2), value: confirmsDeleteOnline)
     }
 
     private func section<Content: View>(
@@ -745,37 +730,6 @@ private struct SummarySwitch: View {
                     set: { on in app.update { $0.appearance.showsCompletionSummary = on } }
                 )
             )
-        }
-    }
-}
-
-/// Whether other players see this one as online, plus online account deletion.
-private struct OnlineSwitch: View {
-    @Environment(AppModel.self) private var app
-    let onRequestDeleteAccount: () -> Void
-
-    var body: some View {
-        Card {
-            BrassToggle(
-                L.t("settings.showOnline", "Show when I'm online"),
-                isOn: Binding(
-                    get: { app.progress.appearance.showsOnline },
-                    set: { on in app.update { $0.appearance.showsOnline = on } }
-                )
-            )
-            Text(L.t("settings.showOnlineNote", "While Brass Pawn is on your screen, players can see that you are online, looking for a game or in one, so an invitation reaches you when you are there to play. It is forgotten five minutes after you leave."))
-                .appFont(.footnote)
-                .foregroundStyle(Theatre.ivoryDim)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if app.service.isSignedIn {
-                Divider().overlay(Theatre.ruleSoft).padding(.vertical, 2)
-                Button(role: .destructive, action: onRequestDeleteAccount) {
-                    Text(L.t("online.deleteAccount", "Delete online account"))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PillButtonStyle(emphasis: .danger, usesBodySize: true))
-            }
         }
     }
 }

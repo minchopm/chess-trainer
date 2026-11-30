@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Only online play uses the network; everything else runs on the device. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -13,6 +13,8 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.BrassPawn">
+        <provider android:name="com.google.android.gms.games.provider.PlayGamesInitProvider" tools:node="remove" />
+        <meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/game_services_project_id" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.photos"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photo_paths"/>

@@ -70,6 +70,36 @@ struct BoardEngineTests {
         return BoardModel()
     }
 
+    @Test("Leaving the free board stops engine play on both sides")
+    func leavingBoardStopsBothSeats() async {
+        let model = makeModel()
+        let engine = StubEngine(delayMs: 2000)
+        model.setSeat(.engine(.stockfish), for: .white)
+        model.setSeat(.engine(.stockfish), for: .black)
+        async let running: Void = model.runEngines { _ in engine }
+        await engine.waitForSearch(atLeast: 1)
+        model.setVisible(false)
+        await running
+        #expect(model.line.isEmpty)
+        #expect(await engine.searches == 1)
+        #expect(await engine.stops == 1)
+    }
+
+    @Test("An aborted game ignores an engine reply already in flight")
+    func abandonDuringFirstMove() async {
+        let model = PlayModel()
+        model.side = .black
+        let engine = StubEngine(delayMs: 2000)
+        async let starting: Void = model.start(engine: engine)
+        await engine.waitForSearch(atLeast: 1)
+        model.abandon()
+        await starting
+        #expect(!model.hasStarted)
+        #expect(model.moves.isEmpty)
+        #expect(model.finishedGameRecord == nil)
+        #expect(await engine.stops == 1)
+    }
+
     @Test("An engine seat plays when it is put on move")
     func engineSeatPlays() async {
         let model = makeModel()

@@ -128,8 +128,8 @@ struct ClipScreen: View {
                 .frame(height: 16)
 
             HStack(spacing: 10) {
-                stepButton("backward.end.fill", to: 0)
-                stepButton("backward.fill", to: ply - 1)
+                stepButton("backward.end.fill", caption(story, ply: 0), to: 0)
+                stepButton("backward.fill", L.t("guess.back", "Back"), to: ply - 1)
                 // Straight back to the moment the story is about, from
                 // wherever the stepping has got to.
                 if let key = story.key {
@@ -144,8 +144,8 @@ struct ClipScreen: View {
                     // capitals: "RXB3" is not how anybody writes a move.
                     .buttonStyle(PillButtonStyle(emphasis: ply == key.ply ? .solid : .ghost, usesBodySize: true))
                 }
-                stepButton("forward.fill", to: ply + 1)
-                stepButton("forward.end.fill", to: model.storyLine.count - 1)
+                stepButton("forward.fill", L.t("guess.forward", "Forward"), to: ply + 1)
+                stepButton("forward.end.fill", caption(story, ply: model.storyLine.count - 1), to: model.storyLine.count - 1)
             }
             .frame(maxWidth: column)
         }
@@ -157,15 +157,18 @@ struct ClipScreen: View {
         return L.t("today.after", "After %@", label)
     }
 
-    private func stepButton(_ symbol: String, to ply: Int) -> some View {
+    private func stepButton(_ symbol: String, _ label: String, to ply: Int) -> some View {
         Button {
             model.step(to: ply)
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
+            Image(decorative: symbol)
+                .resizable()
+                .renderingMode(.original)
+                .scaledToFit()
                 .frame(width: 22, height: 18)
         }
         .buttonStyle(PillButtonStyle(emphasis: .quiet))
+        .accessibilityLabel(label)
     }
 
     // MARK: - Header

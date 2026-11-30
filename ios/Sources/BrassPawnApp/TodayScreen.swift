@@ -29,6 +29,7 @@ struct TodayScreen: View {
             }
             content
         }
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         .task(id: ObjectIdentifier(feed)) { await feed.refresh() }
         .task(id: "\(navigator.pendingStory ?? "")|\(feed.stories.count)") { openPending() }
@@ -141,8 +142,6 @@ struct TodayScreen: View {
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 90)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
         }
         .refreshable { await feed.refresh(force: true) }
     }
@@ -459,8 +458,7 @@ struct StoryScreen: View {
             } label: {
                 HStack(spacing: 6) {
                     if playOnLocked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10, weight: .semibold))
+                        BrassIcon("lock.fill", size: 10)
                             .accessibilityLabel(L.t("store.title", "Brass Pawn Pro"))
                     }
                     Text(L.t("today.tryIt", "Try it yourself"))
@@ -649,8 +647,7 @@ struct StoryScreen: View {
     private var premiumArchiveUnlockCard: some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 8) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                BrassIcon("lock.fill", size: 12)
                     .foregroundStyle(Theatre.brassHot)
                 Text(L.t("store.title", "Brass Pawn Pro"))
                     .appFont(.subheadline, weight: .semibold)

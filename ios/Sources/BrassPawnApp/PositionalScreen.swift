@@ -221,7 +221,7 @@ struct PositionalScreen: View {
         } controls: {
             ActionBar(items: [
                 ActionItem(title: model.phase == .done ? L.t("common.next", "Next") : L.t("common.skip", "Skip"),
-                           systemImage: "forward.end", emphasis: .primary) {
+                           iconName: "forward.end", emphasis: .primary) {
                     next()
                 },
             ])

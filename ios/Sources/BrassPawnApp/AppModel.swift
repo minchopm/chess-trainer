@@ -47,7 +47,7 @@ public final class AppModel {
     /// rather than each keeping its own idea of whether the training is paid
     /// for.
     public let store = SubscriptionStore()
-    /// Game Center identity and matchmaking for online play.
+    /// Game Center identity and server matchmaking for online play.
     public let matchmaker = GameCenterMatchmaker()
     /// Rank lists, player directory and friends from the online service.
     let boards = OnlineBoards()
@@ -60,11 +60,6 @@ public final class AppModel {
         self.storage = storage
         progress = storage.load() ?? TrainingProgress()
         matchmaker.service = service
-        matchmaker.ratingLookup = { [weak self] control in
-            let pool = RatedPool.online(minutes: control.minutes)
-            return (self?.progress.rating(pool) ?? Glicko.starting, self?.progress.gamesPlayed(pool) ?? 0,
-                    self?.progress.deviation(pool) ?? Glicko.newDeviation)
-        }
         matchmaker.onAuthenticated = { [weak self] in
             Task { await self?.announceOnline() }
         }
@@ -94,37 +89,17 @@ public final class AppModel {
         }
     }
 
-    func invite(_ player: BoardPlayer, on control: TimeControl) {
-        #if canImport(GameKit)
-        matchmaker.invite(player, on: control, from: boards)
-        #else
-        if boards.friendState(of: player) == .friend, let key = player.key {
-            matchmaker.offerServiceFriend(key: key, alias: player.alias, timeControl: control)
-        }
-        #endif
-    }
-
-    /// Signed in to Game Center (or debug test player): log into `/brasspawn/v1/login`,
-    /// start the `/events` long-poll, perform one-off rating carry-over from Game Center
-    /// leaderboards where the service holds 0 games, and refresh lists & friends.
+    /// Restore the account and its records from the referee service.
     func announceOnline() async {
         guard let login = try? await service.signIn() else { return }
         if onScreen || matchmaker.session != nil {
             service.startEvents()
         }
-        let merged = await OnlineAPI.importRatingsIfNeeded(
-            serverRecords: login.records,
-            api: service.api
-        ) { [boards] control in
-            await boards.gameCenterRecord(on: control)
-        }
-        service.updateRecords(merged)
-        for control in TimeControl.allCases {
-            let record = merged[control.minutes] ?? .new
-            update { $0.adopt(online: record, at: control) }
-            if record.games > 0 {
-                await boards.submit(record, for: control)
+        update { progress in
+            for control in TimeControl.allCases {
+                progress.adopt(online: login.records[control.minutes] ?? .new, at: control)
             }
+            if let totals = login.totals { progress.adoptOnlineTotals(totals) }
         }
         sayPresence()
         watchOffers()
@@ -132,8 +107,7 @@ public final class AppModel {
         heard(await boards.refreshFriends(using: service))
     }
 
-    /// Record a game result decided and scored by `/brasspawn/v1/`, and mirror
-    /// rated scores to Game Center leaderboards best-effort.
+    /// Record a game result decided and scored by `/brasspawn/v1/`, and refresh its standings.
     func recordServerOnlineResult(_ result: OnlineGameResult, session: MatchSession?) {
         let gameKey = "\(result.match)#\(result.game)"
         guard recordedServerGames.insert(gameKey).inserted else { return }
@@ -147,7 +121,9 @@ public final class AppModel {
         let opponentID = matchmaker.serviceMatch?.info.opponent.id ?? session?.opponent?.playerID
         update {
             $0.adopt(online: result.record, at: control)
-            if result.unrated != "aborted" && result.unrated != "void" {
+            if let totals = result.totals {
+                $0.adoptOnlineTotals(totals)
+            } else if result.unrated != "aborted" && result.unrated != "void" {
                 $0.tally(online: outcome)
             }
             if result.rated, let opponentID {
@@ -158,7 +134,6 @@ public final class AppModel {
         if result.rated {
             let displayAlias = service.alias.isEmpty ? matchmaker.localName : service.alias
             boards.show(game: control, mine: result.record, account: service.account, alias: displayAlias)
-            Task { await boards.submit(result.record, for: control) }
             Task { [weak self] in
                 guard let self else { return }
                 await self.boards.refresh(using: self.service)
@@ -166,7 +141,7 @@ public final class AppModel {
         }
     }
 
-    /// Fallback local scoring for friendly Game Center / debug loopback matches.
+    /// Local scoring for debug loopback matches.
     func recordOnline(_ record: OnlineRecord, result: MatchResult, at control: TimeControl, against opponent: String?,
                       opponentAfter: OnlineRecord? = nil) {
         update {
@@ -177,7 +152,6 @@ public final class AppModel {
         ReviewManager.eventCreated()
         let displayAlias = service.alias.isEmpty ? matchmaker.localName : service.alias
         boards.show(game: control, mine: record, account: service.account, alias: displayAlias)
-        Task { await boards.submit(record, for: control) }
     }
 
     func deleteOnlineAccount() async {
@@ -188,6 +162,7 @@ public final class AppModel {
         boards.reset()
         friendInvites = []
         update { progress in
+            progress.adoptOnlineTotals([0, 0, 0])
             for control in TimeControl.allCases {
                 progress.adopt(online: .new, at: control)
             }
@@ -282,14 +257,16 @@ public final class AppModel {
         friendInvites = matchmaker.session == nil ? offers.filter { !answered.contains($0.id) } : []
     }
 
-    func accept(_ offer: FriendInvite) {
+    func accept(_ offer: FriendInvite, onFailure: @escaping () -> Void) {
         friendInvites.removeAll { $0.id == offer.id }
         answered.insert(offer.id)
         service.startEvents()
         Task {
-            let ok = await service.answer(offer.id, accept: true)
-            if !ok {
+            do {
+                if let room = try await service.api.answerOffer(from: offer.id, accept: true) { matchmaker.enterRoom(room) }
+            } catch {
                 matchmaker.notice = "unknown"
+                onFailure()
             }
         }
     }

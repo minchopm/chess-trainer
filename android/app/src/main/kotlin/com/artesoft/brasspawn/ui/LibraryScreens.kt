@@ -49,7 +49,7 @@ fun WatchLibrary(navigator: Navigator) {
             }
         }
     } else {
-        Screen(t("progress.watch", "Watch"), navigator::back) {
+        Screen(t("progress.watch", "Watch"), navigator::back, maxWidth = readingWidth) {
             Segmented(listOf(t("progress.watch", "Watch"), t("watch.saved", "Saved"), t("history.yours", "Your games")), shelf) { shelf = it }
             TextInput(query, { query = it }, t("watch.search", "Player, event or year"), Modifier.fillMaxWidth())
             if (shelf == 0 && query.isBlank()) Segmented(

@@ -3,8 +3,7 @@ import ChessTraining
 import Combine
 import SwiftUI
 
-/// Playing a real person on the clock over the Brass Pawn online service (with
-/// Game Center native invitations and App Clip links supported alongside).
+/// Playing a real person on the clock over the Brass Pawn online service.
 struct OnlineScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(ActivityGuard.self) private var activity
@@ -15,9 +14,26 @@ struct OnlineScreen: View {
     @State private var settled: MatchResult?
     @State private var ratingCall: RatingCall?
     @State private var scoring: Scoring?
-    @State private var invitation: Invitation?
     @State private var inviteCodeInput = ""
+    @State private var copiedRoomCode = ""
+    @State private var choosingFriends = false
+    @State private var showsOnlineProfile = false
+    @State private var confirmsDeleteOnline = false
     @State private var people: PeopleScreen.Kind?
+
+    private enum LobbyDecision {
+        case leave, kick, withdraw
+        var title: String {
+            switch self {
+            case .leave: L.t("online.leaveRoom", "Leave room")
+            case .kick: L.t("online.kickGuest", "Remove from room")
+            case .withdraw: L.t("online.withdrawInvitation", "Withdraw invitation")
+            }
+        }
+    }
+    @State private var lobbyDecision: LobbyDecision?
+    @State private var decisionTarget = ""
+    @State private var updatingRoom = false
 
     #if DEBUG
     @State private var didRunDebugLaunchAction = false
@@ -35,11 +51,54 @@ struct OnlineScreen: View {
                 if let session = matchmaker.session {
                     game(session)
                 } else {
-                    lobby
+                    VStack(spacing: 0) {
+                        if !activity.isActive {
+                            BrassNavigationHeader(title: lobbyTitle, backShortcut: .cancelAction, onBack: backFromLobby)
+                        }
+                        if showsOnlineProfile {
+                            ScrollView {
+                                OnlineProfileControls { confirmsDeleteOnline = true }.padding(12)
+                            }
+                        } else {
+                            lobby
+                        }
+                    }
+                    .screenWidth(.reading)
+                    .playerActionsPresenter()
+                    .accessibilityAction(.escape, backFromLobby)
                 }
             }
 
-            if let code = matchmaker.notice {
+            if let decision = lobbyDecision, let room = matchmaker.activeInviteCode {
+                BrassConfirmationOverlay(title: decision.title,
+                    message: decision == .kick ? room.guestAlias ?? "" : decision == .withdraw ? matchmaker.invitee ?? "" : room.code,
+                    confirmTitle: decision.title, cancelTitle: L.t("common.back", "Back"),
+                    onConfirm: {
+                        lobbyDecision = nil
+                        switch decision {
+                        case .kick: if room.guest == decisionTarget { changeRoom(room, "kick") }
+                        case .withdraw: if matchmaker.offeredFriendKey == decisionTarget { matchmaker.cancelRoomFriendOffer() }
+                        case .leave:
+                            if room.code == decisionTarget {
+                                if room.host != nil { changeRoom(room, "leave") }
+                                else { matchmaker.cancelSearch() }
+                            }
+                        }
+                    }, onCancel: { lobbyDecision = nil })
+            } else if confirmsDeleteOnline {
+                BrassConfirmationOverlay(
+                    title: L.t("online.deleteAccount", "Delete online account"),
+                    message: L.t("online.deleteAccountNote", "Removes your nickname, ratings and friends from the game service. It cannot be undone."),
+                    confirmTitle: L.t("online.delete", "Delete"),
+                    cancelTitle: L.t("common.cancel", "Cancel"),
+                    onConfirm: {
+                        confirmsDeleteOnline = false
+                        showsOnlineProfile = false
+                        Task { await app.deleteOnlineAccount() }
+                    },
+                    onCancel: { confirmsDeleteOnline = false }
+                )
+            } else if let code = matchmaker.notice {
                 BrassModalBackdrop(onBackdropTap: { matchmaker.notice = nil }) {
                     BrassModalPanel(tint: Theatre.brass) {
                         VStack(alignment: .leading, spacing: 12) {
@@ -76,10 +135,7 @@ struct OnlineScreen: View {
                     app.service.startEvents()
                 }
             }
-            if invitation == nil, let waiting = SharedContainer.takeInvitation() {
-                invitation = waiting
-                timeControl = TimeControl(rawValue: waiting.minutes) ?? .five
-            }
+            if SharedContainer.takeInvitation() != nil { matchmaker.notice = "invite-unknown" }
             consumePendingInviteCodeIfReady()
             #if DEBUG
             stageDrawOfferForScreenshot()
@@ -96,6 +152,15 @@ struct OnlineScreen: View {
                 #endif
             }
         }
+        .onChange(of: matchmaker.activeInviteCode?.code) { _, _ in choosingFriends = false; lobbyDecision = nil }
+        .onChange(of: matchmaker.activeInviteCode?.guest) { _, _ in choosingFriends = false; lobbyDecision = nil }
+        .onChange(of: matchmaker.offeredFriendKey) { _, _ in if lobbyDecision == .withdraw { lobbyDecision = nil } }
+        .task(id: matchmaker.activeInviteCode?.code) {
+            while !Task.isCancelled, let room = matchmaker.activeInviteCode, room.host != nil {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                if !updatingRoom { await matchmaker.updateRoom(room, action: "status") }
+            }
+        }
         .onChange(of: navigator.pendingInviteCode) { _, _ in
             consumePendingInviteCodeIfReady()
         }
@@ -103,9 +168,7 @@ struct OnlineScreen: View {
             await app.boards.refreshLooking(using: app.service)
         }
         .appCover(item: $people) { kind in
-            PeopleScreen(kind: kind, clock: timeControl) { player, control in
-                invite(player, on: control)
-            }
+            PeopleScreen(kind: kind, clock: timeControl)
         }
         .onDisappear {
             if people == nil {
@@ -152,78 +215,60 @@ struct OnlineScreen: View {
 
     // MARK: - Lobby
 
+    private var lobbyTitle: String {
+        if showsOnlineProfile { return L.t("settings.title", "Profile") }
+        if choosingFriends { return L.t("online.inviteFriends", "Invite friends") }
+        if isPrivateLobby, matchmaker.activeInviteCode != nil { return L.t("online.privateLobby", "Private lobby") }
+        return navigator.playMode.label
+    }
+
+    private func changeRoom(_ room: OnlineInviteCode, _ action: String, ready: Bool = false) {
+        guard !updatingRoom else { return }
+        updatingRoom = true
+        Task {
+            defer { updatingRoom = false }
+            await matchmaker.updateRoom(room, action: action, ready: ready)
+        }
+    }
+
+    private func backFromLobby() {
+        if lobbyDecision != nil {
+            lobbyDecision = nil
+        } else if confirmsDeleteOnline {
+            confirmsDeleteOnline = false
+        } else if matchmaker.notice != nil {
+            matchmaker.notice = nil
+        } else if showsOnlineProfile {
+            showsOnlineProfile = false
+        } else if choosingFriends {
+            choosingFriends = false
+        } else if let room = matchmaker.activeInviteCode {
+            decisionTarget = room.code
+            lobbyDecision = .leave
+        } else if matchmaker.activeInviteCode != nil || isSearching {
+            matchmaker.cancelSearch()
+        } else {
+            navigator.goToMenu()
+        }
+    }
+
     private var lobby: some View {
         ScrollView {
             VStack(spacing: 12) {
-                Card {
-                    Text(isPrivateLobby ? PlayTab.Mode.privateGame.label : L.t("online.playOnline", "Play online")).appFont(size: 22, weight: .semibold)
-                    Text(L.t("online.intro", "A real opponent, on the clock. No hints, no engine, no take-backs."))
-                        .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                }
-
-                if let invitation {
-                    invitationCard(invitation)
-                }
-
-                Card {
-                    Text(L.t("online.clock", "Clock")).appFont(.caption).textCase(.uppercase).foregroundStyle(Theatre.ivoryDim)
-                    BrassSegmentedPicker(
-                        L.t("online.clock", "Clock"),
-                        selection: $timeControl,
-                        options: Array(TimeControl.allCases)
-                    ) { control in
-                        Text(verbatim: "\(control.minutes)")
-                    }
-                    .disabled(isSearching || matchmaker.activeInviteCode != nil)
-                    if !isPrivateLobby {
-                        Text(L.t("online.clockExplanation", "%@ each — %@. You are only paired with players who chose the same clock.", timeControl.label, timeControl.name.lowercased()))
-                        .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                        LookingNow(count: app.boards.lookingNow[timeControl], control: timeControl)
-                    }
-                }
-
+                if matchmaker.activeInviteCode == nil { clockCard }
                 if isPrivateLobby {
                     inviteCard.disabled(!matchmaker.isAuthenticated && !app.service.isSignedIn)
-                }
-
-                Card {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(displayLocalName).appFont(.subheadline, weight: .semibold)
-                            Text(verbatim: "\(displayedRating(for: timeControl))")
-                                .appFont(size: 22, weight: .semibold).monospacedDigit()
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(L.t("online.record", "Record")).appFont(.caption2).textCase(.uppercase).foregroundStyle(Theatre.ivoryDim)
-                            Text(verbatim: "\(app.progress.onlineWins)–\(app.progress.onlineLosses)–\(app.progress.onlineDraws)")
-                                .appFont(.subheadline).monospacedDigit().foregroundStyle(Theatre.ivoryDim)
+                } else { profileCard }
+                if isPrivateLobby && isSearching && matchmaker.activeInviteCode == nil {
+                    HStack(spacing: 8) {
+                        BrassActivityIndicator(size: 15)
+                        if let invitee = matchmaker.invitee {
+                            Text(verbatim: invitee)
                         }
                     }
-                    if app.service.isConnecting {
-                        HStack(spacing: 8) {
-                            BrassActivityIndicator(size: 14)
-                            Text(L.t("online.connecting", "Connecting…"))
-                                .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                        }
-                    } else if let offline = app.service.offlineReason, !app.service.isSignedIn {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(L.t("online.offline", "The server cannot be reached. Check the connection and try again."))
-                                .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                            Button(L.t("common.tryAgain", "Try again")) {
-                                Task { await app.announceOnline() }
-                            }
-                            .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
-                        }
-                        .accessibilityIdentifier("offline-\(offline)")
-                    } else {
-                        Text(matchmaker.status).appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                    }
-                }
-
-                if isSearching {
+                } else if isSearching && !isPrivateLobby {
                     Button(role: .destructive) {
-                        matchmaker.cancelSearch()
+                        backFromLobby()
                     } label: {
                         HStack(spacing: 8) {
                             BrassActivityIndicator(size: 15)
@@ -248,26 +293,72 @@ struct OnlineScreen: View {
                     .buttonStyle(PillButtonStyle(emphasis: .solid))
                     .disabled(matchmaker.activeInviteCode != nil)
                 }
-
-                if !isPrivateLobby { inviteCard }
-                playersCard
-
-                #if DEBUG
-                Button {
-                    matchmaker.startLoopbackMatch(
-                        timeControl: timeControl,
-                        rating: displayedRating(for: timeControl),
-                        games: app.progress.gamesPlayed(.online(minutes: timeControl.minutes))
-                    )
-                } label: {
-                    Text(L.t("online.localTestGame", "Local test game"))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PillButtonStyle(emphasis: .quiet, usesBodySize: true))
-                #endif
             }
             .padding(12)
         }
+    }
+
+    private var clockCard: some View {
+        Card {
+            Text(L.t("online.clock", "Clock")).appFont(.caption).textCase(.uppercase).foregroundStyle(Theatre.ivoryDim)
+            BrassSegmentedPicker(
+                L.t("online.clock", "Clock"),
+                selection: $timeControl,
+                options: Array(TimeControl.allCases)
+            ) { control in
+                Text(verbatim: "\(control.minutes)")
+            }
+            .disabled(isSearching || matchmaker.activeInviteCode != nil)
+            if !isPrivateLobby {
+                Text(L.t("online.clockExplanation", "%@ each — %@. You are only paired with players who chose the same clock.", timeControl.label, timeControl.name.lowercased()))
+                .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
+                LookingNow(count: app.boards.lookingNow[timeControl], control: timeControl)
+            }
+        }
+
+    }
+
+    private var profileCard: some View {
+        Card {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Button { showsOnlineProfile = true } label: {
+                        Text(displayLocalName).appFont(.subheadline, weight: .semibold)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(L.t("settings.title", "Profile"))
+                    .disabled(isSearching)
+                    Text(verbatim: "\(displayedRating(for: timeControl))")
+                        .appFont(size: 22, weight: .semibold).monospacedDigit()
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(L.t("online.record", "Record")).appFont(.caption2).textCase(.uppercase).foregroundStyle(Theatre.ivoryDim)
+                    Text(verbatim: "\(app.progress.onlineWins)–\(app.progress.onlineLosses)–\(app.progress.onlineDraws)")
+                        .appFont(.subheadline).monospacedDigit().foregroundStyle(Theatre.ivoryDim)
+                }
+            }
+            if app.service.isConnecting {
+                HStack(spacing: 8) {
+                    BrassActivityIndicator(size: 14)
+                    Text(L.t("online.connecting", "Connecting…"))
+                        .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
+                }
+            } else if let offline = app.service.offlineReason, !app.service.isSignedIn {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L.t("online.offline", "The server cannot be reached. Check the connection and try again."))
+                        .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
+                    Button(L.t("common.tryAgain", "Try again")) {
+                        Task { await app.announceOnline() }
+                    }
+                    .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+                }
+                .accessibilityIdentifier("offline-\(offline)")
+            } else {
+                Text(matchmaker.status).appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
+            }
+        }
+
     }
 
     private var displayLocalName: String {
@@ -281,206 +372,161 @@ struct OnlineScreen: View {
         return app.progress.rating(.online(minutes: control.minutes))
     }
 
-    // MARK: - Players
-
-    @ViewBuilder
-    private var playersCard: some View {
-        if matchmaker.canInvite || app.boards.hasLoaded {
-            let boards = app.boards
-            let online = Array(boards.onlineNow().prefix(3))
-            let recent = Array(boards.recent.filter { p in !online.contains { $0.id == p.id } }.prefix(max(0, 3 - online.count)))
-            let active = Array(boards.active().filter { p in
-                !online.contains { $0.id == p.id } && !recent.contains { $0.id == p.id }
-            }.prefix(max(0, 4 - online.count - recent.count)))
-            let preview = online + recent + active
-
-            Card {
-                Slug(text: L.t("online.players", "Players"))
-                if !boards.hasLoaded && boards.isLoading {
-                    HStack(spacing: 9) {
-                        BrassActivityIndicator(size: 15)
-                        Text(L.t("online.loadingLists", "Reading the lists…"))
-                            .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                    }
-                } else if preview.isEmpty {
-                    Text(L.t("online.nobodyYet", "Nobody else has played online yet. Invite somebody with a link from the lobby."))
-                        .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
-                } else {
-                    VStack(spacing: 2) {
-                        ForEach(preview) { player in
-                            PlayerRow(
-                                player: player,
-                                showsRank: false,
-                                invite: isSearching || matchmaker.session != nil || !boards.canInvite(player)
-                                    ? nil
-                                    : { invite(player, on: timeControl) }
-                            )
-                        }
-                    }
-                }
-                HStack(spacing: 8) {
-                    ForEach([PeopleScreen.Kind.ranks, .players, .friends]) { kind in
-                        let waiting = kind == .friends ? boards.incoming.count + app.friendInvites.count : 0
-                        Button { people = kind } label: {
-                            Text(verbatim: waiting > 0 ? "\(kind.title) · \(waiting)" : kind.title)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
-                    }
-                }
-            }
-        }
-    }
-
-    private func search(_ control: TimeControl, invitation: Invitation? = nil) {
-        let pool = RatedPool.online(minutes: control.minutes)
-        matchmaker.findOpponent(
-            timeControl: control,
-            rating: displayedRating(for: control),
-            games: app.progress.gamesPlayed(pool),
-            deviation: app.progress.deviation(pool),
-            invitation: invitation
-        )
-    }
-
-    private func invite(_ player: BoardPlayer, on control: TimeControl) {
-        timeControl = control
-        app.invite(player, on: control)
+    private func search(_ control: TimeControl) {
+        matchmaker.findOpponent(timeControl: control)
     }
 
     // MARK: - Invitations (Service Codes & App Clip Links)
 
     @ViewBuilder
-    private func invitationCard(_ invitation: Invitation) -> some View {
-        Card {
-            Slug(text: L.t("online.invitation", "Invitation"))
-            Text(L.t("clip.invitedYou", "%@ invited you to a game.", invitation.name))
-                .appFont(.subheadline)
-            Text(L.t(
-                "online.invitationClock",
-                "%@ each. You will be put straight through to them rather than into the general pool.",
-                TimeControl(rawValue: invitation.minutes)?.label ?? "\(invitation.minutes)"
-            ))
-            .appFont(.footnote)
-            .foregroundStyle(Theatre.ivoryDim)
-            HStack(spacing: 10) {
-                Button(L.t("online.accept", "Accept")) {
-                    let control = TimeControl(rawValue: invitation.minutes) ?? .five
-                    timeControl = control
-                    search(control, invitation: invitation)
-                }
-                .buttonStyle(PillButtonStyle(emphasis: .solid))
-                .disabled(isSearching || !matchmaker.isAuthenticated)
-
-                Button(L.t("online.decline", "Decline")) { self.invitation = nil }
-                    .buttonStyle(PillButtonStyle(emphasis: .ghost))
-            }
-        }
-    }
-
-    @ViewBuilder
     private var inviteCard: some View {
-        if isPrivateLobby || matchmaker.isAuthenticated || app.service.isSignedIn {
-            Card {
-                Slug(text: L.t("online.inviteSomebody", "Invite somebody"))
-                Text(L.t(
-                    "online.serviceInviteExplanation",
-                    "Send the link, or read the code out. Whoever opens it is put straight through to you, on iPhone, iPad, Mac or Android."
-                ))
-                .appFont(.footnote)
-                .foregroundStyle(Theatre.ivoryDim)
-
-                if let active = matchmaker.activeInviteCode {
-                    let shareURL = URL(string: active.link) ?? URL(string: "https://brasspawn.com/play?i=\(active.code)")!
-                    let clockLabel = (TimeControl(rawValue: active.minutes) ?? timeControl).label
+        if let active = matchmaker.activeInviteCode {
+            if choosingFriends {
+                RoomFriendsPicker(service: app.service) { friend in
+                    guard matchmaker.activeInviteCode == active, !isSearching,
+                          let clock = TimeControl(rawValue: active.minutes) else { return }
+                    choosingFriends = false
+                    matchmaker.offerServiceFriend(key: friend.id, alias: friend.alias, timeControl: clock, inRoom: active)
+                }
+            } else {
+                Card {
+                    HStack {
+                        Slug(text: L.t("online.inviteCode", "Invitation code"))
+                        Spacer()
+                        Text((TimeControl(rawValue: active.minutes) ?? timeControl).label)
+                            .appFont(.subheadline).foregroundStyle(Theatre.ivoryDim)
+                    }
                     Text(verbatim: active.code)
                         .appFont(size: 30, weight: .semibold)
                         .monospacedDigit()
                         .tracking(5)
                         .foregroundStyle(Theatre.brassHot)
                         .padding(.vertical, 4)
-                    Text(L.t("online.inviteWaiting", "Code %@ — waiting for them to join. Tap to cancel.", active.code))
-                        .appFont(.caption)
-                        .foregroundStyle(Theatre.ivoryDim)
-                    HStack(spacing: 10) {
-                        ShareLink(
-                            item: shareURL,
-                            subject: Text(L.t("about.brassPawn", "Brass Pawn")),
-                            message: Text(L.t(
-                                "online.inviteMessage",
-                                "A game of chess, %@ each: %@",
-                                clockLabel,
-                                "\(shareURL.absoluteString) (\(active.code))"
-                            ))
-                        ) {
-                            Text(L.t("online.sendTheLink", "Send the link"))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
-
-                        Button(L.t("common.cancel", "Cancel")) {
-                            matchmaker.cancelServiceInvite()
-                        }
-                        .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
-                        .frame(maxWidth: .infinity)
-                    }
-                } else {
                     Button {
-                        matchmaker.createServiceInvite(timeControl: timeControl)
+                        #if canImport(UIKit)
+                        UIPasteboard.general.string = active.code
+                        #elseif canImport(AppKit)
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(active.code, forType: .string)
+                        #endif
+                        copiedRoomCode = active.code
                     } label: {
-                        Text(L.t("online.invite", "Invite"))
+                        Label(copiedRoomCode == active.code ? L.t("online.copied", "Copied") : L.t("online.copy", "Copy"),
+                              brassIcon: copiedRoomCode == active.code ? "checkmark" : "doc.on.doc")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(PillButtonStyle(emphasis: .ghost))
-                    .disabled(isSearching)
-
-                    Divider().overlay(Theatre.ruleSoft).padding(.vertical, 2)
-
-                    Text(L.t("online.joinWithCode", "Have a code?"))
-                        .appFont(.caption)
-                        .textCase(.uppercase)
-                        .foregroundStyle(Theatre.ivoryDim)
-
-                    HStack(spacing: 8) {
-                        TextField(
-                            L.t("online.inviteCode", "Invitation code"),
-                            text: Binding(
-                                get: { inviteCodeInput },
-                                set: { raw in
-                                    let filtered = raw.uppercased().unicodeScalars.filter {
-                                        ($0.value >= 65 && $0.value <= 90) || ($0.value >= 48 && $0.value <= 57)
-                                    }
-                                    inviteCodeInput = String(String.UnicodeScalarView(filtered).prefix(6))
-                                }
-                            )
-                        )
-                        .appFont(.subheadline, weight: .semibold)
-                        .monospacedDigit()
-                        .textFieldStyle(.plain)
-                        .autocorrectionDisabled()
-                        #if canImport(UIKit)
-                        .textInputAutocapitalization(.characters)
-                        #endif
-                        .onSubmit {
-                            if inviteCodeInput.count == 6 && !isSearching {
-                                matchmaker.joinServiceInvite(code: inviteCodeInput)
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background { BrassPlateShape(cut: 8).fill(Theatre.ink2) }
-                        .overlay { BrassPlateShape(cut: 8).strokeBorder(Theatre.brassDeep.opacity(0.5), lineWidth: 0.7) }
-
-                        Button {
-                            matchmaker.joinServiceInvite(code: inviteCodeInput)
-                        } label: {
-                            Text(L.t("online.join", "Join"))
-                        }
-                        .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
-                        .disabled(isSearching || inviteCodeInput.count != 6)
+                    .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+                }
+                let hasGuest = active.guest?.isEmpty == false
+                let host = active.host == nil || active.host == app.service.account
+                Card {
+                    HStack {
+                        Slug(text: L.t("online.players", "Players"))
+                        Spacer()
+                        Text(verbatim: hasGuest ? "2 / 2" : "1 / 2").monospacedDigit()
                     }
+                    Label(active.hostAlias ?? displayLocalName, brassIcon: "crown.fill").appFont(.headline)
+                    if hasGuest {
+                        let alias = active.guestAlias ?? L.t("online.opponent", "Opponent")
+                        let row = HStack {
+                            Text(verbatim: alias)
+                            Spacer()
+                            Text(active.ready == true ? L.t("online.roomReady", "Ready") : L.t("online.roomNotReady", "Not ready"))
+                                .foregroundStyle(Theatre.ivoryDim)
+                        }
+                        if host {
+                            PlayerActionsRow(alias: alias, title: LobbyDecision.kick.title, action: {
+                                decisionTarget = active.guest ?? ""
+                                lobbyDecision = .kick
+                            }) { row }
+                        } else { row }
+                    } else if let alias = matchmaker.invitee {
+                        PlayerActionsRow(alias: alias, title: LobbyDecision.withdraw.title, action: {
+                            decisionTarget = matchmaker.offeredFriendKey ?? ""
+                            lobbyDecision = .withdraw
+                        }) {
+                            Text(L.t("online.inviting", "Inviting %@…", alias))
+                            Spacer()
+                        }
+                    }
+                }
+                if host && !hasGuest {
+                    Button {
+                        choosingFriends = true
+                    } label: {
+                        Label(L.t("online.inviteFriends", "Invite friends"), brassIcon: "person.badge.plus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                    .disabled(isSearching)
+                }
+                if active.host != nil {
+                    Button {
+                        changeRoom(active, host ? "start" : "ready", ready: active.ready != true)
+                    } label: {
+                        Text(host ? L.t("play.startGame", "Start game") : active.ready == true ? L.t("online.roomNotReady", "Not ready") : L.t("online.roomReady", "Ready"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                    .disabled(updatingRoom || (host && (!hasGuest || active.ready != true)))
+                }
+            }
+        } else {
+            Card {
+                Button {
+                    matchmaker.createServiceInvite(timeControl: timeControl)
+                } label: {
+                    Text(L.t("online.createRoom", "Create room"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PillButtonStyle(emphasis: .ghost))
+                .disabled(isSearching)
+
+            }
+            Card {
+
+                Text(L.t("online.joinWithCode", "Have a code?"))
+                    .appFont(.caption)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theatre.ivoryDim)
+
+                HStack(spacing: 8) {
+                    TextField(
+                        L.t("online.inviteCode", "Invitation code"),
+                        text: Binding(
+                            get: { inviteCodeInput },
+                            set: { raw in
+                                let filtered = raw.uppercased().unicodeScalars.filter {
+                                    ($0.value >= 65 && $0.value <= 90) || ($0.value >= 48 && $0.value <= 57)
+                                }
+                                inviteCodeInput = String(String.UnicodeScalarView(filtered).prefix(6))
+                            }
+                        )
+                    )
+                    .appFont(.subheadline, weight: .semibold)
+                    .monospacedDigit()
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled()
+                    #if canImport(UIKit)
+                    .textInputAutocapitalization(.characters)
+                    #endif
+                    .onSubmit {
+                        if inviteCodeInput.count == 6 && !isSearching {
+                            matchmaker.joinServiceInvite(code: inviteCodeInput)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background { BrassPlateShape(cut: 8).fill(Theatre.ink2) }
+                    .overlay { BrassPlateShape(cut: 8).strokeBorder(Theatre.brassDeep.opacity(0.5), lineWidth: 0.7) }
+
+                    Button {
+                        matchmaker.joinServiceInvite(code: inviteCodeInput)
+                    } label: {
+                        Text(L.t("online.join", "Join"))
+                    }
+                    .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                    .disabled(isSearching || inviteCodeInput.count != 6)
                 }
             }
         }
@@ -753,7 +799,7 @@ struct OnlineScreen: View {
                     Button(L.t("online.playOn", "Play on")) {
                         session.respondToDraw(accept: false)
                     }
-                    .buttonStyle(PillButtonStyle(emphasis: .ghost))
+                    .buttonStyle(PillButtonStyle(emphasis: .danger))
                 }
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -806,16 +852,16 @@ struct OnlineScreen: View {
     private func controls(_ session: MatchSession) -> some View {
         ActionBar(items: isPlaying(session)
             ? [
-                ActionItem(title: L.t("online.resign", "Resign"), systemImage: "flag.fill", emphasis: .destructive) {
+                ActionItem(title: L.t("online.resign", "Resign"), iconName: "flag.fill", emphasis: .destructive) {
                     session.resign()
                 },
-                ActionItem(title: L.t("online.offerDraw", "Offer draw"), systemImage: "equal.circle",
+                ActionItem(title: L.t("online.offerDraw", "Offer draw"), iconName: "equal.circle",
                            isEnabled: !session.drawOfferSent) {
                     session.offerDraw()
                 },
             ]
             : [
-                ActionItem(title: L.t("online.lobby", "Lobby"), systemImage: "chevron.backward", emphasis: .primary) {
+                ActionItem(title: L.t("online.lobby", "Lobby"), iconName: "chevron.backward", emphasis: .primary) {
                     matchmaker.leaveMatch()
                     settled = nil
                 },
@@ -974,7 +1020,7 @@ private struct RematchPanel: View {
                     } label: {
                         Text(L.t("online.decline", "Decline")).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+                    .buttonStyle(PillButtonStyle(emphasis: .danger, usesBodySize: true))
                 }
             } else if session.rematchOfferSent {
                 HStack(spacing: 9) {
@@ -1024,4 +1070,87 @@ private struct RatingCall {
 private enum Scoring: Equatable {
     case rated(before: Int, after: Int, delta: Int)
     case unrated(UnratedReason)
+}
+
+private struct RoomFriendsPicker: View {
+    @Environment(AppModel.self) private var app
+    let service: OnlineService
+    let invite: (OnlinePlayer) -> Void
+    @State private var friends: [OnlinePlayer]?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        Card {
+            Slug(text: L.t("online.yourFriends", "Your friends"))
+            if let message = service.friendAccessMessage {
+                Text(message).appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
+            }
+            if let friends {
+                if friends.isEmpty {
+                    Text(L.t("online.noFriendsYet", "No friends yet."))
+                        .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
+                }
+                ForEach(friends) { friend in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(verbatim: friend.alias).appFont(.headline)
+                            Text(app.boards.presence[friend.id]?.label ?? L.t("online.friendOffline", "Offline"))
+                                .appFont(.caption).foregroundStyle(Theatre.ivoryDim)
+                        }
+                        Spacer()
+                        Button(L.t("online.invite", "Invite")) { invite(friend) }
+                            .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                            .disabled(app.boards.presence[friend.id]?.word != "online" ||
+                                (service.isGameCenterFriendOnly(friend.id) &&
+                                 (!app.progress.appearance.showsOnline || app.boards.presence[friend.id] == nil)))
+                    }
+                }
+            } else if failed {
+                Button(L.t("common.tryAgain", "Try again")) { attempt += 1 }
+                    .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
+            } else {
+                BrassActivityIndicator(size: 16)
+            }
+        }
+        .task(id: attempt) {
+            failed = false
+            let list = await service.friends(requestGameCenterAccess: true)
+            guard !Task.isCancelled else { return }
+            friends = list?.friends.sorted { $0.alias.localizedCaseInsensitiveCompare($1.alias) == .orderedAscending }
+            failed = list == nil
+            await app.boards.refreshPresence(using: service)
+        }
+    }
+}
+
+/// Whether other players see this one as online, plus online account deletion.
+private struct OnlineProfileControls: View {
+    @Environment(AppModel.self) private var app
+    let onRequestDeleteAccount: () -> Void
+
+    var body: some View {
+        Card {
+            BrassToggle(
+                L.t("settings.showOnline", "Show when I'm online"),
+                isOn: Binding(
+                    get: { app.progress.appearance.showsOnline },
+                    set: { on in app.update { $0.appearance.showsOnline = on } }
+                )
+            )
+            Text(L.t("settings.showOnlineNote", "While Brass Pawn is on your screen, players can see that you are online, looking for a game or in one, so an invitation reaches you when you are there to play. It is forgotten five minutes after you leave."))
+                .appFont(.footnote)
+                .foregroundStyle(Theatre.ivoryDim)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if app.service.isSignedIn {
+                Divider().overlay(Theatre.ruleSoft).padding(.vertical, 2)
+                Button(role: .destructive, action: onRequestDeleteAccount) {
+                    Text(L.t("online.deleteAccount", "Delete online account"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PillButtonStyle(emphasis: .danger, usesBodySize: true))
+            }
+        }
+    }
 }

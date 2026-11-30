@@ -1,5 +1,41 @@
 [
  {
+  "key": "online.friendOffline",
+  "english": "Offline",
+  "files": [
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.gcFriendAccess",
+  "english": "Check friend access in your Game Center privacy settings.",
+  "files": [
+   "OnlineService.swift"
+  ]
+ },
+ {
+  "key": "online.inviteFriends",
+  "english": "Invite friends",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.createRoom",
+  "english": "Create room",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.privateLobby",
+  "english": "Private lobby",
+  "files": [
+   "PlayTab.swift"
+  ]
+ },
+ {
   "key": "about.about",
   "english": "About",
   "files": [
@@ -2155,6 +2191,62 @@
   ]
  },
  {
+  "key": "online.yourCode",
+  "english": "Your code",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.copy",
+  "english": "Copy",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.copied",
+  "english": "Copied",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.yourFriends",
+  "english": "Your friends",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.received",
+  "english": "Received",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.friendCode",
+  "english": "Friend code",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.noRequests",
+  "english": "No pending requests.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.requestFailed",
+  "english": "Couldn’t send the request. Check the code and try again.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.friendRequests",
   "english": "Requests",
   "files": [
@@ -3315,6 +3407,13 @@
   "english": "The queue was dropped — the engine's move made it impossible.",
   "files": [
    "PlayScreen.swift"
+  ]
+ },
+ {
+  "key": "play.local",
+  "english": "Local game",
+  "files": [
+   "MenuScreen.swift"
   ]
  },
  {

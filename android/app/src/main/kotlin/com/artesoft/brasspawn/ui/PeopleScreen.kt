@@ -40,7 +40,7 @@ fun PeopleScreen(model: OnlineModel, initial: PeopleKind, initialClock: TimeCont
     var clock by rememberSaveable { mutableStateOf(initialClock) }
     val titles = listOf(t("online.rankList", "Rank list"), t("online.friends", "Friends"), t("online.players", "Players"))
 
-    Screen(title = titles[kind.ordinal], onBack = onBack) {
+    Screen(title = titles[kind.ordinal], onBack = onBack, maxWidth = readingWidth) {
         Segmented(titles, kind.ordinal, Modifier.fillMaxWidth()) { kind = PeopleKind.entries[it] }
         Spacer(Modifier.height(10.dp))
         Column(

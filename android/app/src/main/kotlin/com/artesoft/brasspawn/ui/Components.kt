@@ -283,29 +283,33 @@ fun RowScope.ActionButton(title: String, icon: String, primary: Boolean = false,
     }
 }
 
+internal val readingWidth = 720.dp
+
 /** A screen's frame: the ground, the back button, a title, and the content under them. */
 @Composable
 fun Screen(
     title: String?, onBack: (() -> Unit)?, modifier: Modifier = Modifier,
     trailing: @Composable (RowScope.() -> Unit)? = null,
+    maxWidth: Dp = 1480.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
-            .background(Theatre.ink)
-            .padding(horizontal = 14.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
-                BackButton(com.artesoft.brasspawn.data.t("common.back", "Back"), onBack)
-                Spacer(Modifier.width(12.dp))
+    Box(modifier.fillMaxWidth().background(Theatre.ink), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = maxWidth).fillMaxWidth()
+                .padding(horizontal = 14.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    BackButton(com.artesoft.brasspawn.data.t("common.back", "Back"), onBack)
+                    Spacer(Modifier.width(12.dp))
+                }
+                if (title != null) {
+                    BasicText(title, Modifier.weight(1f), style = LocalFaces.current.body(19, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else Spacer(Modifier.weight(1f))
+                if (trailing != null) trailing.invoke(this) else if (onBack != null) Spacer(Modifier.width(52.dp))
             }
-            if (title != null) {
-                BasicText(title, Modifier.weight(1f), style = LocalFaces.current.body(19, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Spacer(Modifier.weight(1f))
-            if (trailing != null) trailing.invoke(this) else if (onBack != null) Spacer(Modifier.width(52.dp))
+            content()
         }
-        content()
     }
 }
 

@@ -114,7 +114,7 @@ fun TodayScreen(navigator: Navigator) {
                 }
             }
         }
-    } else Screen(t("today.title", "Today"), navigator::back) {
+    } else Screen(t("today.title", "Today"), navigator::back, maxWidth = readingWidth) {
         if (failed || entries.isEmpty()) {
             if (failed) ChipButton(t("store.tryAgain", "Try again")) { reload++ }
             else Body(t("today.loading", "Loading stories…"))

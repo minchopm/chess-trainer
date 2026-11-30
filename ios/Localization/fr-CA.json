@@ -1,4 +1,9 @@
 {
+ "online.friendOffline": "Hors ligne",
+ "online.gcFriendAccess": "Vérifiez l’accès aux amis dans les réglages de confidentialité de Game Center.",
+ "online.inviteFriends": "Inviter des amis",
+ "online.createRoom": "Créer un salon",
+ "online.privateLobby": "Salon privé",
  "about.somethingWrongOrMissing": "Quelque chose ne va pas, ou manque? Il y a quelqu’un à l’autre bout.",
  "photo.backToAI": "Scan IA",
  "photo.blackToMove": "Aux noirs de jouer",

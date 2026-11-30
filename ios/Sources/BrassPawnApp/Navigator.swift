@@ -8,6 +8,9 @@ import SwiftUI
 @Observable
 @MainActor
 final class Navigator {
+    enum MenuPage { case home, play, local }
+    var menuPage: MenuPage = .home
+    var acceptedInvitation = 0
     var showsMenu = true
 
     /// Which of the Play section's modes is showing. Watch has its own route.

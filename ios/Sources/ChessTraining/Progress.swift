@@ -370,8 +370,7 @@ public struct TrainingProgress: Codable, Sendable {
         ratedOpponents[opponent] = now
     }
 
-    /// A clock's record as Game Center holds it — the rating that counts —
-    /// kept here too, to show without asking.
+    /// A cached copy of the referee service’s rating for a clock.
     public mutating func adopt(online record: OnlineRecord, at control: TimeControl) {
         var held = PoolRating(rating: record.rating, games: record.games)
         held.deviation = record.deviation
@@ -379,13 +378,18 @@ public struct TrainingProgress: Codable, Sendable {
         pools[RatedPool.online(minutes: control.minutes).id] = held
     }
 
-    /// This device's copy of a clock's record: for showing, and for scoring a
-    /// game only when Game Center cannot be asked.
+    /// This device’s copy of a clock’s record for offline display.
     public func onlineRecord(_ control: TimeControl) -> OnlineRecord {
         let pool = RatedPool.online(minutes: control.minutes)
         guard let held = pools[pool.id] else { return .new }
         return OnlineRecord(rating: held.rating, deviation: held.deviation ?? Glicko.deviation(games: held.games),
                             games: held.games, lastPlayed: held.lastPlayed)
+    }
+
+    /// The referee returns career wins, losses and draws in that order.
+    public mutating func adoptOnlineTotals(_ totals: [Int]) {
+        guard totals.count == 3, totals.allSatisfy({ $0 >= 0 }) else { return }
+        (onlineWins, onlineLosses, onlineDraws) = (totals[0], totals[1], totals[2])
     }
 
     /// A game against a person, counted in the career totals.

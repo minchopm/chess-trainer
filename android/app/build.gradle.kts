@@ -90,6 +90,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.gms:play-services-games-v2:22.1.0")
     implementation(project(":core"))
     implementation("com.android.billingclient:billing-ktx:9.1.0")
     implementation(libs.androidx.core.ktx)
@@ -137,6 +138,7 @@ abstract class GatherAssets : DefaultTask() {
             for ((catalog, folder) in listOf(
                 "Resources/BoardAssets.xcassets/Pieces" to "pieces",
                 "Resources/BoardAssets.xcassets/Board" to "board",
+                "Resources/BoardAssets.xcassets/Playback" to "icons",
                 "Resources/Assets.xcassets/BrassIcons" to "icons",
             )) {
                 from(ios.dir(catalog)) {

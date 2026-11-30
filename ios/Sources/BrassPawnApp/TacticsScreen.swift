@@ -161,12 +161,12 @@ struct TacticsScreen: View {
 
     private var controls: some View {
         ActionBar(items: [
-            ActionItem(title: L.t("tactics.hint", "Hint"), systemImage: "lightbulb", isEnabled: !model.isFinished) {
+            ActionItem(title: L.t("tactics.hint", "Hint"), iconName: "lightbulb", isEnabled: !model.isFinished) {
                 guard beginAttempt() else { return }
                 model.requestHint()
             },
             ActionItem(title: values.isEnabled ? L.t("common.hide", "Hide") : L.t("common.values", "Values"),
-                       systemImage: "number.square", isEnabled: !model.isFinished) {
+                       iconName: "number.square", isEnabled: !model.isFinished) {
                 if values.isEnabled {
                     values.toggle(fen: model.position.fen, engine: app.engine)
                     return
@@ -175,11 +175,11 @@ struct TacticsScreen: View {
                 model.noteAidUsed()
                 values.toggle(fen: model.position.fen, engine: app.engine)
             },
-            ActionItem(title: L.t("tactics.solution", "Solution"), systemImage: "eye", isEnabled: !model.isFinished) {
+            ActionItem(title: L.t("tactics.solution", "Solution"), iconName: "eye", isEnabled: !model.isFinished) {
                 guard beginAttempt() else { return }
                 record(model.revealSolution())
             },
-            ActionItem(title: skipTitle, systemImage: "forward.end",
+            ActionItem(title: skipTitle, iconName: "forward.end",
                        emphasis: model.isFinished ? .normal : .primary,
                        isEnabled: canSkip) {
                 skipPuzzle()

@@ -1,4 +1,9 @@
 {
+ "online.friendOffline": "Sin conexión",
+ "online.gcFriendAccess": "Comprueba el acceso a tus amigos en los ajustes de privacidad de Game Center.",
+ "online.inviteFriends": "Invitar amigos",
+ "online.createRoom": "Crear sala",
+ "online.privateLobby": "Sala privada",
  "about.intro3": "Tácticas, juicio posicional, técnica de finales y juego guiado, con el motor corriendo en el dispositivo. Sin cuenta, y no se recopila nada, aparte de lo que necesita el juego en línea: que estés en línea y los amigos que hagas.",
  "about.itAlsoIncludesReckless": "Las dos licencias se combinan, y la cláusula Affero sobre software usado en red no cambia nada aquí: ambos motores se ejecutan en este dispositivo, y nadie les accede por red.",
  "about.itIncludesStockfishWhichIs": "Incluye Stockfish, que tiene licencia GPLv3, y Reckless, que tiene licencia AGPLv3. Como ambos están integrados en la app, toda la aplicación queda bajo AGPLv3, y su código fuente completo está publicado.",
@@ -191,6 +196,7 @@
  "play.startGame": "Iniciar partida",
  "play.theEnginePlaysAtThe": "El motor juega al nivel que elijas. El entrenamiento califica cada una de tus jugadas en cuanto la haces.",
  "play.theQueueWasDroppedThe": "La cola se canceló: la jugada del motor la hizo imposible.",
+ "play.local": "Partida local",
  "play.privateGame": "Partida privada",
  "play.vsAI": "VS IA",
  "play.youPlay": "Juegas",

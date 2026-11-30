@@ -70,10 +70,10 @@ fun SettingsScreen(navigator: Navigator) {
     val settings = remember { Settings.shared(context) }
     val training = com.artesoft.brasspawn.data.TrainingStore.shared(context)
     val appearance = training.progress.appearance
-    val online = remember { OnlineModel.shared(context) }
+    val online = OnlineModel.shared(context)
     var deleting by remember { mutableStateOf(false) }
 
-    Screen(title = t("settings.settings", "Settings"), onBack = navigator::back) {
+    Screen(title = t("settings.settings", "Settings"), onBack = navigator::back, maxWidth = readingWidth) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -145,6 +145,7 @@ fun SettingsScreen(navigator: Navigator) {
                 Label(t("settings.engine", "Engine"))
                 Segmented(listOf("Stockfish", "Reckless"), if (settings.reckless) 1 else 0) { settings.chooseReckless(it == 1) }
             }
+            PlayGamesPanel(online.game == null && online.state !is OnlineModel.State.Searching && online.state !is OnlineModel.State.Inviting && online.state !is OnlineModel.State.Offering)
             Panel(Modifier.fillMaxWidth()) {
                 Label(t("settings.online", "Online play"))
                 Spacer(Modifier.height(10.dp))
@@ -187,7 +188,7 @@ fun AboutScreen(navigator: Navigator) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    Screen(title = t("about.about", "About"), onBack = { if (licence != null) licence = null else navigator.back() }) {
+    Screen(title = t("about.about", "About"), onBack = { if (licence != null) licence = null else navigator.back() }, maxWidth = readingWidth) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -57,5 +57,9 @@
   "progress.android.allTime": "All time",
   "progress.android.ladder": "Milestones",
   "progress.android.nextMilestone": "Next: %1$@ (%2$lld)",
-  "progress.android.topMilestone": "Highest rung reached"
+  "progress.android.topMilestone": "Highest rung reached",
+  "pgs.signIn": "Sign in with Google Play Games",
+  "pgs.switch": "Choose Play Games profile",
+  "pgs.disconnect": "Disconnect Play Games",
+  "pgs.failed": "Could not connect to Play Games. Check your game profile and try again."
 }

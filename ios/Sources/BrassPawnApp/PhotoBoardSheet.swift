@@ -62,8 +62,7 @@ private struct CameraPicker: UIViewControllerRepresentable {
 private struct ChooseLabel: View {
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: "photo.on.rectangle")
-                .font(.system(size: 14, weight: .semibold))
+            BrassIcon("photo.on.rectangle", size: 14)
             Text(L.t("photo.choose", "Choose a photo"))
                 .appFont(.body, weight: .semibold)
         }
@@ -167,6 +166,7 @@ struct PhotoBoardSheet: View {
             .padding(20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         .appCover(isPresented: $isCapturing) {
             CameraPicker { captured in
@@ -218,8 +218,7 @@ struct PhotoBoardSheet: View {
                     isCapturing = true
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 14, weight: .semibold))
+                        BrassIcon("camera.fill", size: 14)
                         Text(L.t("photo.camera", "Take a photo"))
                     }
                     .frame(maxWidth: .infinity)
@@ -235,8 +234,7 @@ struct PhotoBoardSheet: View {
                 pasteFromClipboard()
             } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: "doc.on.clipboard")
-                        .font(.system(size: 14, weight: .semibold))
+                    BrassIcon("doc.on.clipboard", size: 14)
                     Text(L.t("photo.pasteImage", "Paste image"))
                 }
                 .frame(maxWidth: .infinity)

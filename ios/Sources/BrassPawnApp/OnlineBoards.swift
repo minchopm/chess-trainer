@@ -2,9 +2,6 @@ import ChessTraining
 import Foundation
 import Observation
 import SwiftUI
-#if canImport(GameKit)
-@preconcurrency import GameKit
-#endif
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -27,8 +24,7 @@ struct BoardPlayer: Identifiable, Equatable {
 }
 
 /// Rank lists, player directory, presence, and friends backed by the Brass Pawn
-/// online service (`/brasspawn/v1/`), with optional Game Center photo/friend
-/// enrichment and best-effort Game Center leaderboard mirroring.
+/// online service (`/brasspawn/v1/`).
 @MainActor
 @Observable
 final class OnlineBoards {
@@ -48,9 +44,6 @@ final class OnlineBoards {
         }
     }
 
-    static func leaderboardID(_ control: TimeControl) -> String {
-        "brasspawn.online.\(control.minutes)"
-    }
 
     private(set) var ranks: [TimeControl: [BoardPlayer]] = [:]
     private(set) var aroundRanks: [TimeControl: [BoardPlayer]] = [:]
@@ -62,14 +55,12 @@ final class OnlineBoards {
 
     /// Everybody met on any list or online right now, most recently seen first.
     private(set) var everyone: [BoardPlayer] = []
-    /// Recent Game Center opponents where available.
+    /// Recent opponents in the preview roster.
     private(set) var recent: [BoardPlayer] = []
     /// Friends and pending requests on the service.
     private(set) var friends: [BoardPlayer] = []
     private(set) var incoming: [BoardPlayer] = []
     private(set) var outgoing: [BoardPlayer] = []
-    /// Game Center friends who are not yet friends on the service.
-    private(set) var gameCenterFriends: [BoardPlayer] = []
 
     enum FriendState { case none, friend, asked, askedBy }
 
@@ -78,16 +69,9 @@ final class OnlineBoards {
     private(set) var lookingNow: [TimeControl: Int] = [:]
     private(set) var isLoading = false
     private(set) var hasLoaded = false
-    private(set) var photos: [String: Image] = [:]
 
-    #if canImport(GameKit)
-    /// Known `GKPlayer` objects keyed by `id` (either `gamePlayerID` or 32-hex account key).
-    private var players: [String: GKPlayer] = [:]
-    func player(_ id: String) -> GKPlayer? { players[id] }
-    #endif
 
     private(set) var presence: [String: PresenceStatus] = [:]
-    private var playerIDsByKey: [String: String] = [:]
     private var presenceByKey: [String: PresenceStatus] = [:]
 
     func entries(for control: TimeControl, scope: Scope) -> [BoardPlayer] {
@@ -127,16 +111,6 @@ final class OnlineBoards {
         case .playing: 2
         case nil: 3
         }
-    }
-
-    /// Whether a player can be invited directly (either as a service friend or via Game Center).
-    func canInvite(_ player: BoardPlayer) -> Bool {
-        if player.key != nil && friendState(of: player) == .friend { return true }
-        #if canImport(GameKit)
-        if players[player.id] != nil { return true }
-        if let key = player.key, players[key] != nil { return true }
-        #endif
-        return false
     }
 
     func friendState(of player: BoardPlayer) -> FriendState {
@@ -189,12 +163,6 @@ final class OnlineBoards {
         }
         rebuildEveryone()
 
-        #if canImport(GameKit)
-        if GKLocalPlayer.local.isAuthenticated,
-           let played = try? await GKLocalPlayer.local.loadRecentPlayers() {
-            recent = played.prefix(12).map(knownGameCenterPlayer)
-        }
-        #endif
 
         if let friendsSnapshot {
             take(friendsSnapshot, myAccount: myAccount)
@@ -256,13 +224,7 @@ final class OnlineBoards {
     func refreshPresence(using service: OnlineService) async {
         guard let online = await service.online() else { return }
         presenceByKey = online
-        var mergedPresence: [String: PresenceStatus] = online
-        for (key, status) in online {
-            if let mappedID = playerIDsByKey[key] {
-                mergedPresence[mappedID] = status
-            }
-        }
-        presence = mergedPresence
+        presence = online
 
         var counts: [TimeControl: Int] = [:]
         for control in TimeControl.allCases {
@@ -304,22 +266,13 @@ final class OnlineBoards {
 
     // MARK: - Friends
 
-    func refreshFriends(using service: OnlineService, askingGameCenter: Bool = false) async -> [FriendInvite] {
+    func refreshFriends(using service: OnlineService, requestGameCenterAccess: Bool = false) async -> [FriendInvite] {
         var offers: [FriendInvite] = []
         let myAccount = service.account ?? ""
-        if let list = await service.friends() {
+        if let list = await service.friends(requestGameCenterAccess: requestGameCenterAccess), service.account == myAccount {
             take(list, myAccount: myAccount)
             offers = list.invites
         }
-        #if canImport(GameKit)
-        if GKLocalPlayer.local.isAuthenticated,
-           let status = try? await GKLocalPlayer.local.loadFriendsAuthorizationStatus(),
-           status == .authorized || (status == .notDetermined && askingGameCenter),
-           let theirs = try? await GKLocalPlayer.local.loadFriends() {
-            let ours = Set((friends + incoming + outgoing).compactMap(\.key))
-            gameCenterFriends = theirs.map(knownGameCenterPlayer).filter { !ours.contains($0.key ?? "") }.sorted(by: byName)
-        }
-        #endif
         return offers
     }
 
@@ -328,8 +281,6 @@ final class OnlineBoards {
         friends = list.friends.map { person($0, myAccount: myAccount) }.sorted(by: byName)
         incoming = list.incoming.map { person($0, myAccount: myAccount) }.sorted(by: byName)
         outgoing = list.outgoing.map { person($0, myAccount: myAccount) }.sorted(by: byName)
-        let ours = Set((friends + incoming + outgoing).compactMap(\.key))
-        gameCenterFriends.removeAll { ours.contains($0.key ?? "") }
     }
 
     private func person(_ entry: OnlinePlayer, myAccount: String) -> BoardPlayer {
@@ -338,11 +289,6 @@ final class OnlineBoards {
             copy.key = entry.id
             return copy
         }
-        #if canImport(GameKit)
-        if let gcID = playerIDsByKey[entry.id], let gkPlayer = players[gcID] {
-            return knownGameCenterPlayer(gkPlayer)
-        }
-        #endif
         let hasGames = entry.record.games > 0
         return BoardPlayer(
             id: entry.id,
@@ -372,7 +318,7 @@ final class OnlineBoards {
         _ = await refreshFriends(using: service)
     }
 
-    // MARK: - Immediate Post-Game Update & Game Center Mirroring
+    // MARK: - Immediate post-game standings
 
     func show(game control: TimeControl, mine record: OnlineRecord, account: String?, alias: String) {
         guard let account, !account.isEmpty else { return }
@@ -426,50 +372,6 @@ final class OnlineBoards {
         hasLoaded = false
     }
 
-    /// Best-effort write of a rated game's new record to Apple's Game Center leaderboard.
-    func submit(_ record: OnlineRecord, for control: TimeControl) async {
-        #if canImport(GameKit)
-        guard GKLocalPlayer.local.isAuthenticated else { return }
-        try? await GKLeaderboard.submitScore(
-            record.rating,
-            context: record.context,
-            player: GKLocalPlayer.local,
-            leaderboardIDs: [Self.leaderboardID(control)]
-        )
-        #endif
-    }
-
-    /// Reads this player's existing Game Center leaderboard record on `control`
-    /// for one-off rating carry-over (`POST /rating/import`). Returns `nil` if
-    /// the player has never appeared on that Game Center leaderboard.
-    func gameCenterRecord(on control: TimeControl) async -> OnlineRecord? {
-        #if canImport(GameKit)
-        guard GKLocalPlayer.local.isAuthenticated,
-              let board = try? await GKLeaderboard.loadLeaderboards(IDs: [Self.leaderboardID(control)]).first,
-              let (local, _) = try? await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime),
-              let local, local.isOnTheList
-        else { return nil }
-        var record = OnlineRecord(score: local.score, context: local.context)
-        if record.games == 0 {
-            record.games = 1
-        }
-        if record.lastPlayed == nil {
-            record.lastPlayed = local.date
-        }
-        return record
-        #else
-        return nil
-        #endif
-    }
-
-    func loadPhoto(for id: String) async {
-        #if canImport(GameKit) && canImport(UIKit)
-        guard photos[id] == nil, let player = players[id],
-              let image = try? await player.loadPhoto(for: .small) else { return }
-        photos[id] = Image(uiImage: image)
-        #endif
-    }
-
     // MARK: - Helpers
 
     private func absorb(_ entries: [OnlinePlayer], on control: TimeControl, myAccount: String) -> [BoardPlayer] {
@@ -506,25 +408,6 @@ final class OnlineBoards {
         a.alias.localizedStandardCompare(b.alias) == .orderedAscending
     }
 
-    #if canImport(GameKit)
-    private func knownGameCenterPlayer(_ player: GKPlayer) -> BoardPlayer {
-        let key = OnlineService.key(teamPlayerID: player.teamPlayerID)
-        players[player.gamePlayerID] = player
-        players[key] = player
-        playerIDsByKey[key] = player.gamePlayerID
-        let listed = latest[key] ?? latest[player.gamePlayerID]
-        return BoardPlayer(
-            id: listed?.id ?? player.gamePlayerID,
-            alias: listed?.alias ?? player.alias,
-            rank: listed?.rank,
-            rating: listed?.rating,
-            clock: listed?.clock,
-            lastSeen: listed?.lastSeen ?? .distantPast,
-            isLocal: false,
-            key: key
-        )
-    }
-    #endif
 
     #if DEBUG
     func fillWithSamples(now: Date = Date()) {
@@ -565,9 +448,6 @@ final class OnlineBoards {
         incoming = [BoardPlayer(id: inKey, alias: "queen_side", rank: nil, rating: nil, clock: nil,
                                 lastSeen: .distantPast, isLocal: false, key: inKey)]
         outgoing = list.filter { $0.id == String(format: "%032x", 7) }
-        let gcKey = String(repeating: "b", count: 32)
-        gameCenterFriends = [BoardPlayer(id: gcKey, alias: "Mira", rank: nil, rating: nil, clock: nil,
-                                         lastSeen: .distantPast, isLocal: false, key: gcKey)]
         let p0 = String(format: "%032x", 1)
         let p1 = String(format: "%032x", 2)
         let p3 = String(format: "%032x", 4)
@@ -577,9 +457,3 @@ final class OnlineBoards {
     }
     #endif
 }
-
-#if canImport(GameKit)
-private extension GKLeaderboard.Entry {
-    var isOnTheList: Bool { rank > 0 }
-}
-#endif

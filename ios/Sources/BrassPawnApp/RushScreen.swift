@@ -29,6 +29,7 @@ final class RushModel {
 
     private var step = 0
     private var used: Set<String> = []
+    var onFinish: ((RushRun) -> Void)?
     private var ticker: Task<Void, Never>?
     private var library: [Puzzle] = []
     private var practiceRating = 1200
@@ -59,7 +60,7 @@ final class RushModel {
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(200))
-                guard let self, let run = self.run, self.phase == .running else { return }
+                guard !Task.isCancelled, let self, let run = self.run, self.phase == .running else { return }
                 self.remaining = run.remaining()
                 if !run.hasTimeLeft() { self.finish() }
             }
@@ -151,8 +152,10 @@ final class RushModel {
     private func finish() {
         ticker?.cancel()
         ticker = nil
+        guard phase == .running else { return }
         summary = run
         phase = .finished
+        if let run { onFinish?(run) }
         legalDestinations = [:]
     }
 
@@ -270,6 +273,17 @@ struct RushScreen: View {
             return
         }
         exhausted = false
+        model.onFinish = { [app] run in
+            app.update {
+                $0.record(
+                    rush: RushRecord(
+                        solved: run.solved, bestStreak: run.bestStreak,
+                        duration: run.settings.duration, achievedAt: Date()
+                    ),
+                    attempts: run.attempts
+                )
+            }
+        }
         model.start(
             library: app.library.puzzles,
             // Its own rating, so a run is pitched at how you solve *against a
@@ -315,7 +329,7 @@ struct RushScreen: View {
             scoreboard
         } controls: {
             ActionBar(items: [
-                ActionItem(title: L.t("rush.endRun", "End run"), systemImage: "stop.circle", emphasis: .destructive) {
+                ActionItem(title: L.t("rush.endRun", "End run"), iconName: "stop.circle", emphasis: .destructive) {
                     model.stop()
                 },
             ])
@@ -373,7 +387,6 @@ struct RushSummary: View {
     let run: RushRun
     let app: AppModel
 
-    @State private var recorded = false
 
     var body: some View {
         BrassModalBackdrop {
@@ -408,19 +421,7 @@ struct RushSummary: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .onAppear {
-            guard !recorded else { return }
-            recorded = true
-            app.update {
-                $0.record(
-                    rush: RushRecord(
-                        solved: run.solved, bestStreak: run.bestStreak,
-                        duration: run.settings.duration, achievedAt: Date()
-                    ),
-                    attempts: run.attempts
-                )
-            }
-        }
+
     }
 
     private var headline: String {

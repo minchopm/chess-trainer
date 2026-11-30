@@ -30,7 +30,7 @@ fun Purchases(navigator: Navigator) {
     var choice by rememberSaveable { mutableStateOf(Plan.YEARLY) }
     LaunchedEffect(Unit) { store.reload() }
     val offer = store.offers.firstOrNull { it.plan == choice } ?: store.offers.firstOrNull()
-    Screen(t("store.purchases", "Purchases"), navigator::back) {
+    Screen(t("store.purchases", "Purchases"), navigator::back, maxWidth = readingWidth) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Panel(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -57,5 +57,9 @@
   "progress.android.allTime": "Общо",
   "progress.android.ladder": "Нива",
   "progress.android.nextMilestone": "Следващо: %1$@ (%2$lld)",
-  "progress.android.topMilestone": "Достигнато е най-високото ниво"
+  "progress.android.topMilestone": "Достигнато е най-високото ниво",
+  "pgs.signIn": "Вход с Google Play Games",
+  "pgs.switch": "Избор на профил в Play Games",
+  "pgs.disconnect": "Прекъсване на връзката с Play Games",
+  "pgs.failed": "Свързването с Play Games не успя. Провери профила си и опитай отново."
 }

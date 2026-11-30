@@ -23,6 +23,7 @@ import SwiftUI
 /// adds inherits the same problem, and the fix wants to be the obvious thing to
 /// reach for rather than something to remember.
 private struct CarriedEnvironment: ViewModifier {
+    @Environment(\.dismiss) var dismiss
     // The three shared objects. These are the ones that crash: an @Observable
     // put in with `.environment(_:)` has no default to fall back on, so a view
     // that asks for one and finds nothing traps rather than carries on.
@@ -57,9 +58,11 @@ private struct CarriedEnvironment: ViewModifier {
             // painted here rather than left to the presented screen's own
             // background, which the cap would otherwise stop short of the
             // window's edges.
-            .macContentWidth()
+            .screenWidth(.board)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theatre.ink.ignoresSafeArea())
+            .overlay { FriendOfferOverlay(app: app, activity: activity, navigator: navigator) }
+            .onChange(of: navigator.acceptedInvitation) { _, _ in dismiss() }
     }
 }
 

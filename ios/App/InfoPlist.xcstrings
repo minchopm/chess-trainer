@@ -1474,497 +1474,6 @@
         }
       }
     },
-    "NSGKFriendListUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لعرض أصدقائك في Game Center الذين يلعبون Brass Pawn ودعوتهم إلى مباراة."
-          }
-        },
-        "ar-SA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لعرض أصدقائك في Game Center الذين يلعبون Brass Pawn ودعوتهم إلى مباراة."
-          }
-        },
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "За да покажете на приятелите си в Game Center, които играят Brass Pawn, и да ги поканите на партия."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ব্যবহার করা Game Center-এর বন্ধুদের দেখাতে, এবং তাদেরকে একটি গেমে আমন্ত্রণ জানাতে।"
-          }
-        },
-        "bn-BD": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ব্যবহার করা Game Center-এর বন্ধুদের দেখাতে, এবং তাদেরকে একটি গেমে আমন্ত্রণ জানাতে।"
-          }
-        },
-        "ca": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per mostrar als vostres amics de Game Center que juguen a Brass Pawn, i convidar-los a una partida."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aby ukázal tvé přátele z Game Center, kteří hrají Brass Pawn, a mohl je pozvat na partii."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For at vise dine Game Center-venner, der spiller Brass Pawn, og invitere dem til et parti."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um deinen Game Center-Freunden zu zeigen, die Brass Pawn spielen, und sie zu einer Partie einzuladen."
-          }
-        },
-        "de-DE": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um deinen Game Center-Freunden zu zeigen, die Brass Pawn spielen, und sie zu einer Partie einzuladen."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Για να δείχνει τους φίλους σου στο Game Center που παίζουν Brass Pawn και να τους προσκαλείς σε παρτίδα."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-AU": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-IE": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-NZ": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-SG": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "en-ZA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To show your Game Center friends who play Brass Pawn, and invite them to a game."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para mostrar a tus amigos de Game Center que juegan a Brass Pawn e invitarlos a una partida."
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar a tus amigos de Game Center que juegan Brass Pawn e invitarlos a una partida."
-          }
-        },
-        "es-ES": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para mostrar a tus amigos de Game Center que juegan a Brass Pawn e invitarlos a una partida."
-          }
-        },
-        "es-MX": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar a tus amigos de Game Center que juegan Brass Pawn e invitarlos a una partida."
-          }
-        },
-        "es-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar a tus amigos de Game Center que juegan Brass Pawn e invitarlos a una partida."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jotta voit nähdä Brass Pawnia pelaavat Game Center -kaverisi ja kutsua heidät peliin."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour afficher vos amis Game Center qui jouent à Brass Pawn et les inviter à une partie."
-          }
-        },
-        "fr-CA": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour afficher vos amis Game Center qui jouent à Brass Pawn et les inviter à une partie."
-          }
-        },
-        "fr-FR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour afficher vos amis Game Center qui jouent à Brass Pawn et les inviter à une partie."
-          }
-        },
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારા Game Center મિત્રો પૈકી જે Brass Pawn રમે છે તેમને બતાવવા અને તેમને ગેમ માટે આમંત્રણ આપવા માટે."
-          }
-        },
-        "gu-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારા Game Center મિત્રો પૈકી જે Brass Pawn રમે છે તેમને બતાવવા અને તેમને ગેમ માટે આમંત્રણ આપવા માટે."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי להציג חברים מ־Game Center שמשחקים ב־Brass Pawn ולהזמין אותם למשחק."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn खेलने वाले आपके Game Center मित्रों को दिखाने और उन्हें बाज़ी के लिए आमंत्रित करने के लिए।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Da prikaže vaše Game Center prijatelje koji igraju Brass Pawn i pozove ih na partiju."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hogy megmutassa a Brass Pawnnal játszó Game Center-barátaidat, és meghívhasd őket egy játszmára."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untuk menampilkan teman Game Center-mu yang memainkan Brass Pawn dan mengundang mereka bermain."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per mostrare i tuoi amici di Game Center che giocano a Brass Pawn e invitarli a una partita."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn をプレイしている Game Center のフレンドを表示し、対局に招待するために使います。"
-          }
-        },
-        "kk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ойнайтын Game Center достарыңызды көрсету және оларды ойынға шақыру."
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ಆಡುವ ನಿಮ್ಮ Game Center ಸ್ನೇಹಿತರನ್ನು ತೋರಿಸಲು, ಮತ್ತು ಅವರನ್ನು ಆಟಕ್ಕೆ ಆಹ್ವಾನಿಸಲು."
-          }
-        },
-        "kn-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ಆಡುವ ನಿಮ್ಮ Game Center ಸ್ನೇಹಿತರನ್ನು ತೋರಿಸಲು, ಮತ್ತು ಅವರನ್ನು ಆಟಕ್ಕೆ ಆಹ್ವಾನಿಸಲು."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn을 하는 Game Center 친구를 보여 주고 대국에 초대하기 위해 사용합니다."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kad būtų galima parodyti „Brass Pawn“ žaidžiančius „Game Center“ draugus ir pakviesti juos žaisti."
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn കളിക്കുന്ന നിങ്ങളുടെ Game Center സുഹൃത്തുക്കളെ കാണിച്ച്, അവരെ ഒരു കളിയിലേക്ക് ക്ഷണിക്കാൻ."
-          }
-        },
-        "ml-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn കളിക്കുന്ന നിങ്ങളുടെ Game Center സുഹൃത്തുക്കളെ കാണിച്ച്, അവരെ ഒരു കളിയിലേക്ക് ക്ഷണിക്കാൻ."
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn खेळणारे तुमचे Game Center मित्र दाखवण्यासाठी, आणि त्यांना खेळासाठी आमंत्रित करण्यासाठी."
-          }
-        },
-        "mr-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn खेळणारे तुमचे Game Center मित्र दाखवण्यासाठी, आणि त्यांना खेळासाठी आमंत्रित करण्यासाठी."
-          }
-        },
-        "ms": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untuk menunjukkan rakan Game Center anda yang bermain Brass Pawn dan menjemput mereka bermain."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For å vise Game Center-vennene dine som spiller Brass Pawn, og invitere dem til et parti."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om je Game Center-vrienden te tonen die Brass Pawn spelen, en ze uit te nodigen voor een partij."
-          }
-        },
-        "nl-NL": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om je Game Center-vrienden te tonen die Brass Pawn spelen, en ze uit te nodigen voor een partij."
-          }
-        },
-        "no": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For å vise Game Center-vennene dine som spiller Brass Pawn, og invitere dem til et parti."
-          }
-        },
-        "or": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ଆପଣଙ୍କ Game Center ବନ୍ଧୁମାନେ, ଯେଉଁମାନେ Brass Pawn ଖେଳନ୍ତି, ସେମାନଙ୍କୁ ଦେଖାଇବା ଏବଂ ସେମାନଙ୍କୁ ଖେଳକୁ ଆମନ୍ତ୍ରଣ କରିବା ପାଇଁ।"
-          }
-        },
-        "or-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ଆପଣଙ୍କ Game Center ବନ୍ଧୁମାନେ, ଯେଉଁମାନେ Brass Pawn ଖେଳନ୍ତି, ସେମାନଙ୍କୁ ଦେଖାଇବା ଏବଂ ସେମାନଙ୍କୁ ଖେଳକୁ ଆମନ୍ତ୍ରଣ କରିବା ପାଇଁ।"
-          }
-        },
-        "pa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ਤੁਹਾਡੇ Game Center ਦੋਸਤਾਂ ਨੂੰ ਦਿਖਾਉਣ ਲਈ ਜੋ Brass Pawn ਖੇਡਦੇ ਹਨ, ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਗੇਮ ਲਈ ਸੱਦਾ ਦੇਣ ਲਈ।"
-          }
-        },
-        "pa-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ਤੁਹਾਡੇ Game Center ਦੋਸਤਾਂ ਨੂੰ ਦਿਖਾਉਣ ਲਈ ਜੋ Brass Pawn ਖੇਡਦੇ ਹਨ, ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਗੇਮ ਲਈ ਸੱਦਾ ਦੇਣ ਲਈ।"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aby pokazać twoich znajomych z Game Center, którzy grają w Brass Pawn, i zaprosić ich do partii."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para mostrar seus amigos do Game Center que jogam Brass Pawn e convidá-los para uma partida."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para mostrar seus amigos do Game Center que jogam Brass Pawn e convidá-los para uma partida."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para mostrar aos seus amigos do Game Center que jogam Brass Pawn e convidá-los para uma partida."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pentru a-ți arăta prietenii din Game Center care joacă Brass Pawn și a-i invita la o partidă."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чтобы показывать ваших друзей из Game Center, которые играют в Brass Pawn, и приглашать их на партию."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zobraziť vašich priateľov v Game Center, ktorí hrajú Brass Pawn, a pozvať ich do hry."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Za prikaz prijateljev iz Game Center, ki igrajo Brass Pawn, in povabilo na partijo."
-          }
-        },
-        "sl-SI": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Za prikaz prijateljev iz Game Center, ki igrajo Brass Pawn, in povabilo na partijo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "För att visa dina Game Center-vänner som spelar Brass Pawn och bjuda in dem till ett parti."
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ஆடும் உங்கள் Game Center நண்பர்களைக் காட்டி, அவர்களை ஒரு ஆட்டத்திற்கு அழைக்க."
-          }
-        },
-        "ta-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ஆடும் உங்கள் Game Center நண்பர்களைக் காட்டி, அவர்களை ஒரு ஆட்டத்திற்கு அழைக்க."
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ఆడే మీ Game Center స్నేహితులను చూపించి, వారికి గేమ్ ఆహ్వానం పంపించడం."
-          }
-        },
-        "te-IN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn ఆడే మీ Game Center స్నేహితులను చూపించి, వారికి గేమ్ ఆహ్వానం పంపించడం."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "เพื่อแสดงเพื่อนใน Game Center ที่เล่น Brass Pawn และชวนมาเล่นด้วยกัน"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brass Pawn oynayan Game Center arkadaşlarını göstermek ve onları bir oyuna davet etmek için."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Щоб показати ваших друзів із Game Center, які грають у Brass Pawn, і запросити їх у партію."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اپنے Game Center دوستوں کو دکھانے کے لیے جو Brass Pawn کھیلتے ہیں، اور انہیں کھیل کی دعوت دینے کے لیے۔"
-          }
-        },
-        "ur-PK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اپنے Game Center دوستوں کو دکھانے کے لیے جو Brass Pawn کھیلتے ہیں، اور انہیں کھیل کی دعوت دینے کے لیے۔"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Để hiển thị bạn bè Game Center đang chơi Brass Pawn và mời họ vào một ván cờ."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用于显示在玩 Brass Pawn 的 Game Center 好友，并邀请他们下棋。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用於顯示在玩 Brass Pawn 的 Game Center 好友，並邀請他們下棋。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用於顯示在玩 Brass Pawn 的 Game Center 好友，並邀請他們下棋。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用於顯示在玩 Brass Pawn 的 Game Center 好友，並邀請他們下棋。"
-          }
-        }
-      }
-    },
     "NSPhotoLibraryUsageDescription": {
       "extractionState": "manual",
       "localizations": {
@@ -2452,6 +1961,497 @@
           "stringUnit": {
             "state": "translated",
             "value": "選擇棋盤的照片或螢幕截圖，並辨識其局面。"
+          }
+        }
+      }
+    },
+    "NSGKFriendListUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض أصدقاء Game Center الذين يلعبون Brass Pawn وادعهم إلى مباراة خاصة."
+          }
+        },
+        "ar-SA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض أصدقاء Game Center الذين يلعبون Brass Pawn وادعهم إلى مباراة خاصة."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покажи приятелите от Game Center, които играят Brass Pawn, и ги покани в частна партия."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn খেলে এমন Game Center বন্ধুদের দেখুন এবং ব্যক্তিগত খেলায় আমন্ত্রণ জানান।"
+          }
+        },
+        "bn-BD": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn খেলে এমন Game Center বন্ধুদের দেখুন এবং ব্যক্তিগত খেলায় আমন্ত্রণ জানান।"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra els amics del Game Center que juguen al Brass Pawn i convida’ls a una partida privada."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazte přátele z Game Center, kteří hrají Brass Pawn, a pozvěte je k soukromé hře."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se Game Center-venner, der spiller Brass Pawn, og inviter dem til et privat spil."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeige Game Center-Freunde, die Brass Pawn spielen, und lade sie zu einer privaten Partie ein."
+          }
+        },
+        "de-DE": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeige Game Center-Freunde, die Brass Pawn spielen, und lade sie zu einer privaten Partie ein."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δες τους φίλους σου στο Game Center που παίζουν Brass Pawn και προσκάλεσέ τους σε μια ιδιωτική παρτίδα."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-AU": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-IE": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-NZ": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-SG": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "en-ZA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Game Center friends who play Brass Pawn and invite them to a private game."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra a tus amigos de Game Center que juegan a Brass Pawn e invítalos a una partida privada."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra a tus amigos de Game Center que juegan a Brass Pawn e invítalos a una partida privada."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra a tus amigos de Game Center que juegan a Brass Pawn e invítalos a una partida privada."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra a tus amigos de Game Center que juegan a Brass Pawn e invítalos a una partida privada."
+          }
+        },
+        "es-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra a tus amigos de Game Center que juegan a Brass Pawn e invítalos a una partida privada."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näytä Brass Pawnia pelaavat Game Center -kaverit ja kutsu heidät yksityiseen peliin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez vos amis Game Center qui jouent à Brass Pawn et invitez-les à une partie privée."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez vos amis Game Center qui jouent à Brass Pawn et invitez-les à une partie privée."
+          }
+        },
+        "fr-FR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez vos amis Game Center qui jouent à Brass Pawn et invitez-les à une partie privée."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn રમતા Game Center મિત્રો જુઓ અને તેમને ખાનગી રમતમાં આમંત્રિત કરો."
+          }
+        },
+        "gu-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn રમતા Game Center મિત્રો જુઓ અને તેમને ખાનગી રમતમાં આમંત્રિત કરો."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת חברי Game Center שמשחקים ב-Brass Pawn והזמנתם למשחק פרטי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn खेलने वाले Game Center दोस्तों को देखें और उन्हें निजी खेल में आमंत्रित करें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikažite prijatelje iz Game Centera koji igraju Brass Pawn i pozovite ih u privatnu igru."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megjeleníti a Brass Pawn játékot játszó Game Center-barátaidat, hogy meghívhasd őket egy privát játszmára."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lihat teman Game Center yang bermain Brass Pawn dan undang mereka ke permainan pribadi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra gli amici di Game Center che giocano a Brass Pawn e invitali a una partita privata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass PawnをプレイしているGame Centerの友達を表示し、プライベート対局に招待します。"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ойнайтын Game Center достарын көрсетіп, оларды жеке ойынға шақырыңыз."
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ಆಡುವ Game Center ಸ್ನೇಹಿತರನ್ನು ನೋಡಿ ಮತ್ತು ಅವರನ್ನು ಖಾಸಗಿ ಆಟಕ್ಕೆ ಆಹ್ವಾನಿಸಿ."
+          }
+        },
+        "kn-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ಆಡುವ Game Center ಸ್ನೇಹಿತರನ್ನು ನೋಡಿ ಮತ್ತು ಅವರನ್ನು ಖಾಸಗಿ ಆಟಕ್ಕೆ ಆಹ್ವಾನಿಸಿ."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn을 플레이하는 Game Center 친구를 표시하고 비공개 대국에 초대합니다."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rodykite „Game Center“ draugus, žaidžiančius „Brass Pawn“, ir pakvieskite juos į privačią partiją."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn കളിക്കുന്ന Game Center സുഹൃത്തുക്കളെ കാണാനും സ്വകാര്യ കളിയിലേക്ക് ക്ഷണിക്കാനും."
+          }
+        },
+        "ml-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn കളിക്കുന്ന Game Center സുഹൃത്തുക്കളെ കാണാനും സ്വകാര്യ കളിയിലേക്ക് ക്ഷണിക്കാനും."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn खेळणारे Game Center मित्र पाहा आणि त्यांना खासगी डावासाठी आमंत्रित करा."
+          }
+        },
+        "mr-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn खेळणारे Game Center मित्र पाहा आणि त्यांना खासगी डावासाठी आमंत्रित करा."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lihat rakan Game Center yang bermain Brass Pawn dan jemput mereka ke permainan peribadi."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis Game Center-venner som spiller Brass Pawn, og inviter dem til et privat parti."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk Game Center-vrienden die Brass Pawn spelen en nodig ze uit voor een privépartij."
+          }
+        },
+        "nl-NL": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk Game Center-vrienden die Brass Pawn spelen en nodig ze uit voor een privépartij."
+          }
+        },
+        "no": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis Game Center-venner som spiller Brass Pawn, og inviter dem til et privat parti."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ଖେଳୁଥିବା Game Center ସାଙ୍ଗମାନଙ୍କୁ ଦେଖନ୍ତୁ ଓ ଏକ ବ୍ୟକ୍ତିଗତ ଖେଳକୁ ଆମନ୍ତ୍ରଣ କରନ୍ତୁ।"
+          }
+        },
+        "or-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ଖେଳୁଥିବା Game Center ସାଙ୍ଗମାନଙ୍କୁ ଦେଖନ୍ତୁ ଓ ଏକ ବ୍ୟକ୍ତିଗତ ଖେଳକୁ ଆମନ୍ତ୍ରଣ କରନ୍ତୁ।"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ਖੇਡਣ ਵਾਲੇ Game Center ਦੋਸਤਾਂ ਨੂੰ ਦੇਖੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਨਿੱਜੀ ਖੇਡ ਲਈ ਸੱਦਾ ਦਿਓ।"
+          }
+        },
+        "pa-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ਖੇਡਣ ਵਾਲੇ Game Center ਦੋਸਤਾਂ ਨੂੰ ਦੇਖੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਨਿੱਜੀ ਖੇਡ ਲਈ ਸੱਦਾ ਦਿਓ।"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż znajomych z Game Center grających w Brass Pawn i zaproś ich do prywatnej gry."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veja os amigos do Game Center que jogam Brass Pawn e convide-os para uma partida privada."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veja os amigos do Game Center que jogam Brass Pawn e convide-os para uma partida privada."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vê os amigos do Game Center que jogam Brass Pawn e convida-os para uma partida privada."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vezi prietenii din Game Center care joacă Brass Pawn și invită-i la o partidă privată."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать друзей из Game Center, которые играют в Brass Pawn, и приглашать их в закрытую партию."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazte priateľov z Game Center, ktorí hrajú Brass Pawn, a pozvite ich do súkromnej hry."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikažite prijatelje iz Game Centra, ki igrajo Brass Pawn, in jih povabite v zasebno igro."
+          }
+        },
+        "sl-SI": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikažite prijatelje iz Game Centra, ki igrajo Brass Pawn, in jih povabite v zasebno igro."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa Game Center-vänner som spelar Brass Pawn och bjud in dem till ett privat parti."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn விளையாடும் Game Center நண்பர்களைப் பார்த்துத் தனிப்பட்ட ஆட்டத்திற்கு அழைக்கவும்."
+          }
+        },
+        "ta-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn விளையாடும் Game Center நண்பர்களைப் பார்த்துத் தனிப்பட்ட ஆட்டத்திற்கு அழைக்கவும்."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ఆడే Game Center స్నేహితులను చూసి వారిని ప్రైవేట్ గేమ్‌కు ఆహ్వానించండి."
+          }
+        },
+        "te-IN": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn ఆడే Game Center స్నేహితులను చూసి వారిని ప్రైవేట్ గేమ్‌కు ఆహ్వానించండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แสดงเพื่อนใน Game Center ที่เล่น Brass Pawn และเชิญมาเล่นเกมส่วนตัว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn oynayan Game Center arkadaşlarınızı görün ve özel oyuna davet edin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показувати друзів із Game Center, які грають у Brass Pawn, і запрошувати їх до приватної партії."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn کھیلنے والے Game Center دوستوں کو دیکھیں اور انہیں نجی کھیل کی دعوت دیں۔"
+          }
+        },
+        "ur-PK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brass Pawn کھیلنے والے Game Center دوستوں کو دیکھیں اور انہیں نجی کھیل کی دعوت دیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị bạn bè trên Game Center đang chơi Brass Pawn và mời họ vào ván riêng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示玩 Brass Pawn 的 Game Center 好友，并邀请他们参加私人对局。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示玩 Brass Pawn 的 Game Center 好友，並邀請他們參加私人對局。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示玩 Brass Pawn 的 Game Center 好友，並邀請他們參加私人對局。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示玩 Brass Pawn 的 Game Center 好友，並邀請他們參加私人對局。"
           }
         }
       }

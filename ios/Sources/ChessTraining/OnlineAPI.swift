@@ -242,19 +242,23 @@ public struct OnlineLogin: Equatable, Sendable {
     public let aliasNeeded: Bool
     public let records: [Int: OnlineRecord]
 
+    public let totals: [Int]?
+
     public init(
         session: String,
         expires: Int64,
         account: String,
         alias: String,
         aliasNeeded: Bool,
-        records: [Int: OnlineRecord]
+        records: [Int: OnlineRecord],
+        totals: [Int]? = nil
     ) {
         self.session = session
         self.expires = expires
         self.account = account
         self.alias = alias
         self.aliasNeeded = aliasNeeded
+        self.totals = totals
         self.records = records
     }
 }
@@ -295,6 +299,8 @@ public struct OnlineGameResult: Equatable, Sendable {
     public let delta: Int
     public let record: OnlineRecord
 
+    public let totals: [Int]?
+
     public init(
         match: String,
         game: Int,
@@ -304,7 +310,8 @@ public struct OnlineGameResult: Equatable, Sendable {
         unrated: String?,
         minutes: Int,
         delta: Int,
-        record: OnlineRecord
+        record: OnlineRecord,
+        totals: [Int]? = nil
     ) {
         self.match = match
         self.game = game
@@ -314,6 +321,7 @@ public struct OnlineGameResult: Equatable, Sendable {
         self.unrated = unrated
         self.minutes = minutes
         self.delta = delta
+        self.totals = totals
         self.record = record
     }
 
@@ -373,6 +381,12 @@ public struct OnlineInviteCode: Codable, Equatable, Sendable {
     public let minutes: Int
     public let link: String
     public let expires: Int64
+
+    public var host: String?
+    public var hostAlias: String?
+    public var guest: String?
+    public var guestAlias: String?
+    public var ready: Bool?
 
     public init(code: String, minutes: Int, link: String, expires: Int64) {
         self.code = code
@@ -509,7 +523,8 @@ public final class OnlineAPI {
             account: reply.string("account") ?? "",
             alias: reply.string("alias") ?? "",
             aliasNeeded: reply.bool("aliasNeeded") ?? false,
-            records: records
+            records: records,
+            totals: reply["totals"] as? [Int]
         )
         self.session = token
         return result
@@ -557,17 +572,23 @@ public final class OnlineAPI {
     }
 
     public func createInvite(minutes: Int) async throws -> OnlineInviteCode {
-        let reply = try await post("/invite/create", body: ["minutes": minutes])
-        return OnlineInviteCode(
-            code: reply.string("code") ?? "",
-            minutes: reply.int("minutes") ?? minutes,
-            link: reply.string("link") ?? "",
-            expires: reply.int64("expires") ?? 0
-        )
+        let reply = try await post("/invite/create", body: ["minutes": minutes, "manual": true])
+        guard let room = try decodeRoom(reply) else { throw OnlineError(status: 502, code: "invalid-room") }
+        return room
     }
 
-    public func joinInvite(code: String) async throws {
-        _ = try await post("/invite/join", body: ["code": code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()])
+    private func decodeRoom(_ reply: [String: Any]) throws -> OnlineInviteCode? {
+        guard reply["code"] != nil else { return nil }
+        return try JSONDecoder().decode(OnlineInviteCode.self, from: JSONSerialization.data(withJSONObject: reply))
+    }
+
+    @discardableResult
+    public func joinInvite(code: String) async throws -> OnlineInviteCode? {
+        try decodeRoom(await post("/invite/join", body: ["code": code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), "manual": true]))
+    }
+
+    public func roomAction(_ action: String, room: OnlineInviteCode, ready: Bool = false) async throws -> OnlineInviteCode? {
+        try decodeRoom(await post("/invite/room", body: ["action": action, "code": room.code, "guest": room.guest ?? "", "ready": ready]))
     }
 
     public func cancelInvite() async throws {
@@ -641,8 +662,8 @@ public final class OnlineAPI {
     // MARK: Presence & Friends
 
     @discardableResult
-    public func here(_ status: OnlinePresence) async throws -> [OnlineFriendInvite] {
-        var body: [String: Any] = ["status": status.word]
+    public func here(_ status: OnlinePresence, gameCenterFriends: [String] = []) async throws -> [OnlineFriendInvite] {
+        var body: [String: Any] = ["status": status.word, "gameCenterFriends": gameCenterFriends]
         if let minutes = status.minutes {
             body["minutes"] = minutes
         }
@@ -694,12 +715,13 @@ public final class OnlineAPI {
         _ = try await post("/friends/remove", body: ["other": id])
     }
 
-    public func offerGame(to id: String, minutes: Int) async throws {
-        _ = try await post("/friends/invite", body: ["to": id, "minutes": minutes])
+    public func offerGame(to id: String, minutes: Int, room: String? = nil) async throws {
+        _ = try await post("/friends/invite", body: ["to": id, "minutes": minutes, "room": room ?? ""])
     }
 
-    public func answerOffer(from id: String, accept: Bool) async throws {
-        _ = try await post("/friends/answer", body: ["from": id, "accept": accept])
+    @discardableResult
+    public func answerOffer(from id: String, accept: Bool) async throws -> OnlineInviteCode? {
+        try decodeRoom(await post("/friends/answer", body: ["from": id, "accept": accept, "manual": true]))
     }
 
     public func cancelOffer(to id: String) async throws {
@@ -870,7 +892,8 @@ public final class OnlineAPI {
                 unrated: json.string("unrated"),
                 minutes: json.int("minutes") ?? 5,
                 delta: json.int("delta") ?? 0,
-                record: parseRecord(json.dict("record"))
+                record: parseRecord(json.dict("record")),
+                totals: json["totals"] as? [Int]
             )
             return .result(result)
 

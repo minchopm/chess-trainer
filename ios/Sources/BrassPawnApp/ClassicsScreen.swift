@@ -128,6 +128,7 @@ struct ClassicsScreen: View {
                 list
             }
         }
+        .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
         // Full screen rather than pushed: a recording is not a page of the
         // library, and the tab bar underneath a transport bar is two rows of

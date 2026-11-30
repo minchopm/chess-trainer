@@ -49,6 +49,7 @@ import com.artesoft.brasspawn.ui.LocalFaces
 import com.artesoft.brasspawn.ui.Navigator
 import com.artesoft.brasspawn.ui.Panel
 import com.artesoft.brasspawn.ui.Screen
+import com.artesoft.brasspawn.ui.readingWidth
 import com.artesoft.brasspawn.ui.Theatre
 
 private data class Milestone(val elo: Int, val nameKey: String, val defaultName: String) {
@@ -71,7 +72,7 @@ fun ProgressScreen(navigator: Navigator) {
     val library = store.library
     var confirmsReset by remember { mutableStateOf(false) }
 
-    Screen(title = t("progress.progress", "Progress"), onBack = navigator::back) {
+    Screen(title = t("progress.progress", "Progress"), onBack = navigator::back, maxWidth = readingWidth) {
         Column(
             Modifier
                 .fillMaxSize()

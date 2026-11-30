@@ -2,4 +2,5 @@
 <resources>
     <!-- Everything else the app says comes from the iOS string catalog: see tools/strings.py. -->
     <string name="app_name" translatable="false">Brass Pawn</string>
+    <string name="game_services_project_id" translatable="false">947519786476</string>
 </resources>

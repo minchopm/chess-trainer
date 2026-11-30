@@ -20,10 +20,9 @@ Multiplayer on iOS and macOS uses **Apple's Game Center** as identity (no
 separate sign-up). Open matchmaking, 6-character invitation codes, rank lists,
 presence and friends run through Brass Pawn's own encrypted HTTP/3 referee
 service (`https://chat-api.wonek.com:5433/brasspawn/v1/`), so players on iPhone,
-iPad, Mac and Android can play each other while direct Game Center invitations
-(`GKMatch`) remain supported between Apple devices. Players who use online play
+iPad, Mac and Android can play each other. Players who use online play
 can delete their online record, nickname, rank-list entries and friend links at
-any time inside the app under **Settings → Delete online account**.
+any time inside the app under **Multiplayer → Profile → Delete online account**.
 
 ## 2. What the app is, and who it is for
 
@@ -43,7 +42,7 @@ What is in it:
 
 - **Play** — a game against the engine at a chosen rating, with coaching after
   every move, take-backs and hints.
-- **Multiplayer** — a real opponent over Game Center, on a clock.
+- **Multiplayer** — a real opponent on the Brass Pawn service, on a clock.
 - **Board** — a free board, two engines, paste a position or read one off a
   photograph of a real board.
 - **Tactics** and **Rush** — puzzles, spaced by a review schedule.
@@ -70,11 +69,9 @@ click from the main menu.
 - **Multiplayer** needs Game Center signed in on the Mac, and a second player. If
   no opponent is found, that is matchmaking having nobody to match with, not an
   error. The multiplayer lobby opens three lists, each its own screen:
-  **Rank list** for each clock — five Game Center leaderboards, one per clock,
-  holding each player's online rating — **Players**, those online now (a green
-  dot) and those active this week and not, from the same leaderboards' dates,
-  and **Friends**. The paper plane beside a player sends a Game Center
-  invitation for a game on that clock. The person-with-a-plus beside a player
+  **Rank list** shows server standings for each clock. **Players** shows the
+  directory and presence. **Friends** shows accepted contacts and requests.
+  The add-friend button
   sends a friend request; the other player accepts or declines it under
   **Friends → Requests**, and a friend can be removed from the row's menu. A
   friend can be offered a game from the Friends list: it shows as a banner on
@@ -112,7 +109,7 @@ What else it uses:
 
 | | |
 |---|---|
-| **GameKit (Apple)** | Game Center, for finding an opponent and carrying moves between the two devices in Multiplayer, the leaderboards the online ratings live on, and the identity signature who-is-online is sent with (section 7). |
+| **GameKit (Apple)** | Signs the player identity proof at login. |
 | **StoreKit 2 (Apple)** | The subscription and the lifetime unlock. Payment is entirely Apple's; the app only asks whether a purchase is active. |
 | **Vision (Apple)** | Reading a board off a photograph. On-device, offline. |
 
@@ -157,30 +154,14 @@ to it from About.
 
 ## 7. Privacy
 
-The app collects nothing outside online play: no analytics, no advertising, no
-tracking, no account. Training ratings, solved puzzles, review schedule and
-purchase state stay in the app's container. The exceptions are who is online and the friends:
-while the app is on screen, it tells a small service of ours, every three
-minutes, that the player is online, looking for a game or in one, with GameKit's
-identity signature; the Game Center team player ID is kept only as a hash, and
-each note expires after five minutes. Settings → Show when I'm online turns it
-off. The same service keeps the friends made in the app: a request or a
-friendship between two such hashes, with the two Game Center nicknames, until
-either side declines or removes it, and a game offered for two minutes. The
-privacy label declares User ID, Gameplay Content and Contacts (that friends
-list), linked, for app functionality, no tracking. Online ratings are on Game
-Center's leaderboards. Policy: `PRIVACY.md`, and
-https://brasspawn.com/privacy.
+Training stays on device. Our game service keeps online profiles, ratings,
+friends, game moves, clock readings and results. Players can remove their online
+account under Multiplayer → Profile. Presence expires after five minutes. See `PRIVACY.md`.
 
 ## 7a. The Mac's network entitlements
 
-The Mac app has both `com.apple.security.network.client` and
-`com.apple.security.network.server`. Multiplayer is real-time Game Center:
-`GKMatchmaker` finds the opponent and `GKMatch` exchanges the game, the
-opponent's data arriving through `GKMatchDelegate`. Apple's
-[Initializing and configuring Game Center](https://developer.apple.com/documentation/gamekit/initializing-and-configuring-game-center)
-asks Mac targets to enable both Incoming Connections and Outgoing Connections
-under App Sandbox → Network. The app runs no server of its own.
+The Mac app uses `com.apple.security.network.client` for outgoing connections
+to the game service and the Today feed.
 
 It also has `com.apple.security.device.camera`: Board → Photo reads a
 position from a picture of a real board, taken with the Mac's camera. Choosing

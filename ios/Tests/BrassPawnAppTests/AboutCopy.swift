@@ -45,7 +45,7 @@ struct AboutCopy {
 
     /// The tagline is read on a Mac and an iPad as often as on a phone, and it
     /// promised that nothing leaves "the phone" — which online play, whose moves
-    /// go through Game Center, never made true anyway.
+    /// go through the referee service, never made true anyway.
     @Test("the tagline does not assume a phone")
     func taglineIsDeviceNeutral() {
         for (lang, text) in Self.values("about.intro3") where lang.hasPrefix("en") {
@@ -55,17 +55,17 @@ struct AboutCopy {
 
     /// The privacy copy can no longer say nothing is collected: while the app
     /// is on screen it says who is online. Every language has to say so, and
-    /// that the ratings are Game Center's.
+    /// which service holds the ratings.
     @Test("the privacy copy says what online play sends, in every language")
     func privacyNamesPresence() {
         let intro = Self.values("about.intro3")
         let apart = Self.values("about.privacyApart")
-        let online = Self.values("about.onlinePresence")
+        let online = Self.values("online.servicePlayersNote")
         #expect(Set(intro.keys) == Self.supportedRegions)
         #expect(Set(apart.keys) == Self.supportedRegions)
         #expect(Set(online.keys) == Self.supportedRegions)
         for (lang, text) in online {
-            #expect(text.contains("Game Center"), "\(lang): \(text)")
+            #expect(!text.contains("Game Center") && !text.isEmpty, "\(lang): \(text)")
         }
         let url = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
