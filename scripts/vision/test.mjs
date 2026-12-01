@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import test from 'node:test';
 
-import { isEntitled } from './play.mjs';
+import { activeSubscription, isEntitled } from './play-publisher.mjs';
+import { verifyPlayPurchase } from './play.mjs';
 import { BUNDLE_ID, verifyProEntitlement } from './jws.mjs';
 import { consumeVisionQuota } from './quota.mjs';
 import { normalizeDetectedPosition } from './vision.mjs';
@@ -121,4 +122,37 @@ test('Play receipt must cover the requested Brass Pawn product and current billi
   assert.equal(isEntitled(product, { ...purchase, lineItems: [] }, now), false);
   assert.equal(isEntitled('brasspawn_pro_lifetime', { purchaseState: 0, consumptionState: 0 }), true);
   assert.equal(isEntitled('brasspawn_pro_lifetime', { purchaseState: 1, consumptionState: 0 }), false);
+});
+
+test('subscription card uses the current paid period even when renewal is cancelled', () => {
+  const now = Date.parse('2026-12-01T10:00:00Z');
+  const current = { productId: 'brasspawn_pro', expiryTime: '2027-12-01T10:00:00Z', offerDetails: { basePlanId: 'yearly' } };
+  const old = { ...current, expiryTime: '2026-11-01T10:00:00Z', offerDetails: { basePlanId: 'monthly' } };
+  const purchase = { subscriptionState: 'SUBSCRIPTION_STATE_CANCELED', lineItems: [old, current] };
+  assert.deepEqual(activeSubscription(purchase, now), { basePlanId: 'yearly', expiryTime: current.expiryTime });
+  assert.equal(activeSubscription(purchase, Date.parse(current.expiryTime)), null);
+  assert.equal(activeSubscription({ ...purchase, subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, now), null);
+});
+
+test('the vision service grants Play access only for a matching verified purchase', async (t) => {
+  const product = 'brasspawn_pro';
+  const token = 'fixture-token';
+  const subscription = { basePlanId: 'yearly', expiryTime: new Date(Date.now() + 60_000).toISOString() };
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(new URL(url).pathname, '/brasspawn/v1/play-purchase');
+    assert.deepEqual(JSON.parse(options.body), { product, token });
+    return Response.json({ isPro: true, productId: product, subscription });
+  });
+  assert.deepEqual(await verifyPlayPurchase(product, null), { isPro: false });
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(await verifyPlayPurchase(product, token), {
+    isPro: true, productId: product, subscription,
+    originalTransactionId: 'play-' + createHash('sha256').update(token).digest('hex'),
+  });
+  fetch.mock.mockImplementation(async () => Response.json({ isPro: true, productId: 'brasspawn_pro_lifetime' }));
+  await assert.rejects(verifyPlayPurchase(product, token));
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 403 }));
+  assert.deepEqual(await verifyPlayPurchase(product, token), { isPro: false });
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+  await assert.rejects(verifyPlayPurchase(product, token));
 });

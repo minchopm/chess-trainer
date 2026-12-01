@@ -1,6 +1,13 @@
 package com.artesoft.brasspawn.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -46,66 +53,101 @@ fun PeopleScreen(model: OnlineModel, initial: PeopleKind, initialClock: TimeCont
     var clock by rememberSaveable { mutableStateOf(initialClock) }
     val titles = listOf(t("online.rankList", "Rank list"), t("online.players", "Players"), t("online.friends", "Friends"))
 
+    var scope by rememberSaveable { mutableStateOf(0) }
+    var revision by remember(model) { mutableStateOf(0) }
+    var friendsReady by remember(model, revision) { mutableStateOf(false) }
+    var listReady by remember(model, revision) { mutableStateOf(false) }
+    val refreshing = revision > 0 && (!friendsReady || !listReady)
+    LaunchedEffect(model, model.isSignedIn, revision) {
+        if (model.isSignedIn) model.reloadFriends()
+        friendsReady = true
+    }
+    var board by remember(model.account, clock, scope) { mutableStateOf<Leaderboard?>(null) }
+    var loaded by remember(model.account, clock, scope) { mutableStateOf(false) }
+    var directory by remember(model.account, clock) { mutableStateOf(emptyList<Player>()) }
+    val rankedFriends = if (kind == PeopleKind.RANKS && scope == 2) model.friends.friends else emptyList()
+    LaunchedEffect(model, model.account, model.isSignedIn, kind, clock, scope, revision, rankedFriends) {
+        when (kind) {
+            PeopleKind.RANKS -> {
+                board = model.leaderboard(clock, listOf("top", "around", "friends")[scope])
+                loaded = true
+            }
+            PeopleKind.PLAYERS -> directory = (listOf(clock) + TimeControl.entries).distinct()
+                .flatMap { model.leaderboard(it, "top")?.entries.orEmpty() }.distinctBy { it.id }
+            PeopleKind.FRIENDS -> Unit
+        }
+        listReady = true
+    }
+    var query by rememberSaveable { mutableStateOf("") }
+    val nickname = query.trim()
+    var found by remember(model.account, clock, nickname) { mutableStateOf(emptyList<Player>()) }
+    LaunchedEffect(model.account, model.isSignedIn, clock, nickname, revision) {
+        if (model.isSignedIn && nickname.isNotEmpty()) {
+            delay(250)
+            found = model.search(nickname, clock)
+        }
+    }
     var requests by rememberSaveable { mutableStateOf(false) }
     val back = { if (requests) requests = false else onBack() }
     BackHandler(enabled = requests) { requests = false }
-    LaunchedEffect(model, model.isSignedIn) { if (model.isSignedIn) model.refreshFriends() }
     Screen(title = if (requests) t("online.friendRequests", "Requests") else titles[kind.ordinal], onBack = back, maxWidth = readingWidth) {
-        if (!requests) Segmented(titles, kind.ordinal, Modifier.fillMaxWidth()) { kind = PeopleKind.entries[it] }
         Spacer(Modifier.height(10.dp))
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            when (kind) {
-                PeopleKind.RANKS -> Ranks(model, clock) { clock = it }
-                PeopleKind.FRIENDS -> FriendsList(model, requests) { requests = true }
-                PeopleKind.PLAYERS -> Players(model, clock)
+        BrassPullToRefresh(refreshing, onRefresh = { revision++ }) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (kind != PeopleKind.FRIENDS) {
+                    Segmented(titles.take(2), kind.ordinal, Modifier.fillMaxWidth()) { kind = PeopleKind.entries[it] }
+                    Panel(Modifier.fillMaxWidth()) {
+                        Label(t("online.clock", "Clock"))
+                        Segmented(TimeControl.entries.map { it.minutes.toString() }, TimeControl.entries.indexOf(clock)) { clock = TimeControl.entries[it] }
+                        LookingNow(model, clock)
+                    }
+                    TextInput(query, { query = it }, t("online.searchPlayers", "Search by nickname"), Modifier.fillMaxWidth(), search = true)
+                }
+                when (kind) {
+                    PeopleKind.RANKS -> {
+                        Segmented(listOf(t("online.scope.top", "Top"), t("online.scope.around", "Around you"), t("online.scope.friends", "Friends")), scope) { scope = it }
+                        Ranks(model, board, loaded, nickname, found)
+                    }
+                    PeopleKind.FRIENDS -> FriendsList(model, requests) { requests = true }
+                    PeopleKind.PLAYERS -> Players(model, directory, nickname, found, revision)
+                }
+                if (kind != PeopleKind.FRIENDS) Body(t("online.friendlyNote", "Invitations and rematches are friendly games, and only one game a day against the same opponent is rated: a place on the list is won against whoever the search finds."), size = 12, color = Theatre.ivoryFaint)
             }
         }
     }
 }
 
 @Composable
-private fun Ranks(model: OnlineModel, clock: TimeControl, onClock: (TimeControl) -> Unit) {
-    var board by remember { mutableStateOf<Leaderboard?>(null) }
-    var loaded by remember { mutableStateOf(false) }
-    var scope by rememberSaveable { mutableStateOf(0) }
-    var query by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(model, model.isSignedIn, clock, scope, model.friends.friends) {
-        loaded = false
-        board = model.leaderboard(clock, listOf("top", "around", "friends")[scope])
-        loaded = true
-    }
-    Segmented(TimeControl.entries.map { it.label }, TimeControl.entries.indexOf(clock), Modifier.fillMaxWidth()) { onClock(TimeControl.entries[it]) }
-    TextInput(query, { query = it }, t("online.searchPlayers", "Search by nickname"), Modifier.fillMaxWidth())
-    Segmented(listOf(t("online.scope.top", "Top"), t("online.scope.around", "Around you"), t("online.scope.friends", "Friends")), scope) { scope = it }
-    val list = board
-    val matches = list?.entries.orEmpty().filter { it.alias.contains(query.trim(), true) }
-    when {
-        !loaded -> Body(t("online.android.loadingPlayers", "Reading the lists…"), color = Theatre.ivoryDim)
-        list == null -> Body(t("online.android.offline", "The server cannot be reached. Check the connection and try again."), color = Theatre.ivoryDim)
-        else -> {
-            Panel(Modifier.fillMaxWidth()) {
-                Label(t("online.yourPlace", "Your place"))
-                Spacer(Modifier.height(4.dp))
-                val me = list.me
-                if (me?.rank != null) {
-                    Body(t("online.placeOf", "%1\$lld of %2\$lld", me.rank, list.total), style = LocalFaces.current.figures(18, Theatre.brassHot))
-                } else {
-                    Body(t("online.android.rankEmptyMe", "Play a rated game on this clock to get a place."), size = 13, color = Theatre.ivoryDim)
+private fun Ranks(model: OnlineModel, list: Leaderboard?, loaded: Boolean, query: String, found: List<Player>) {
+    val matches = (list?.entries.orEmpty().filter { it.alias.contains(query, true) } + found).distinctBy { it.id }
+    if (query.isEmpty() && list != null) {
+        Panel(Modifier.fillMaxWidth()) {
+            val me = list.me
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Label(t("online.yourPlace", "Your place"))
+                    if (me?.rank != null) {
+                        Body(t("online.placeOf", "%1\$lld of %2\$lld", me.rank, maxOf(me.rank, list.total)), style = LocalFaces.current.figures(22, Theatre.ivory))
+                    } else Body(t("online.rankEmptyMe", "Play a rated game on this clock to get a place."), size = 13, color = Theatre.ivoryDim)
                 }
-            }
-            if (list.entries.isEmpty()) {
-                Body(t("online.nobodyRanked", "Nobody has a rating on this clock yet. The first game played on it starts the list."), size = 13, color = Theatre.ivoryDim)
-            } else if (matches.isEmpty()) {
-                Body(t("online.noMatch", "Nobody by that nickname among the players read so far."), color = Theatre.ivoryDim)
-            } else {
-                Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
-                    matches.forEach { player -> PlayerRow(model, player, showRank = true) }
-                }
+                if (me != null && me.record.games > 0) Body(me.record.rating.toString(), style = LocalFaces.current.figures(22, Theatre.brassHot))
             }
         }
+    }
+    when {
+        matches.isNotEmpty() -> Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+            matches.forEachIndexed { index, player ->
+                if (index > 0) Spacer(Modifier.fillMaxWidth().height(.5.dp).background(Theatre.rule))
+                PlayerRow(model, player, showRank = query.isEmpty(), showRating = player.record.games > 0, showPresence = false)
+            }
+        }
+        !loaded -> Body(t("online.android.loadingPlayers", "Reading the lists…"), color = Theatre.ivoryDim)
+        list == null -> Body(t("online.android.offline", "The server cannot be reached. Check the connection and try again."), color = Theatre.ivoryDim)
+        query.isNotEmpty() -> Body(t("online.noMatch", "Nobody by that nickname among the players read so far."), color = Theatre.ivoryDim)
+        else -> Body(t("online.nobodyRanked", "Nobody has a rating on this clock yet. The first game played on it starts the list."), size = 13, color = Theatre.ivoryDim)
     }
 }
 
@@ -141,7 +183,7 @@ private fun FriendsList(model: OnlineModel, requests: Boolean, open: () -> Unit)
         Body(model.account.uppercase(), size = 14)
         TextInput(code, { code = it.take(80); feedback = "" }, t("online.friendCode", "Friend code"), Modifier.fillMaxWidth())
         ChipButton(t("online.addAsFriend", "Add as friend"), primary = true,
-            enabled = model.isSignedIn && !sending && normalized.matches(Regex("[0-9a-f]{32}")) && normalized != model.account.lowercase()) {
+            enabled = model.isSignedIn && !sending && !model.changingFriend(normalized) && normalized.matches(Regex("[0-9a-f]{32}")) && normalized != model.account.lowercase()) {
             sending = true
             scope.launch {
                 try {
@@ -157,28 +199,20 @@ private fun FriendsList(model: OnlineModel, requests: Boolean, open: () -> Unit)
     ChipButton(t("online.friendRequests", "Requests") + " · " + friends.incoming.size, onClick = open)
     Label(t("online.yourFriends", "Your friends"))
     if (friends.friends.isEmpty()) Body(t("online.noFriendsYet", "No friends yet."))
-    else Panel(Modifier.fillMaxWidth()) { friends.friends.forEach { PlayerRow(model, it, false, false) } }
+    else Panel(Modifier.fillMaxWidth()) { friends.friends.forEach { PlayerRow(model, it, false) } }
 }
 
 @Composable
-private fun Players(model: OnlineModel, clock: TimeControl) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var found by remember { mutableStateOf<List<Player>?>(null) }
-    var directory by remember(model) { mutableStateOf(emptyList<Player>()) }
-    LaunchedEffect(model, model.isSignedIn, clock) {
-        directory = (listOf(clock) + TimeControl.entries).distinct().flatMap { model.leaderboard(it, "top")?.entries.orEmpty() }.distinctBy { it.id }
+private fun Players(model: OnlineModel, directory: List<Player>, query: String, found: List<Player>, revision: Int) {
+    val knownPlayers = directory + model.friends.friends
+    val knownIds = knownPlayers.mapTo(mutableSetOf(model.account)) { it.id }
+    val missing = model.onlineNow.keys.filterNot(knownIds::contains)
+    var resolved by remember(model.account) { mutableStateOf(emptyList<Player>()) }
+    LaunchedEffect(model.account, missing, revision) {
+        resolved = model.resolveOnlinePlayers(missing)
     }
-    LaunchedEffect(query, model.isSignedIn) {
-        if (query.trim().length < 2) {
-            found = null
-            return@LaunchedEffect
-        }
-        delay(350)
-        found = model.search(query.trim())
-    }
-    TextInput(query, { query = it.take(20) }, t("online.searchPlayers", "Search by nickname"), Modifier.fillMaxWidth())
-    val known = (directory + model.friends.friends).distinctBy { it.id }.filter { it.id != model.account }
-    val list = if (query.isBlank()) null else ((found.orEmpty() + known.filter { it.alias.contains(query.trim(), true) }).distinctBy { it.id })
+    val known = (knownPlayers + resolved.filter { it.id in missing }).distinctBy { it.id }.filter { it.id != model.account }
+    val list = if (query.isBlank()) null else ((known.filter { it.alias.contains(query, true) } + found).distinctBy { it.id })
     when {
         list == null -> {
             val groups = known.groupBy {
@@ -193,36 +227,51 @@ private fun Players(model: OnlineModel, clock: TimeControl) {
                 t("online.notSeenThisWeek", "Not seen this week")).forEachIndexed { index, title ->
                 groups[index]?.let { people ->
                     Label("$title · ${people.size}")
-                    Panel(Modifier.fillMaxWidth()) { people.forEach { PlayerRow(model, it, false, false) } }
+                    Panel(Modifier.fillMaxWidth()) { people.forEach { PlayerRow(model, it, false, showRating = it.record.games > 0) } }
                 }
             }
         }
         list.isEmpty() -> Body(t("online.noMatch", "Nobody by that nickname among the players read so far."), size = 13, color = Theatre.ivoryDim)
         else -> Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
-            list.forEach { player -> PlayerRow(model, player, showRank = false, showRating = false) }
+            list.forEach { player -> PlayerRow(model, player, showRank = false, showRating = player.record.games > 0) }
         }
     }
 }
 
+@Composable
+internal fun FriendActivity() {
+    val loading = t("access.loading", "Loading")
+    CircularProgressIndicator(modifier = Modifier.size(16.dp).semantics { contentDescription = loading },
+        color = Theatre.brass, strokeWidth = 2.dp)
+}
+
 /** One player on a list: who they are, what they are doing now, and what can be asked of them. */
 @Composable
-private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, showRating: Boolean = true) {
+private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, showRating: Boolean = true, showPresence: Boolean = true) {
+    val busy = model.changingFriend(player.id)
     val mine = player.id == model.account
     val isFriend = model.friends.friends.any { it.id == player.id }
     val asked = model.friends.outgoing.any { it.id == player.id }
-    val presence = model.onlineNow[player.id]
+    val presence = if (showPresence) model.onlineNow[player.id] else null
     val received = model.friends.incoming.any { it.id == player.id }
     var confirming by remember(player.id) { mutableStateOf<String?>(null) }
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        if (showRank && player.rank != null) {
-            BasicText(player.rank.toString(), Modifier.width(34.dp), style = LocalFaces.current.figures(13, Theatre.brass))
+        if (showRank) {
+            val color = if ((player.rank ?: Int.MAX_VALUE) <= 3) Theatre.brassHot else Theatre.ivoryFaint
+            Body(player.rank?.toString() ?: "–", Modifier.width(28.dp), style = LocalFaces.current.figures(13, color),
+                align = androidx.compose.ui.text.style.TextAlign.End)
+            Spacer(Modifier.width(11.dp))
         }
         BoxAvatar(player.alias)
         Column(Modifier.weight(1f)) {
-            Body(
-                player.alias, size = 15, maxLines = 1,
-                style = LocalFaces.current.body(15, if (mine) Theatre.brassHot else Theatre.ivory, FontWeight.SemiBold),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Body(player.alias, Modifier.weight(1f, fill = false), maxLines = 1,
+                    style = LocalFaces.current.body(15, if (mine) Theatre.brassHot else Theatre.ivory, FontWeight.SemiBold))
+                if (isFriend) {
+                    val friend = t("online.friend", "Friend")
+                    BrassIcon("person.2.fill", 11.dp, Modifier.semantics { contentDescription = friend })
+                }
+            }
             if (presence != null && !mine) {
                 val control = presence.second?.let(TimeControl::fromMinutes)
                 Body(
@@ -233,21 +282,19 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
                     },
                     size = 12, color = Theatre.good,
                 )
-            } else if (isFriend) Body(t("online.friendOffline", "Offline"), size = 12, color = Theatre.ivoryFaint)
+            } else if (showPresence && isFriend) Body(t("online.friendOffline", "Offline"), size = 12, color = Theatre.ivoryFaint)
         }
-        if (showRating) {
-            BasicText(player.record.rating.toString(), style = LocalFaces.current.figures(15, Theatre.ivory))
-            Spacer(Modifier.width(10.dp))
+        if (busy) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { FriendActivity() }
+        } else if (!mine && !received && !asked && !isFriend) {
+            BrassArtworkButton("person.badge.plus", t("online.addAsFriend", "Add as friend") + " " + player.alias) { model.requestFriend(player) }
+            if (showRating) Spacer(Modifier.width(10.dp))
         }
-        when {
-            mine -> Unit
-            received || asked -> Unit
-            !isFriend && !asked -> BrassArtworkButton("person.badge.plus", t("online.addAsFriend", "Add as friend")) { model.requestFriend(player) }
-        }
+        if (showRating) BasicText(player.record.rating.toString(), style = LocalFaces.current.figures(16, if (mine) Theatre.brassHot else Theatre.ivory))
     }
-    if (isFriend && !mine) PlayerActionMenuRow(player.alias, t("online.removeFriend", "Remove friend"), { model.removeFriend(player) }, content)
+    if (isFriend && !mine && !busy) PlayerActionMenuRow(player.alias, t("online.removeFriend", "Remove friend"), { model.removeFriend(player) }, content)
     else Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
-    if (!mine && (asked || received)) {
+    if (!mine && !busy && (asked || received)) {
         val action = if (received) t("online.decline", "Decline") else t("online.cancelRequest", "Take the request back")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (received) ChipButton(t("online.accept", "Accept"), primary = true) { model.acceptFriend(player) }
@@ -262,8 +309,8 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
 
 @Composable
 private fun BoxAvatar(alias: String) {
-    androidx.compose.foundation.layout.Box(Modifier.padding(end = 8.dp).then(Modifier.width(34.dp).height(34.dp))
-        .background(Theatre.ink3, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-        Body(alias.take(1).uppercase(), color = Theatre.brassHot)
+    Box(Modifier.padding(end = 11.dp).size(34.dp).background(Theatre.ink4, CircleShape)
+        .border(.7.dp, Theatre.brassDeep.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) {
+        Body(alias.take(1).uppercase(), style = LocalFaces.current.body(15, Theatre.brassHot, FontWeight.SemiBold))
     }
 }

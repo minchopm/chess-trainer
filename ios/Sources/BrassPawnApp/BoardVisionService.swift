@@ -3,7 +3,6 @@ import ChessTraining
 import CoreGraphics
 import Foundation
 import ImageIO
-import StoreKit
 import UniformTypeIdentifiers
 #if canImport(UIKit)
 import UIKit
@@ -39,22 +38,48 @@ struct BoardVisionResult: Decodable, Sendable, Equatable {
 
 enum BoardVisionError: Error, Equatable, Sendable {
     case invalidImage
+    case imageTooLarge
+    case purchaseRequired
+    case purchaseVerificationFailed
     case freeLimitReached(used: Int, limit: Int)
     case dailyLimitReached(used: Int, limit: Int)
     case serviceBusy
+    case serviceUnavailable
     case recognitionFailed(String?)
     case networkUnavailable
+
+    var showsUpgradeAction: Bool {
+        switch self {
+        case .freeLimitReached, .purchaseRequired: true
+        default: false
+        }
+    }
+
+    var isTransient: Bool {
+        switch self {
+        case .serviceBusy, .serviceUnavailable, .purchaseVerificationFailed: true
+        default: false
+        }
+    }
 
     var message: String {
         switch self {
         case .invalidImage:
             L.t("photo.invalidImage", "Could not prepare that image for recognition.")
+        case .imageTooLarge:
+            L.t("photo.imageTooLarge", "That image is too large to scan. Try a smaller photo or screenshot.")
+        case .purchaseRequired:
+            L.t("photo.purchaseRequired", "Brass Pawn Pro is required for AI board recognition.")
+        case .purchaseVerificationFailed:
+            L.t("photo.purchaseVerificationFailed", "Could not verify your Brass Pawn Pro access right now. Please try again in a moment.")
         case .freeLimitReached:
             L.t("photo.freeLimitReached", "Today's free AI board scan has been used. Upgrade to Brass Pawn Pro for up to 100 scans a day.")
         case .dailyLimitReached:
             L.t("photo.dailyLimitReached", "Daily limit of 100 AI board scans reached. Resets at 00:00 UTC.")
         case .serviceBusy:
             L.t("photo.serviceBusy", "Board recognition is busy right now. Please try again in a moment.")
+        case .serviceUnavailable:
+            L.t("photo.serviceUnavailable", "Board recognition is temporarily unavailable. Please try again in a moment.")
         case .recognitionFailed:
             L.t("photo.recognitionFailed", "Could not read a chessboard from that image. Try a clearer angle or adjust the corners manually.")
         case .networkUnavailable:
@@ -134,11 +159,12 @@ enum BoardVisionService {
         return normalized.jpegData(compressionQuality: jpegQuality)
     }
 
-    static func recognize(image: UIImage, session: URLSession = visionSession) async throws -> BoardVisionResult {
+    static func recognize(image: UIImage, tokens: (entitlement: String?, appTransaction: String?),
+                          session: URLSession = visionSession) async throws -> BoardVisionResult {
         guard let jpeg = prepareJPEGData(from: image) else {
             throw BoardVisionError.invalidImage
         }
-        return try await recognize(jpegData: jpeg, session: session)
+        return try await recognize(jpegData: jpeg, tokens: tokens, session: session)
     }
     #endif
 
@@ -192,31 +218,13 @@ enum BoardVisionService {
         return URLSession(configuration: configuration)
     }()
 
-    /// Collects the active verified Brass Pawn Pro/Lifetime JWS and optional AppTransaction JWS.
-    static func collectStoreKitJWS() async -> (entitlementJWS: String?, appTransactionJWS: String?) {
-        var entitlementJWS: String?
-        for await verification in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = verification,
-                  SubscriptionStore.ProductID.all.contains(transaction.productID),
-                  transaction.revocationDate == nil,
-                  !transaction.isUpgraded
-            else { continue }
-            entitlementJWS = verification.jwsRepresentation
-            if transaction.productID == SubscriptionStore.ProductID.lifetime {
-                break
-            }
-        }
-        let appTxJWS = (try? await AppTransaction.shared)?.jwsRepresentation
-        return (entitlementJWS, appTxJWS)
-    }
-
-    static func recognize(jpegData: Data, session: URLSession = visionSession) async throws -> BoardVisionResult {
-        let tokens = await collectStoreKitJWS()
+    static func recognize(jpegData: Data, tokens: (entitlement: String?, appTransaction: String?),
+                          session: URLSession = visionSession) async throws -> BoardVisionResult {
         let payload = RequestPayload(
             imageBase64: jpegData.base64EncodedString(),
             mimeType: "image/jpeg",
-            entitlementJWS: tokens.entitlementJWS,
-            appTransactionJWS: tokens.appTransactionJWS,
+            entitlementJWS: tokens.entitlement,
+            appTransactionJWS: tokens.appTransaction,
             clientInstallID: clientInstallID()
         )
 
@@ -251,6 +259,10 @@ enum BoardVisionService {
         let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)
         let code = envelope?.error ?? envelope?.code
 
+        if statusCode == 403 || code == "purchase_required" {
+            throw BoardVisionError.purchaseRequired
+        }
+
         if statusCode == 429 {
             if code == "free_limit_reached" || envelope?.isPro == false {
                 throw BoardVisionError.freeLimitReached(
@@ -267,7 +279,16 @@ enum BoardVisionService {
             throw BoardVisionError.serviceBusy
         }
 
-        if statusCode == 400 || statusCode == 413 || code == "invalid_image" || code == "payload_too_large" {
+        if statusCode == 503 {
+            if code == "purchase_verification_unavailable" {
+                throw BoardVisionError.purchaseVerificationFailed
+            }
+            throw BoardVisionError.serviceUnavailable
+        }
+        if statusCode == 413 || code == "payload_too_large" {
+            throw BoardVisionError.imageTooLarge
+        }
+        if statusCode == 400 || code == "invalid_image" || code == "unsupported_mime_type" {
             throw BoardVisionError.invalidImage
         }
 

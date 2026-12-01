@@ -168,7 +168,7 @@
  "photo.foundBoard": "Tablero encontrado. Arrastra una esquina si alguna no queda dentro.",
  "photo.freeLimitReached": "Ya usaste el escaneo gratis de tablero con IA de hoy. Actualiza a Brass Pawn Pro para tener hasta 100 escaneos al día.",
  "photo.hint": "Fotografía todo el tablero con sus bordes dentro del encuadre. Lo que salga se abrirá en el editor para que lo corrijas; una foto se equivoca en algunas casillas incluso en su mejor versión.",
- "photo.hintAI": "Toma una foto de un tablero real, elige una captura de Fotos o pega un diagrama desde tu portapapeles. El reconocimiento con IA lee las piezas, el lado que mueve y la orientación del tablero con un toque.",
+ "photo.hintAI": "El reconocimiento con IA lee las piezas, el lado que mueve y la orientación del tablero con un toque.",
  "photo.invalidImage": "No se pudo preparar esa imagen para el reconocimiento.",
  "photo.manualCrop": "Recorte manual de esquina",
  "photo.networkError": "No se pudo conectar al escáner del tablero. Revisa tu conexión e inténtalo de nuevo.",

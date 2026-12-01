@@ -47,6 +47,26 @@ struct BoardVisionTests {
         #expect(result.quota?.remaining == 0)
         #expect(result.quota?.isPro == false)
 
+        #expect(throws: BoardVisionError.serviceUnavailable) {
+            try BoardVisionService.decodeResponse(data: Data(#"{"error":"quota_unavailable"}"#.utf8), statusCode: 503)
+        }
+
+        #expect(throws: BoardVisionError.purchaseVerificationFailed) {
+            try BoardVisionService.decodeResponse(data: Data(#"{"error":"purchase_verification_unavailable"}"#.utf8), statusCode: 503)
+        }
+
+        #expect(throws: BoardVisionError.purchaseRequired) {
+            try BoardVisionService.decodeResponse(data: Data(#"{"error":"purchase_required"}"#.utf8), statusCode: 403)
+        }
+
+        #expect(throws: BoardVisionError.serviceBusy) {
+            try BoardVisionService.decodeResponse(data: Data(#"{"error":"service_busy"}"#.utf8), statusCode: 429)
+        }
+
+        #expect(throws: BoardVisionError.imageTooLarge) {
+            try BoardVisionService.decodeResponse(data: Data(#"{"error":"payload_too_large"}"#.utf8), statusCode: 413)
+        }
+
         let free429 = Data(#"{"error":"free_limit_reached","limit":1,"used":1,"isPro":false}"#.utf8)
         #expect(throws: BoardVisionError.freeLimitReached(used: 1, limit: 1)) {
             try BoardVisionService.decodeResponse(data: free429, statusCode: 429)

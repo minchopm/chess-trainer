@@ -59,8 +59,17 @@
   "progress.android.nextMilestone": "Следващо: %1$@ (%2$lld)",
   "progress.android.topMilestone": "Достигнато е най-високото ниво",
   "pgs.signIn": "Вход с Google Play Games",
-  "pgs.switch": "Избор на профил в Play Games",
-  "pgs.disconnect": "Прекъсване на връзката с Play Games",
+  "pgs.signingIn": "Влизане…",
+  "pgs.switch": "Смяна на профила",
+  "pgs.disconnect": "Изход",
   "pgs.failed": "Свързването с Play Games не успя. Провери профила си и опитай отново.",
-  "pgs.accountHint": "С профил в Play Games имаш достъп до партиите, рейтинга и приятелите си от други Android устройства. Когато прекъснеш връзката, се връщаш към профила на устройството."
+  "pgs.accountHint": "С профил в Play Games имаш достъп до партиите, рейтинга и приятелите си от други Android устройства. Когато прекъснеш връзката, се връщаш към профила на устройството.",
+  "store.playRenewalTerms": "Месечният и годишният план се подновяват автоматично, докато не ги отмените в Google Play. Безсрочният достъп се заплаща еднократно.",
+  "store.playNothingToRestore": "В Google Play не бяха намерени покупки.",
+  "guess.points": "%lld точки",
+  "photo.loadFailed": "Изображението не можа да бъде прочетено.",
+  "photo.privacy": "Когато заявите AI сканиране, избраната от вас снимка на дъската се изпраща за разпознаване.",
+  "progress.rush": "Щурм",
+  "store.free": "Безплатно",
+  "store.recurringPrice": "%@ на %@. Подновява се автоматично. Отказ по всяко време."
 }

@@ -351,13 +351,15 @@ struct ReplayTransport: View {
 
             HStack(spacing: 6) {
                 if showsEndButtons {
-                    button("backward.end.fill") { onSeek(0) }
+                    button("backward.end.fill", L.t("board.startOver", "Start over")) { onSeek(0) }
                 }
-                button("backward.fill") { onSeek(max(0, position - 1)) }
-                button(isPlaying ? "pause.fill" : "play.fill", wide: true, action: onToggle)
-                button("forward.fill") { onSeek(min(count, position + 1)) }
+                button("backward.fill", L.t("guess.back", "Back")) { onSeek(max(0, position - 1)) }
+                button(isPlaying ? "pause.fill" : "play.fill",
+                       isPlaying ? L.t("guess.pause", "Pause") : L.t("guess.play", "Play"),
+                       wide: true, action: onToggle)
+                button("forward.fill", L.t("guess.forward", "Forward")) { onSeek(min(count, position + 1)) }
                 if showsEndButtons {
-                    button("forward.end.fill") { onSeek(count) }
+                    button("forward.end.fill", L.t("guess.forward", "Forward") + " · " + String(count)) { onSeek(count) }
                 }
                 speed
                 if let primaryAction {
@@ -423,6 +425,7 @@ struct ReplayTransport: View {
 
     private func button(
         _ symbol: String,
+        _ label: String,
         wide: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
@@ -447,5 +450,6 @@ struct ReplayTransport: View {
                 }
         }
         .buttonStyle(BrassPressStyle())
+        .accessibilityLabel(label)
     }
 }

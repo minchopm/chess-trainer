@@ -3,6 +3,7 @@ import ChessCore
 import ChessTraining
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 #if canImport(UIKit)
 import UIKit
@@ -57,21 +58,47 @@ private struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
-/// `PhotosPicker` takes its label in a sendable closure, which cannot reach
-/// main-actor state — so a `View` with no stored properties builds the label.
-private struct ChooseLabel: View {
-    var body: some View {
-        HStack(spacing: 7) {
-            BrassIcon("photo.on.rectangle", size: 14)
-            Text(L.t("photo.choose", "Choose a photo"))
-                .appFont(.body, weight: .semibold)
+/// Presents `UIDocumentPickerViewController` with `asCopy: true` from the active
+/// window's topmost view controller so Mac Catalyst receives a readable copy in
+/// its sandbox without colliding with SwiftUI sheet/cover modifiers.
+@MainActor
+private final class ImageFilePickerPresenter: NSObject, UIDocumentPickerDelegate {
+    static let shared = ImageFilePickerPresenter()
+    private var onPick: ((UIImage) -> Void)?
+
+    func present(onPick: @escaping (UIImage) -> Void) {
+        guard let presenter = Self.topViewController() else { return }
+        self.onPick = onPick
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = self
+        presenter.present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        let callback = onPick
+        onPick = nil
+        guard let url = urls.first else { return }
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        if let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+            callback?(image)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
-        .background { BrassPlateShape(cut: 10).fill(Theatre.brass.opacity(0.12)) }
-        .overlay { BrassPlateShape(cut: 10).strokeBorder(Theatre.brass.opacity(0.5), lineWidth: 0.8) }
-        .foregroundStyle(Theatre.brass)
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        onPick = nil
+    }
+
+    private static func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow)
+            ?? scenes.flatMap(\.windows).first
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        return top
     }
 }
 
@@ -121,6 +148,7 @@ struct PhotoBoardSheet: View {
     let onPlayOnBoard: (Position, PieceColor) -> Void
     let onEditPosition: (BoardVisionService.ExtractedBoard, PieceColor?) -> Void
 
+    @State private var isChoosingPhoto = false
     @State private var picked: PhotosPickerItem?
     @State private var image: UIImage?
     /// Four corners in image pixel coordinates for manual rectification.
@@ -137,49 +165,72 @@ struct PhotoBoardSheet: View {
     @State private var extracted = BoardVisionService.ExtractedBoard(pieces: [:], sideToMove: .white, castling: [])
     @State private var previewOrientation: PieceColor = .white
     @State private var visionError: BoardVisionError?
-    @State private var pasteNote: String?
     @State private var showsPaywall = false
 
     private var canUseCamera: Bool {
         !ProcessInfo.processInfo.isiOSAppOnMac && UIImagePickerController.isSourceTypeAvailable(.camera)
     }
 
+    private var prefersFilePicker: Bool {
+        #if targetEnvironment(macCatalyst)
+        true
+        #else
+        ProcessInfo.processInfo.isiOSAppOnMac
+        #endif
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                BrassHeaderButton(symbol: "xmark.circle.fill", size: 18, label: L.t("store.close", "Close")) {
+                    isPresented = false
+                }
+                .keyboardShortcut(.cancelAction)
                 Text(L.t("photo.title", "Read a board from a photo"))
                     .appFont(size: 22, weight: .semibold)
                     .foregroundStyle(Theatre.ivory)
-
-                if let result = visionResult {
-                    recognizedContent(result)
-                } else if let image {
-                    loadedPhotoContent(image)
-                } else {
-                    emptyPickerContent
-                }
-
-                Button(L.t("common.cancel", "Cancel")) { isPresented = false }
-                    .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
-                    .padding(.top, 4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let result = visionResult {
+                        recognizedContent(result)
+                    } else if let image {
+                        loadedPhotoContent(image)
+                    } else {
+                        emptyPickerContent
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .screenWidth(.reading)
         .background(Theatre.ink.ignoresSafeArea())
-        .appCover(isPresented: $isCapturing) {
-            CameraPicker { captured in
-                acceptNewImage(captured)
-            }
-            .ignoresSafeArea()
-        }
-        .appCover(isPresented: $showsPaywall) {
-            PaywallView(boardScanLimit: true)
+        // Host each modal presentation on its own sibling view so SwiftUI
+        // never lets one `.fullScreenCover` or `.photosPicker` overwrite another.
+        .background {
+            Color.clear
+                .photosPicker(isPresented: $isChoosingPhoto, selection: $picked, matching: .images)
+            Color.clear
+                .fullScreenCover(isPresented: $isCapturing) {
+                    CameraPicker { captured in
+                        acceptNewImage(captured)
+                    }
+                    .ignoresSafeArea()
+                }
+            Color.clear
+                .appCover(isPresented: $showsPaywall) {
+                    PaywallView(boardScanLimit: true)
+                }
         }
         .onChange(of: app.store.isPro) { _, isPro in
             if !isPro { isPresented = false }
-            if isPro, case .freeLimitReached = visionError {
+            if isPro, visionError?.showsUpgradeAction == true {
                 visionError = nil
             }
         }
@@ -190,58 +241,49 @@ struct PhotoBoardSheet: View {
                    let loaded = UIImage(data: data) {
                     acceptNewImage(loaded)
                 }
+                picked = nil
             }
         }
     }
 
-    // MARK: - Step 1: Pick, capture, or paste an image
+    // MARK: - Step 1: Choose or take a photo
 
     @ViewBuilder
     private var emptyPickerContent: some View {
         Card {
             Text(L.t("photo.hintAI",
-                     "Photograph a real chessboard, choose a screenshot from Photos, or paste a diagram from your clipboard. AI recognition reads the pieces, side to move, and board orientation in one tap."))
+                     "AI recognition reads the pieces, side to move, and board orientation in one tap."))
                 .appFont(.footnote)
                 .foregroundStyle(Theatre.ivoryDim)
                 .fixedSize(horizontal: false, vertical: true)
         }
 
-        if let pasteNote {
-            Text(pasteNote)
-                .appFont(.footnote)
-                .foregroundStyle(Theatre.bad)
-        }
-
         VStack(spacing: 10) {
             if canUseCamera {
-                Button {
-                    isCapturing = true
-                } label: {
-                    HStack(spacing: 8) {
-                        BrassIcon("camera.fill", size: 14)
-                        Text(L.t("photo.camera", "Take a photo"))
+                photoButton("camera.fill", L.t("photo.camera", "Take a photo")) { isCapturing = true }
+            }
+            photoButton("photo.on.rectangle", L.t("photo.choose", "Choose a photo")) {
+                if prefersFilePicker {
+                    ImageFilePickerPresenter.shared.present { loaded in
+                        acceptNewImage(loaded)
                     }
-                    .frame(maxWidth: .infinity)
+                } else {
+                    isChoosingPhoto = true
                 }
-                .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
             }
-
-            PhotosPicker(selection: $picked, matching: .images) {
-                ChooseLabel()
-            }
-
-            Button {
-                pasteFromClipboard()
-            } label: {
-                HStack(spacing: 7) {
-                    BrassIcon("doc.on.clipboard", size: 14)
-                    Text(L.t("photo.pasteImage", "Paste image"))
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(PillButtonStyle(emphasis: .ghost, usesBodySize: true))
         }
         .padding(.vertical, 8)
+    }
+
+    private func photoButton(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                BrassIcon(symbol, size: 18)
+                Text(title)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
     }
 
     // MARK: - Step 2: AI one-tap recognition or manual 4-corner crop
@@ -327,10 +369,10 @@ struct PhotoBoardSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(error.message)
                 .appFont(.footnote)
-                .foregroundStyle(error == .serviceBusy ? Theatre.ivoryDim : Theatre.ivory)
+                .foregroundStyle(error.isTransient ? Theatre.ivoryDim : Theatre.ivory)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if case .freeLimitReached = error {
+            if error.showsUpgradeAction {
                 Button {
                     showsPaywall = true
                 } label: {
@@ -506,7 +548,6 @@ struct PhotoBoardSheet: View {
         manualCropMode = false
         visionResult = nil
         visionError = nil
-        pasteNote = nil
         image = loaded
     }
 
@@ -516,25 +557,8 @@ struct PhotoBoardSheet: View {
         manualCropMode = false
         visionResult = nil
         visionError = nil
-        pasteNote = nil
         picked = nil
         image = nil
-    }
-
-    private func pasteFromClipboard() {
-        pasteNote = nil
-        if let pasted = UIPasteboard.general.image {
-            acceptNewImage(pasted)
-            return
-        }
-        for type in ["public.png", "public.jpeg", "public.tiff", "public.image"] {
-            if let data = UIPasteboard.general.data(forPasteboardType: type),
-               let pasted = UIImage(data: data) {
-                acceptNewImage(pasted)
-                return
-            }
-        }
-        pasteNote = L.t("photo.noClipboardImage", "No image was found on the clipboard.")
     }
 
     private func recognizeWithAI(_ image: UIImage) {
@@ -543,7 +567,8 @@ struct PhotoBoardSheet: View {
         isRecognizing = true
         Task {
             do {
-                let result = try await BoardVisionService.recognize(image: image)
+                let tokens = await app.store.verifiedJWS()
+                let result = try await BoardVisionService.recognize(image: image, tokens: tokens)
                 extracted = BoardVisionService.extractBoard(from: result.fen)
                 previewOrientation = result.boardOrientation
                 visionResult = result

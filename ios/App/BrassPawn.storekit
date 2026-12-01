@@ -170,7 +170,7 @@
         {
           "description": "Ubegrensede oppgaver, AI-skann og artikler",
           "displayName": "Engangskjøp",
-          "locale": "no"
+          "locale": "nb"
         },
         {
           "description": "ଅସୀମିତ ପଜଲ୍, AI ସ୍କାନ୍ ଓ ପ୍ରିମିୟମ୍ ଲେଖା",
@@ -294,251 +294,351 @@
       "localizations": [
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ar_SA",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "bn_BD",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ca",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "cs",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "da",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "de_DE",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "el",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "en_AU",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "en_CA",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "en_GB",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "en_US",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "es_ES",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "es_MX",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "fi",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "fr_CA",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "fr_FR",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "gu_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "he",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "hi",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "hr",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "hu",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "id",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "it",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ja",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "kn_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ko",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ml_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "mr_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ms",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "nl_NL",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
-          "locale": "no",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
+          "locale": "nb",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "or_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "pa_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "pl",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "pt_BR",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "pt_PT",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ro",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ru",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "sk",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "sl_SI",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "sv",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ta_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "te_IN",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "th",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "tr",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "uk",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "ur_PK",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "vi",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "zh_Hans",
           "name": "Brass Pawn Pro"
         },
         {
           "customAppName": "Brass Pawn",
+          "description": "",
+          "displayName": "Brass Pawn Pro",
           "locale": "zh_Hant",
           "name": "Brass Pawn Pro"
         }
@@ -707,7 +807,7 @@
             {
               "description": "Ubegrensede oppgaver, AI-skann og artikler",
               "displayName": "Månedlig",
-              "locale": "no"
+              "locale": "nb"
             },
             {
               "description": "ଅସୀମିତ ପଜଲ୍, AI ସ୍କାନ୍ ଓ ପ୍ରିମିୟମ୍ ଲେଖା",
@@ -974,7 +1074,7 @@
             {
               "description": "Ubegrensede oppgaver, AI-skann og artikler",
               "displayName": "Årlig",
-              "locale": "no"
+              "locale": "nb"
             },
             {
               "description": "ଅସୀମିତ ପଜଲ୍, AI ସ୍କାନ୍ ଓ ପ୍ରିମିୟମ୍ ଲେଖା",

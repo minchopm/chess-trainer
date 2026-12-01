@@ -114,8 +114,8 @@ class StockfishEngine private constructor(private val handle: Long) {
          * the APK — Stockfish reads them from files — which takes a few
          * seconds once, on first launch after an install or update.
          */
-        suspend fun shared(context: Context, onProgress: (Float) -> Unit = {}): StockfishEngine {
-            val reckless = com.artesoft.brasspawn.data.Settings.shared(context).reckless
+        suspend fun shared(context: Context, reckless: Boolean = com.artesoft.brasspawn.data.Settings.shared(context).reckless,
+                           onProgress: (Float) -> Unit = {}): StockfishEngine {
             return opening.withLock {
                 engines[reckless] ?: withContext(Dispatchers.IO) {
                     val networks = Networks.install(context.applicationContext, reckless, onProgress)

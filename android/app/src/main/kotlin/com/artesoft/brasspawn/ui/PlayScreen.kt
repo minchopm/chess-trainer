@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -12,14 +11,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.artesoft.brasspawn.chess.PieceColor
+import com.artesoft.brasspawn.training.MoveGrade
+import androidx.compose.foundation.layout.Arrangement
 import com.artesoft.brasspawn.data.Settings
 import com.artesoft.brasspawn.data.t
 import com.artesoft.brasspawn.engine.StockfishEngine
@@ -117,8 +114,7 @@ private fun PlayGame(navigator: Navigator, reset: () -> Unit) {
                         Body(t("engine.preparing", "Preparing the engine…") + "  ${(preparing * 100).toInt()}%", color = Theatre.ivoryDim)
                     }
                     !model.hasStarted -> {
-                        SetupPanel(model) { scope.launch { model.start(ready) } }
-                        ScanButton(navigator)
+                        SetupPanel(model, scan = { ScanButton(navigator, Modifier.fillMaxWidth(), fromSetup = true) }) { scope.launch { model.start(ready) } }
                     }
                     else -> {
                         Panel(Modifier.fillMaxWidth()) {
@@ -152,7 +148,7 @@ private fun PlayGame(navigator: Navigator, reset: () -> Unit) {
                                 if (summary.noSeriousErrors) Body(t("play.noSeriousErrors", "No serious errors — that is the game to build on."), size = 13, color = Theatre.ivoryDim)
                             }
                         }
-                        model.latestReview?.takeIf { model.coachingEnabled }?.let { review ->
+                        model.latestReview?.takeIf { model.coachingEnabled && model.summary == null }?.let { review ->
                             Panel(Modifier.fillMaxWidth()) {
                                 Label(t("play.coach", "Coach"))
                                 Spacer(Modifier.height(6.dp))
@@ -172,17 +168,26 @@ private fun PlayGame(navigator: Navigator, reset: () -> Unit) {
                                     Spacer(Modifier.height(4.dp))
                                     Body(review.sentence, size = 13, color = Theatre.ivoryDim)
                                 }
-                                if (grade.isMistake && review.principalVariation.isNotBlank()) {
+                                if (grade != com.artesoft.brasspawn.training.MoveGrade.BEST && review.principalVariation.isNotBlank()) {
                                     Spacer(Modifier.height(4.dp))
                                     Body(t("play.mainLine", "Main line: %@", review.principalVariation), size = 12, color = Theatre.ivoryFaint)
                                 }
                             }
                         }
-                        if (model.moves.isNotEmpty()) {
-                            Panel(Modifier.fillMaxWidth()) {
-                                Label(t("play.moves", "Moves"))
-                                Spacer(Modifier.height(6.dp))
-                                Body(moveText(model.moves.map { it.san }), style = LocalFaces.current.figures(13, Theatre.ivoryDim))
+                        Panel(Modifier.fillMaxWidth()) {
+                            Label(t("play.moves", "Moves"))
+                            model.moves.chunked(2).forEachIndexed { index, pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Body("${index + 1}.", Modifier.width(28.dp), size = 13, color = Theatre.ivoryDim)
+                                    pair.forEach { move ->
+                                        val color = when (move.grade) {
+                                            MoveGrade.INACCURACY -> Theatre.warn
+                                            MoveGrade.MISTAKE, MoveGrade.BLUNDER -> Theatre.bad
+                                            else -> Theatre.ivory
+                                        }
+                                        Body(move.san, Modifier.width(62.dp), size = 13, color = color)
+                                    }
+                                }
                             }
                         }
                     }
@@ -192,9 +197,9 @@ private fun PlayGame(navigator: Navigator, reset: () -> Unit) {
                 {
                     ActionBar {
                         if (!model.premoves.isEmpty) ChipButton(t("play.cancelPremoves", "Cancel %lld", model.premoves.count), icon = "xmark.circle", destructive = true) { model.clearQueue() }
-                        else ActionButton(t("play.takeback", "Takeback"), "arrow.uturn.backward", enabled = model.moves.size >= 2 && !model.isThinking && !model.isOver) { model.takeBack() }
+                        else ActionButton(t("play.takeback", "Takeback"), "arrow.uturn.backward", enabled = model.moves.size >= 2 && !model.isThinking) { model.takeBack() }
                         ActionButton(t("play.hint", "Hint"), "lightbulb", enabled = !model.isThinking && !model.isOver) { scope.launch { model.hint(ready) } }
-                        ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square") { showValues = !showValues }
+                        ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square", enabled = !model.isThinking) { showValues = !showValues }
                         ActionButton(t("play.newGame", "New game"), "plus.circle", primary = true, onClick = reset)
                     }
                 }
@@ -223,7 +228,7 @@ fun EvaluationBar(share: Double?, playerIsWhite: Boolean, score: String? = null)
 }
 
 @Composable
-internal fun SetupPanel(model: PlayModel, onStart: () -> Unit) {
+internal fun SetupPanel(model: PlayModel, scan: (@Composable () -> Unit)? = null, onStart: () -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
         BasicText(t("play.newGame", "New game"), style = LocalFaces.current.display(24))
         Spacer(Modifier.height(4.dp))
@@ -234,20 +239,18 @@ internal fun SetupPanel(model: PlayModel, onStart: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Label(t("play.strength", "Strength"))
             Spacer(Modifier.height(8.dp))
-            var choosing by remember { mutableStateOf(false) }
-            ChipButton(model.level.elo?.let { "${model.level.name} ($it)" } ?: model.level.name,
-                icon = "chevron.down") { choosing = !choosing }
-            if (choosing) {
-                OpponentLevel.all.forEach { level ->
-                    ChipButton(level.elo?.let { "${level.name} ($it)" } ?: level.name, Modifier.fillMaxWidth(), primary = model.level == level) {
-                        model.level = level
-                        choosing = false
-                    }
-                }
+            val levels = OpponentLevel.all
+            val index = levels.indexOf(model.level)
+            Row(Modifier.fillMaxWidth().background(Theatre.ink2, BrassPlateShape(9.dp))
+                .border(.75.dp, Theatre.brassDeep.copy(alpha = .48f), BrassPlateShape(9.dp)).padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                BrassArtworkButton("chevron.left", t("guess.back", "Back")) { model.level = levels[(index - 1 + levels.size) % levels.size] }
+                Body(model.level.elo?.let { "${model.level.name} ($it)" } ?: model.level.name,
+                    Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.Center)
+                BrassArtworkButton("chevron.right", t("guess.forward", "Forward")) { model.level = levels[(index + 1) % levels.size] }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Label(t("play.youPlay", "You play"))
         Segmented(
             listOf(t("play.white", "White"), t("play.black", "Black")),
             if (model.side == PieceColor.WHITE) 0 else 1, Modifier.fillMaxWidth(),
@@ -255,6 +258,10 @@ internal fun SetupPanel(model: PlayModel, onStart: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Toggle(t("play.coachToggle", "Coach me after every move"), model.coachingEnabled) { model.coachingEnabled = it }
         Spacer(Modifier.height(8.dp))
-        ChipButton(t("play.startGame", "Start game"), primary = true, icon = "play.fill", onClick = onStart)
+        ChipButton(t("play.startGame", "Start game"), primary = true, onClick = onStart)
+        if (scan != null) {
+            Spacer(Modifier.height(8.dp))
+            scan()
+        }
     }
 }

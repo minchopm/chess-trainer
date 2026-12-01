@@ -11,7 +11,8 @@ Android players can use a device key or connect Google Play Games. When connecte
 each clock, rankings, friend requests and friendships. Public and private games
 use the same service. For games played on the updated server, the service
 stores the participants, moves, clock readings and result. Only participants
-can retrieve their game history. On Apple devices, players can delete their online account under Multiplayer → Profile. This also removes their archived games from both participants’ histories.
+can retrieve their game history. For requests about your online data, contact
+privacy@brasspawn.com.
 
 Presence is visible to other players and expires after five minutes. You can
 turn it off under Multiplayer → Profile on Apple devices. Friend game offers expire after two minutes. On Apple devices, you can allow Brass Pawn to show your Game Center friends alongside friends added in the app. While you share your online status, the server temporarily receives hashed identifiers for those friends to verify mutual game invitations. It never reads your device contacts. Online data

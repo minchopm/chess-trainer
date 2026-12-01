@@ -10,6 +10,8 @@ import com.artesoft.brasspawn.match.MatchPacket
 import com.artesoft.brasspawn.match.MatchSession
 import com.artesoft.brasspawn.match.MatchTransport
 import com.artesoft.brasspawn.match.TimeControl
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -333,50 +335,89 @@ class OnlineModel(context: Context, private val player: String? = null) {
 
     // MARK: - Friends and lists
 
-    fun refreshFriends() {
-        val service = api ?: return
-        scope.launch {
-            runCatching { service.friends() }.onSuccess { friends = it }
-            runCatching { service.online() }.onSuccess { onlineNow = it }
+    private val friendReads = Mutex()
+    private val pendingFriends = androidx.compose.runtime.mutableStateMapOf<String, Unit>()
+    fun changingFriend(id: String) = id in pendingFriends
+
+    fun refreshFriends() { scope.launch { reloadFriends() } }
+
+    suspend fun reloadFriends(): Boolean {
+        val service = api ?: return false
+        return friendReads.withLock {
+            val loaded = try {
+                val list = service.friends()
+                if (api !== service) return@withLock false
+                friends = list
+                true
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                false // Keep the last known list when offline.
+            }
+            try {
+                val presence = service.online()
+                if (api !== service) return@withLock false
+                onlineNow = presence
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+            }
+            loaded
         }
     }
 
-    suspend fun requestByCode(code: String): Boolean {
-        val service = api ?: return false
-        return try {
-            service.requestFriend(code)
-            refreshFriends()
-            true
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            false
-        }
-    }
+    suspend fun requestByCode(code: String): Boolean = changeFriend(code) { it.requestFriend(code) }
 
     suspend fun history(offset: Int): HistoryPage? = api?.history(offset, account, alias)
 
-    fun requestFriend(player: Player) = friendCall { it.requestFriend(player.id) }
-    fun acceptFriend(player: Player) = friendCall { it.acceptFriend(player.id) }
-    fun removeFriend(player: Player) = friendCall { it.removeFriend(player.id) }
+    fun requestFriend(player: Player) { scope.launch { requestByCode(player.id) } }
+    fun acceptFriend(player: Player) { scope.launch { changeFriend(player.id) { it.acceptFriend(player.id) } } }
+    fun removeFriend(player: Player) { scope.launch { changeFriend(player.id) { it.removeFriend(player.id) } } }
 
-    private fun friendCall(call: suspend (OnlineApi) -> Unit) {
-        val service = api ?: return
-        scope.launch {
-            try {
-                call(service)
-            } catch (error: Exception) {
-                refuse(error)
-            }
-            refreshFriends()
+    private suspend fun changeFriend(id: String, action: suspend (OnlineApi) -> Unit): Boolean {
+        val service = api ?: return false
+        if (pendingFriends.put(id, Unit) != null) return false
+        try {
+            action(service)
+            reloadFriends()
+            return true
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            notice = (error as? OnlineException)?.code ?: "network"
+            return false
+        } finally {
+            pendingFriends.remove(id)
         }
     }
 
-    suspend fun leaderboard(clock: TimeControl, scope: String): Leaderboard? =
-        runCatching { api?.leaderboard(clock.minutes, scope) }.getOrNull()
+    suspend fun leaderboard(clock: TimeControl, scope: String): Leaderboard? = try {
+        api?.leaderboard(clock.minutes, scope)
+    } catch (_: Exception) {
+        currentCoroutineContext().ensureActive()
+        null
+    }
 
-    suspend fun search(nickname: String): List<Player> =
-        runCatching { api?.search(nickname) }.getOrNull().orEmpty()
+    suspend fun resolveOnlinePlayers(ids: List<String>): List<Player> {
+        val service = api ?: return emptyList()
+        return ids.chunked(100).flatMap { batch ->
+            try {
+                service.records(5, batch).values.filter { it.alias.isNotBlank() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    suspend fun search(nickname: String, clock: TimeControl): List<Player> {
+        val service = api ?: return emptyList()
+        return try {
+            service.search(nickname, clock.minutes)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 
     // MARK: - The game
 

@@ -8,25 +8,36 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.artesoft.brasspawn.BuildConfig
 import com.artesoft.brasspawn.chess.*
 import com.artesoft.brasspawn.data.*
+import com.artesoft.brasspawn.online.PlayGamesAccount
 import com.artesoft.brasspawn.training.*
 import java.util.Locale
 
@@ -42,14 +53,20 @@ fun Toggle(title: String, on: Boolean, note: String? = null, onChange: (Boolean)
             if (note != null) Body(note, size = 12, color = Theatre.ivoryFaint)
         }
         Spacer(Modifier.width(12.dp))
-        val shape = RoundedCornerShape(50)
-        Box(
-            Modifier.size(width = 48.dp, height = 28.dp).clip(shape)
-                .background(if (on) Theatre.brassDeep else Theatre.ink2)
-                .border(1.dp, if (on) Theatre.brass else Theatre.rule, shape)
-                .padding(3.dp),
-            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-        ) { Box(Modifier.size(20.dp).clip(RoundedCornerShape(50)).background(if (on) Theatre.brassHot else Theatre.ivoryDim)) }
+        val shape = androidx.compose.foundation.shape.CircleShape
+        val colors = if (on) listOf(Theatre.brassDeep, Theatre.brass) else listOf(Theatre.ink2, Theatre.ink4)
+        val offset by androidx.compose.animation.core.animateDpAsState(if (on) 25.dp else 0.dp)
+        Box(Modifier.size(54.dp, 29.dp)
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(colors), shape)
+            .border(.8.dp, if (on) Theatre.brassHot else Theatre.brassDeep, shape).padding(2.5.dp)) {
+            Box(Modifier.offset(x = offset).size(24.dp)
+                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Theatre.brassDeep, Theatre.ink2)), shape)
+                .border(1.dp, if (on) Theatre.brassHot else Theatre.brassDeep, shape), contentAlignment = Alignment.Center) {
+                rememberArt("pieces/white-pawn.png")?.let {
+                    Image(it, null, Modifier.offset(y = (-1.5).dp).size(18.dp), alpha = if (on) 1f else .42f)
+                }
+            }
+        }
     }
 }
 
@@ -64,7 +81,7 @@ private fun SettingsSection(title: String, content: @Composable ColumnScope.() -
 
 @Composable
 private fun ChoiceCard(selected: Boolean, select: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val shape = CutCornerShape(10.dp)
+    val shape = BrassPlateShape(10.dp)
     Column(Modifier.fillMaxWidth().clip(shape).background(if (selected) Theatre.brassGlow else Theatre.ink3)
         .border(1.dp, if (selected) Theatre.brass else Theatre.rule, shape)
         .selectable(selected, role = Role.RadioButton, onClick = select)
@@ -88,36 +105,10 @@ private fun <T> Gallery(values: List<T>, pieces: Boolean = false, content: @Comp
 }
 
 @Composable
-private fun SampleSquare(style: BoardStyle, light: Boolean, tone: LightTone, set: String, piece: Piece?, modifier: Modifier) {
-    val rgb = if (light) style.squares.light else style.squares.dark
-    val shade = tone.shading
-    val mix = shade.multiply
-    val color = if (light) Rgb(rgb.red * mix.red + shade.lift, rgb.green * mix.green + shade.lift,
-        rgb.blue * mix.blue + shade.lift) else rgb
-    val tint = remember(tone) {
-        val lift = shade.lift.toFloat() * 255f
-        ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-            mix.red.toFloat(),0f,0f,0f,lift, 0f,mix.green.toFloat(),0f,0f,lift,
-            0f,0f,mix.blue.toFloat(),0f,lift, 0f,0f,0f,1f,0f)))
-    }
-    Box(modifier.background(Color(color.argb)), contentAlignment = Alignment.Center) {
-        style.textures?.let { textures ->
-            rememberArt("board/" + (if (light) textures.light else textures.dark) + ".png")?.let {
-                Image(it, null, Modifier.fillMaxSize(), colorFilter = if (light) tint else null)
-            }
-        }
-        if (piece != null) {
-            val art = if (set == "glyph") remember(piece) { classicPiece(piece) } else rememberArt(pieceArt(piece, set))
-            art?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = if (piece.color == PieceColor.WHITE) tint else null) }
-        }
-    }
-}
-
-@Composable
 private fun MiniBoard(style: BoardStyle, tone: LightTone, darkSet: String, side: PieceColor) {
     Column(Modifier.clip(RoundedCornerShape(7.dp))) {
         repeat(2) { row -> Row { repeat(2) { col ->
-            SampleSquare(style, (row + col) % 2 == 0, tone, darkSet,
+            ThemedSquare(style, (row + col) % 2 == 0, tone, darkSet,
                 if (row == 1 && col == 0) Piece.of(side, PieceKind.KNIGHT) else null, Modifier.size(34.dp))
         } } }
     }
@@ -140,7 +131,6 @@ fun SettingsScreen(navigator: Navigator) {
         }
     }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
-    var showFonts by rememberSaveable { mutableStateOf(false) }
     fun change(edit: (Appearance) -> Appearance) { training.update { it.copy(appearance = edit(it.appearance)) } }
     fun volume(value: Double) {
         settings.chooseSounds(value > 0)
@@ -168,9 +158,8 @@ fun SettingsScreen(navigator: Navigator) {
                     volume(if (it) beforeMute else 0.0)
                     if (it) sound.sampleMove()
                 }
-                androidx.compose.material3.Slider(if (settings.sounds) appearance.volume.toFloat() else 0f,
-                    { volume(it.toDouble()) }, onValueChangeFinished = sound::sampleMove,
-                    colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Theatre.brassHot, activeTrackColor = Theatre.brass, inactiveTrackColor = Theatre.ink3))
+                BrassSlider(if (settings.sounds) appearance.volume.toFloat() else 0f,
+                    { volume(it.toDouble()) }, onValueChangeFinished = sound::sampleMove)
             }
             SettingsSection(t("settings.dimension", "Board")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -210,7 +199,7 @@ fun SettingsScreen(navigator: Navigator) {
                         ChoiceCard(stain == settings.darkSet, { settings.chooseDarkSet(stain); change { it.copy(pieces = set) } }) {
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))) {
                                 listOf(PieceKind.KING, PieceKind.KNIGHT, PieceKind.KNIGHT, PieceKind.KING).forEachIndexed { file, kind ->
-                                    SampleSquare(appearance.board, file % 2 == 0, appearance.lightTone, stain,
+                                    ThemedSquare(appearance.board, file % 2 == 0, appearance.lightTone, stain,
                                         Piece.of(if (file < 2) PieceColor.WHITE else PieceColor.BLACK, kind), Modifier.weight(1f).aspectRatio(1f))
                                 }
                             }
@@ -246,25 +235,75 @@ fun SettingsScreen(navigator: Navigator) {
                 }
             }
             SettingsSection(t("settings.font", "Application font")) {
-                ChipButton(appearance.typeface.displayName, Modifier.fillMaxWidth(), icon = "chevron.down") { showFonts = !showFonts }
-                if (showFonts) AppTypeface.entries.forEach { typeface ->
-                    ChipButton(typeface.displayName, Modifier.fillMaxWidth(), primary = typeface == appearance.typeface) {
-                        change { it.copy(typeface = typeface) }; showFonts = false
-                    }
-                }
+                TypefaceChoice(appearance.typeface) { choice -> change { it.copy(typeface = choice) } }
             }
             SettingsSection(t("settings.language", "Language")) {
                 val chosen = Strings.selection(context)
                 ChipButton(if (chosen.isEmpty()) t("settings.systemLanguage", "System default") else Locale.forLanguageTag(chosen).getDisplayName(Locale.forLanguageTag(chosen)),
                     Modifier.fillMaxWidth(), icon = "chevron.down") { showLanguages = true }
             }
-            ChipButton(t("settings.title", "Profile"), Modifier.fillMaxWidth(), icon = "person.2.fill") { navigator.open(Destination.PROFILE) }
+            key(PlayGamesAccount.player) { OnlineProfileSettings() }
             SettingsSection(t("about.about", "About")) {
                 ChipButton(t("about.licencesAndContact", "Licences, credits and how to get in touch"), Modifier.fillMaxWidth(), icon = "doc.text") { navigator.open(Destination.ABOUT) }
             }
         }
     }
     if (showLanguages) LanguagePicker { showLanguages = false }
+}
+
+@Composable
+private fun TypefaceChoice(current: AppTypeface, select: (AppTypeface) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shape = BrassPlateShape(10.dp)
+    val faces = LocalFaces.current
+    val label = t("settings.font", "Application font")
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = maxWidth
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
+            .background(if (open) Theatre.ink4 else Theatre.ink3)
+            .border(if (open) 1.2.dp else .8.dp, if (open) Theatre.brassHot else Theatre.brassDeep.copy(alpha = .62f), shape)
+            .clickable(role = Role.Button) { open = !open }
+            .semantics { contentDescription = label; stateDescription = current.displayName }
+            .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Body(current.displayName, Modifier.weight(1f), style = faces.body(15, weight = FontWeight.SemiBold))
+            BrassIcon("chevron.down", 16.dp, Modifier.rotate(if (open) 180f else 0f))
+        }
+        if (open) {
+            val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+            val placement = remember(gap) {
+                object : PopupPositionProvider {
+                    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                        val above = anchorBounds.top - gap - popupContentSize.height
+                        val below = anchorBounds.bottom + gap
+                        val y = if (above >= 0 || below + popupContentSize.height > windowSize.height) above else below
+                        return IntOffset(anchorBounds.left.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
+                            y.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)))
+                    }
+                }
+            }
+            Popup(placement, onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+                Column(Modifier.width(width).clip(shape).background(Theatre.ink2)
+                    .border(.8.dp, Theatre.brassDeep, shape).verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+                    AppTypeface.entries.forEachIndexed { index, option ->
+                        val chosen = option == current
+                        val family = when (option) {
+                            AppTypeface.SYSTEM -> FontFamily.Default
+                            AppTypeface.CORMORANT_GARAMOND -> faces.serif
+                            AppTypeface.JET_BRAINS_MONO -> faces.mono
+                        }
+                        if (index > 0) Spacer(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(.5.dp).background(Theatre.brassDeep.copy(alpha = .35f)))
+                        Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).selectable(chosen, role = Role.RadioButton) {
+                            select(option)
+                            open = false
+                        }.padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+                            Body(option.displayName, style = faces.body(15, if (chosen) Theatre.brassHot else Theatre.ivoryDim,
+                                if (chosen) FontWeight.SemiBold else FontWeight.Normal).copy(fontFamily = family))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -283,7 +322,7 @@ private fun LanguagePicker(close: () -> Unit) {
     val results = (listOf(Triple("", system, system)) + languages).filter { (tag, local, translated) ->
         listOf(tag, local, translated).any { it.contains(query.trim(), ignoreCase = true) }
     }
-    Dialog(onDismissRequest = close) {
+    BrassDialog(onDismissRequest = close) {
         Panel(Modifier.fillMaxWidth().fillMaxHeight(.84f)) {
             Label(t("settings.language", "Language"))
             Spacer(Modifier.height(10.dp))

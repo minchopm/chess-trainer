@@ -156,10 +156,20 @@ fun RushScreen(navigator: Navigator) {
                     }
                 }, panel = {
                     Panel(Modifier.fillMaxWidth()) {
-                        Body("%d:%02d".format(remaining / 60, remaining % 60), style = LocalFaces.current.figures(28, if (remaining <= 30) Theatre.bad else Theatre.ivory))
-                        Body(t("rush.solved", "Solved") + "   ${r.solved} / ${r.settings.target}")
-                        Body(t("rush.remainingMisses", "Mistakes remaining: %lld", RushRun.allowedMisses - r.missed), size = 13)
-                        flash?.let { (solved, message) -> Body(message, color = if (solved) Theatre.good else Theatre.bad) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Body("%d:%02d".format(remaining / 60, remaining % 60), style = LocalFaces.current.figures(34, if (remaining <= 30) Theatre.bad else Theatre.ivory))
+                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                Body("${r.solved} / ${r.settings.target}", style = LocalFaces.current.figures(22, Theatre.ivory))
+                                Body(t("rush.remainingMisses", "Mistakes remaining: %lld", RushRun.allowedMisses - r.missed), size = 13)
+                            }
+                        }
+                        flash?.let { (solved, message) ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                BrassIcon(if (solved) "checkmark.circle.fill" else "xmark.circle.fill", 18.dp)
+                                Body(message, color = if (solved) Theatre.good else Theatre.bad)
+                            }
+                        }
+                        Body(t("common.sideToPlay", "%@ to play", com.artesoft.brasspawn.match.L.color(side)))
                     }
                 }, controls = {
                     ChipButton(t("rush.endRun", "End run"), icon = "stop.circle", destructive = true) { finish(r) }
@@ -167,18 +177,29 @@ fun RushScreen(navigator: Navigator) {
             }
         }
         run?.takeIf { finished }?.let { result ->
-            TrainingModal {
-                Body(when {
-                    result.completedTarget -> t("rush.allDone", "All %lld done", result.settings.target)
-                    result.endedByMisses -> t("rush.threeMisses", "Three misses")
-                    else -> t("rush.time", "Time")
-                }, style = LocalFaces.current.display(26))
-                Body(t("progress.solved", "Solved") + "   " + result.solved)
-                Body(t("rush.bestStreak", "Best streak") + "   " + result.bestStreak)
-                Body(t("rush.missed", "Missed") + "   " + result.missed)
-                if (result.solved > previousBest) Body(t("rush.newPersonalBest", "New personal best"), color = Theatre.brass)
-                ChipButton(t("common.tryAgain", "Try again"), primary = true, onClick = ::start)
-                ChipButton(t("common.back", "Back")) { finished = false; run = null }
+            TrainingModal(tint = if (result.completedTarget) Theatre.warn else Theatre.brass) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    BrassIcon(if (result.completedTarget) "trophy.fill" else "flag.checkered", 34.dp)
+                    Body(when {
+                        result.completedTarget -> t("rush.allDone", "All %lld done", result.settings.target)
+                        result.endedByMisses -> t("rush.threeMisses", "Three misses")
+                        else -> t("rush.time", "Time")
+                    }, style = LocalFaces.current.display(26))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf(result.solved to t("progress.solved", "Solved"), result.bestStreak to t("rush.bestStreak", "Best streak"),
+                        result.missed to t("rush.missed", "Missed")).forEach { (count, label) ->
+                        Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Body(count.toString(), size = 22)
+                            Body(label, size = 13, color = Theatre.ivoryDim)
+                        }
+                    }
+                }
+                if (result.solved >= previousBest) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BrassIcon("sparkles", 20.dp)
+                    Body(t("rush.newPersonalBest", "New personal best"), color = Theatre.warn)
+                }
+                ChipButton(t("common.tryAgain", "Try again"), Modifier.fillMaxWidth(), primary = true, onClick = ::start)
             }
         }
     }

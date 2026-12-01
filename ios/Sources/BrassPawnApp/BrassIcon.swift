@@ -13,7 +13,8 @@ struct BrassIcon: View {
 
     var body: some View {
         let forward = name == "chevron.forward"
-        let directional = forward || name == "chevron.backward"
+        let directional = forward || name == "chevron.backward" || name == "backward.fill" ||
+            name == "forward.fill" || name == "backward.end.fill" || name == "forward.end.fill"
         Image(forward ? "chevron.right" : name)
             .resizable()
             .renderingMode(.original)

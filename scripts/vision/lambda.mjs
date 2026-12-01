@@ -75,6 +75,15 @@ export const handler = async (event) => {
     return reply(400, { error: 'invalid_json' });
   }
 
+  if (event.rawPath === '/subscription') {
+    try {
+      const purchase = await verifyPlayPurchase('brasspawn_pro', body?.playPurchaseToken);
+      return purchase.subscription ? reply(200, purchase.subscription) : reply(403, { error: 'purchase_required' });
+    } catch {
+      return reply(503, { error: 'purchase_verification_unavailable' });
+    }
+  }
+
   const image = cleanBase64Image(body?.imageBase64);
   if (!image) {
     return reply(400, { error: 'invalid_image' });

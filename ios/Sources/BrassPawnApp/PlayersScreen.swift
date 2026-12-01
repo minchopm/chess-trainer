@@ -431,7 +431,7 @@ struct PeopleScreen: View {
         Panel(padding: 6) {
             LazyVStack(spacing: 0) {
                 ForEach(list) { player in
-                    let row = PlayerRow(player: player, showsRank: showsRank,
+                    let row = PlayerRow(player: player, showsRank: showsRank, showsPresence: kind != .ranks,
                                         friendship: friendship(player), busy: busy.contains(player.id))
                     if boards.friendState(of: player) == .friend, !app.service.gameCenterFriendIDs.contains(player.id) {
                         PlayerActionsRow(alias: player.alias, title: L.t("online.removeFriend", "Remove friend"), action: {
@@ -486,6 +486,7 @@ struct PlayerRow: View {
     @Environment(AppModel.self) private var app
     let player: BoardPlayer
     let showsRank: Bool
+    var showsPresence = true
     var friendship: Friendship? = nil
     var busy = false
 
@@ -493,7 +494,6 @@ struct PlayerRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 11) {
                 playerInfo
-                if !hasRequest { actions }
             }
             if hasRequest {
                 HStack(spacing: 8) { actions }
@@ -538,7 +538,7 @@ struct PlayerRow: View {
                         .accessibilityLabel(L.t("online.friend", "Friend"))
                 }
             }
-            if let line = app.boards.status(of: player)?.label ?? (app.boards.friendState(of: player) == .friend ? L.t("online.friendOffline", "Offline") : seen) {
+            if showsPresence, let line = app.boards.status(of: player)?.label ?? (app.boards.friendState(of: player) == .friend ? L.t("online.friendOffline", "Offline") : seen) {
                 HStack(spacing: 5) {
                     Circle()
                         .fill(dot)
@@ -551,6 +551,7 @@ struct PlayerRow: View {
             }
         }
         Spacer(minLength: 6)
+        if !hasRequest { actions }
         if let rating = player.rating {
             Text(verbatim: "\(rating)")
                 .appFont(size: 16, weight: .semibold)

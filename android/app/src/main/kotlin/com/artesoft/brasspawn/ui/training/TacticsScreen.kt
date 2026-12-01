@@ -62,7 +62,7 @@ import com.artesoft.brasspawn.ui.ActionBar
 import com.artesoft.brasspawn.ui.ActionButton
 import com.artesoft.brasspawn.ui.BoardArrow
 import com.artesoft.brasspawn.ui.BoardColors
-import com.artesoft.brasspawn.ui.BrassArtworkButton
+import com.artesoft.brasspawn.ui.ReplayScreen
 import com.artesoft.brasspawn.ui.BoardRing
 import com.artesoft.brasspawn.ui.Body
 import com.artesoft.brasspawn.ui.BrassIcon
@@ -115,12 +115,6 @@ class TacticsModel(context: Context) {
 
     data class Outcome(val solved: Boolean, val usedHint: Boolean)
 
-    data class ReplayPly(
-        val position: Position,
-        val lastMove: Pair<Square, Square>?,
-        val description: String?,
-    )
-
     var puzzle by mutableStateOf<Puzzle?>(null)
         private set
     var reason by mutableStateOf<SelectionReason>(SelectionReason.Level)
@@ -142,13 +136,6 @@ class TacticsModel(context: Context) {
     var isReplying by mutableStateOf(false)
         private set
 
-    var replaySteps by mutableStateOf<List<ReplayPly>>(emptyList())
-        private set
-    var isReplaying by mutableStateOf(false)
-        private set
-    var replayIndex by mutableIntStateOf(0)
-        private set
-
     private var step = 0
     private var mistakes = 0
     private var aidUsed = false
@@ -157,14 +144,8 @@ class TacticsModel(context: Context) {
 
     val orientation: PieceColor get() = puzzle?.sideToMove ?: PieceColor.WHITE
 
-    val displayPosition: Position
-        get() = if (isReplaying && replayIndex in replaySteps.indices) replaySteps[replayIndex].position else position
-
-    val displayLastMove: Pair<Square, Square>?
-        get() = if (isReplaying && replayIndex in replaySteps.indices) replaySteps[replayIndex].lastMove else lastMove
-
     val legalMoves: List<Move>
-        get() = if (puzzle != null && !isFinished && !isReplying && !isReplaying) position.legalMoves() else emptyList()
+        get() = if (puzzle != null && !isFinished && !isReplying) position.legalMoves() else emptyList()
 
     val wrongFeedback: Feedback?
         get() = feedback?.takeIf { completion == null && it.tone == FeedbackTone.WRONG }
@@ -215,9 +196,6 @@ class TacticsModel(context: Context) {
         hintLevel = 0
         isFinished = false
         isReplying = false
-        isReplaying = false
-        replaySteps = emptyList()
-        replayIndex = 0
         feedback = null
         completion = null
         rings = emptyList()
@@ -279,7 +257,6 @@ class TacticsModel(context: Context) {
         hintLevel = 0
         isFinished = false
         isReplying = false
-        isReplaying = false
         feedback = null
         completion = null
         rings = emptyList()
@@ -315,23 +292,6 @@ class TacticsModel(context: Context) {
 
     fun attachRatingDelta(before: Int, after: Int) {
         completion = completion?.copy(ratingDelta = before to after)
-    }
-
-    fun startSolutionReplay() {
-        val steps = buildReplaySteps()
-        if (steps.isEmpty()) return
-        replaySteps = steps
-        replayIndex = 0
-        isReplaying = true
-    }
-
-    fun closeSolutionReplay() {
-        isReplaying = false
-    }
-
-    fun stepReplay(to: Int) {
-        if (replaySteps.isEmpty()) return
-        replayIndex = to.coerceIn(0, replaySteps.lastIndex)
     }
 
     private fun registerWrongMove(move: Move) {
@@ -477,21 +437,6 @@ class TacticsModel(context: Context) {
         return lines
     }
 
-    private fun buildReplaySteps(): List<ReplayPly> {
-        val current = puzzle ?: return emptyList()
-        var replay = Position.fromFen(current.fen) ?: return emptyList()
-        val steps = mutableListOf(ReplayPly(replay, null, null))
-        for (uci in current.solution) {
-            val legal = Move.fromUci(uci)?.let(replay::legalMove) ?: break
-            val san = replay.san(legal)
-            val source = replay
-            replay = replay.make(legal)
-            val desc = MoveDescription.detailedSentence(san = san, move = legal, position = source, resulting = replay)
-            steps.add(ReplayPly(replay, legal.from to legal.to, desc))
-        }
-        return steps
-    }
-
     companion object {
         fun motifsFirst(themes: List<String>): List<String> =
             (themes.filter(Themes::isMotif) + themes.filterNot(Themes::isMotif)).take(7)
@@ -552,27 +497,33 @@ fun TacticsScreen(navigator: Navigator) {
         model.completion?.verdict == TacticsModel.Verdict.SUCCESS
 
     LaunchedEffect(model.completion, skipsSummary) {
-        if (skipsSummary && !model.isReplaying) {
+        if (skipsSummary) {
             delay(900)
-            if (skipsSummary && !model.isReplaying) nextPuzzle()
+            nextPuzzle()
         }
     }
 
-    if (model.isReplaying) {
-        BackHandler { model.closeSolutionReplay() }
-    } else if (model.wrongFeedback != null) {
+    var showsReplay by remember(model.puzzle?.id) { mutableStateOf(false) }
+    val replayPuzzle = model.puzzle
+    if (showsReplay && replayPuzzle != null) {
+        val close = { showsReplay = false }
+        BackHandler(onBack = close)
+        val moves = remember(replayPuzzle) {
+            "[FEN \"" + replayPuzzle.fen + "\"]\n\n" + replayPuzzle.solution.joinToString(" ")
+        }
+        ReplayScreen(t("tactics.solutionTitle", "Solution"), moves, navigator, close, allowContinue = false) {
+            Body(t("common.sideToPlay", "%@ to play", L.color(replayPuzzle.sideToMove)))
+        }
+        return
+    }
+    if (model.wrongFeedback != null) {
         BackHandler { model.dismissWrongFeedback() }
     }
 
     Box(Modifier.fillMaxSize()) {
         Screen(
             title = t("progress.tactics", "Tactics"),
-            onBack = {
-                when {
-                    model.isReplaying -> model.closeSolutionReplay()
-                    else -> navigator.back()
-                }
-            },
+            onBack = navigator::back,
         ) {
             com.artesoft.brasspawn.ui.Segmented(listOf(t("common.practice", "Practice"), t("progress.rush", "Rush")), 0) {
                 if (it == 1) navigator.open(com.artesoft.brasspawn.ui.Destination.RUSH)
@@ -584,16 +535,16 @@ fun TacticsScreen(navigator: Navigator) {
                             name = t("tactics.puzzle", "Puzzle"),
                             rating = model.puzzle?.rating,
                             color = model.orientation.opponent,
-                            position = model.displayPosition,
+                            position = model.position,
                         )
                         Spacer(Modifier.height(6.dp))
                         ChessBoard(
-                            position = model.displayPosition,
+                            position = model.position,
                             orientation = model.orientation,
                             legalMoves = model.legalMoves,
-                            lastMove = model.displayLastMove,
-                            rings = if (model.isReplaying) emptyList() else model.rings,
-                            arrows = if (model.isReplaying) emptyList() else model.arrows,
+                            lastMove = model.lastMove,
+                            rings = model.rings,
+                            arrows = model.arrows,
                             showCoordinates = settings.coordinates,
                             darkSet = settings.darkSet,
                             showValues = showValues,
@@ -605,7 +556,7 @@ fun TacticsScreen(navigator: Navigator) {
                             name = t("tactics.you", "You"),
                             rating = store.progress.rating(TrainingMode.TACTICS),
                             color = model.orientation,
-                            position = model.displayPosition,
+                            position = model.position,
                         )
                     }
                 },
@@ -616,8 +567,6 @@ fun TacticsScreen(navigator: Navigator) {
                             isLoaded = store.isLibraryLoaded,
                             what = t("progress.tacticsPuzzles", "Tactics puzzles").lowercase(),
                         )
-                    } else if (model.isReplaying) {
-                        SolutionReplayPanel(model = model, puzzle = puzzle)
                     } else {
                         Panel(Modifier.fillMaxWidth()) {
                             BasicText(model.prompt, style = LocalFaces.current.display(23))
@@ -657,39 +606,28 @@ fun TacticsScreen(navigator: Navigator) {
                     }
                 },
                 controls = {
-                    if (model.isReplaying) {
-                        val atStart = model.replayIndex <= 0
-                        val atEnd = model.replayIndex >= model.replaySteps.lastIndex
-                        ActionBar {
-                            BrassArtworkButton("backward.end.fill", t("board.startOver", "Start over"), !atStart, directional = true) { model.stepReplay(0) }
-                            BrassArtworkButton("backward.frame", t("guess.back", "Back"), !atStart, directional = true) { model.stepReplay(model.replayIndex - 1) }
-                            BrassArtworkButton("forward.frame", t("guess.forward", "Forward"), !atEnd, directional = true) { model.stepReplay(model.replayIndex + 1) }
-                            ActionButton(t("tactics.nextPuzzle", "Next puzzle"), "forward.end", primary = true) { nextPuzzle() }
+                    ActionBar {
+                        ActionButton(
+                            title = t("tactics.hint", "Hint"),
+                            icon = "lightbulb",
+                            enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
+                        ) { if (canAttempt()) model.requestHint() }
+                        ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square",
+                            enabled = model.puzzle != null && !model.isFinished && !model.isReplying) {
+                            if (showValues) showValues = false else if (canAttempt()) { model.noteAidUsed(); showValues = true }
                         }
-                    } else {
-                        ActionBar {
-                            ActionButton(
-                                title = t("tactics.hint", "Hint"),
-                                icon = "lightbulb",
-                                enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
-                            ) { if (canAttempt()) model.requestHint() }
-                            ActionButton(if (showValues) t("common.hide", "Hide") else t("common.values", "Values"), "number.square",
-                                enabled = model.puzzle != null && !model.isFinished && !model.isReplying) {
-                                if (showValues) showValues = false else if (canAttempt()) { model.noteAidUsed(); showValues = true }
-                            }
-                            ActionButton(
-                                title = t("tactics.solution", "Solution"),
-                                icon = "eye",
-                                enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
-                            ) { if (canAttempt()) recordOutcome(model.revealSolution()) }
-                            ActionButton(
-                                title = if (model.isFinished) t("tactics.nextPuzzle", "Next puzzle") else if (com.artesoft.brasspawn.data.Billing.shared(context).hasAccess) t("tactics.skip", "Skip") else t("tactics.skipRemaining", "Skip · %lld", store.progress.freeTacticsSkipsRemaining()),
-                                icon = "forward.end",
-                                primary = true,
-                                enabled = model.puzzle != null && !model.isReplying && (model.isFinished || com.artesoft.brasspawn.data.Billing.shared(context).hasAccess || store.progress.freeTacticsSkipsRemaining() > 0),
-                            ) {
-                                if (model.isFinished || store.useTacticsSkip()) nextPuzzle()
-                            }
+                        ActionButton(
+                            title = t("tactics.solution", "Solution"),
+                            icon = "eye",
+                            enabled = model.puzzle != null && !model.isFinished && !model.isReplying,
+                        ) { if (canAttempt()) recordOutcome(model.revealSolution()) }
+                        ActionButton(
+                            title = if (model.isFinished) t("tactics.nextPuzzle", "Next puzzle") else if (com.artesoft.brasspawn.data.Billing.shared(context).hasAccess) t("tactics.skip", "Skip") else t("tactics.skipRemaining", "Skip · %lld", store.progress.freeTacticsSkipsRemaining()),
+                            icon = "forward.end",
+                            primary = true,
+                            enabled = model.puzzle != null && !model.isReplying && (model.isFinished || com.artesoft.brasspawn.data.Billing.shared(context).hasAccess || store.progress.freeTacticsSkipsRemaining() > 0),
+                        ) {
+                            if (model.isFinished || store.useTacticsSkip()) nextPuzzle()
                         }
                     }
                 },
@@ -715,37 +653,18 @@ fun TacticsScreen(navigator: Navigator) {
         }
 
         val completion = model.completion
-        if (completion != null && !model.isReplaying && !skipsSummary) {
+        if (completion != null && !skipsSummary) {
             CompletionModal(
                 completion = completion,
                 showsSummary = store.progress.appearance.showsCompletionSummary,
                 onToggleSummary = { keep ->
                     store.update { it.copy(appearance = it.appearance.copy(showsCompletionSummary = keep)) }
                 },
-                onWatchSolution = model::startSolutionReplay,
+                onWatchSolution = { showsReplay = true },
                 onRetry = model::retry,
                 onNext = ::nextPuzzle,
             )
         }
-    }
-}
-
-@Composable
-private fun SolutionReplayPanel(model: TacticsModel, puzzle: Puzzle) {
-    Panel(Modifier.fillMaxWidth()) {
-        BasicText(t("tactics.solutionTitle", "Solution"), style = LocalFaces.current.display(22))
-        Spacer(Modifier.height(4.dp))
-        Body(model.notation(), style = LocalFaces.current.figures(13, Theatre.brassHot))
-        val stepDesc = model.replaySteps.getOrNull(model.replayIndex)?.description
-        if (stepDesc != null) {
-            Spacer(Modifier.height(6.dp))
-            Body(stepDesc, size = 13, color = Theatre.ivoryDim)
-        }
-    }
-    Panel(Modifier.fillMaxWidth()) {
-        Label(t("tactics.themes", "Themes"))
-        Spacer(Modifier.height(8.dp))
-        TagRow(tags = TacticsModel.motifsFirst(puzzle.themes).map(Themes::readable))
     }
 }
 

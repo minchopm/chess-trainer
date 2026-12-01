@@ -30,6 +30,8 @@ icons = {
     "star": ("", star),
     "star.fill": (star, ""),
     "person.2.fill": ("M53 21A7 7 0 1 1 39 21 7 7 0 1 1 53 21ZM40 48Q40 37 34 33Q53 25 59 48Z" + person, ""),
+    "person.crop.circle.fill": ("M39 23A7 7 0 1 1 25 23 7 7 0 1 1 39 23ZM16 46Q18 34 32 34Q46 34 48 46Q32 59 16 46Z", "M57 32A25 25 0 1 1 7 32 25 25 0 1 1 57 32Z"),
+    "gamecontroller.fill": ("M9 24Q11 14 21 15L28 18H36L43 15Q53 14 55 24L60 44Q61 51 55 51Q51 52 43 41H21Q13 52 9 51Q3 51 4 44Z", "M14 28H26M20 22V34M41 30H42M48 24H49"),
     "person.badge.plus": (person, "M37 37H58M47 27V48"),
     "person.badge.minus": (person, "M37 37H58"),
     "envelope": ("M6 15H58V49H6Z", "M8 18 32 36 56 18M8 47 23 33M56 47 41 33"),

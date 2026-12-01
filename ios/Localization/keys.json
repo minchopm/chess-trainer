@@ -1,41 +1,5 @@
 [
  {
-  "key": "online.friendOffline",
-  "english": "Offline",
-  "files": [
-   "OnlineScreen.swift",
-   "PlayersScreen.swift"
-  ]
- },
- {
-  "key": "online.gcFriendAccess",
-  "english": "Check friend access in your Game Center privacy settings.",
-  "files": [
-   "OnlineService.swift"
-  ]
- },
- {
-  "key": "online.inviteFriends",
-  "english": "Invite friends",
-  "files": [
-   "OnlineScreen.swift"
-  ]
- },
- {
-  "key": "online.createRoom",
-  "english": "Create room",
-  "files": [
-   "OnlineScreen.swift"
-  ]
- },
- {
-  "key": "online.privateLobby",
-  "english": "Private lobby",
-  "files": [
-   "PlayTab.swift"
-  ]
- },
- {
   "key": "about.about",
   "english": "About",
   "files": [
@@ -2127,11 +2091,39 @@
   ]
  },
  {
+  "key": "online.copied",
+  "english": "Copied",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.copy",
+  "english": "Copy",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.createRoom",
+  "english": "Create room",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
   "key": "online.decline",
   "english": "Decline",
   "files": [
    "OnlineScreen.swift",
    "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.declineInvitation",
+  "english": "Decline invitation?",
+  "files": [
+   "OnlineScreen.swift"
   ]
  },
  {
@@ -2184,48 +2176,6 @@
   ]
  },
  {
-  "key": "online.friendInvite",
-  "english": "%1$@ invites you to a %2$@ game.",
-  "files": [
-   "RootView.swift"
-  ]
- },
- {
-  "key": "online.yourCode",
-  "english": "Your code",
-  "files": [
-   "PlayersScreen.swift"
-  ]
- },
- {
-  "key": "online.copy",
-  "english": "Copy",
-  "files": [
-   "PlayersScreen.swift"
-  ]
- },
- {
-  "key": "online.copied",
-  "english": "Copied",
-  "files": [
-   "PlayersScreen.swift"
-  ]
- },
- {
-  "key": "online.yourFriends",
-  "english": "Your friends",
-  "files": [
-   "PlayersScreen.swift"
-  ]
- },
- {
-  "key": "online.received",
-  "english": "Received",
-  "files": [
-   "PlayersScreen.swift"
-  ]
- },
- {
   "key": "online.friendCode",
   "english": "Friend code",
   "files": [
@@ -2233,16 +2183,17 @@
   ]
  },
  {
-  "key": "online.noRequests",
-  "english": "No pending requests.",
+  "key": "online.friendInvite",
+  "english": "%1$@ invites you to a %2$@ game.",
   "files": [
-   "PlayersScreen.swift"
+   "RootView.swift"
   ]
  },
  {
-  "key": "online.requestFailed",
-  "english": "Couldn’t send the request. Check the code and try again.",
+  "key": "online.friendOffline",
+  "english": "Offline",
   "files": [
+   "OnlineScreen.swift",
    "PlayersScreen.swift"
   ]
  },
@@ -2294,10 +2245,24 @@
   "files": []
  },
  {
+  "key": "online.gameInvitation",
+  "english": "Game invitation",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
   "key": "online.gameSummary",
   "english": "%@ · %@ · you are %@",
   "files": [
    "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.gcFriendAccess",
+  "english": "Check friend access in your Game Center privacy settings.",
+  "files": [
+   "OnlineService.swift"
   ]
  },
  {
@@ -2347,6 +2312,13 @@
   "key": "online.inviteExplanation",
   "english": "Send a link. Whoever opens it can play a few tactics straight away, with or without the app, and the invitation waits for them here.",
   "files": []
+ },
+ {
+  "key": "online.inviteFriends",
+  "english": "Invite friends",
+  "files": [
+   "OnlineScreen.swift"
+  ]
  },
  {
   "key": "online.inviteMessage",
@@ -2409,6 +2381,20 @@
   "english": "Joining %@…",
   "files": [
    "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.kickGuest",
+  "english": "Remove from room",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.leaveRoom",
+  "english": "Leave room",
+  "files": [
+   "OnlineScreen.swift"
   ]
  },
  {
@@ -2493,6 +2479,13 @@
   "english": "No opponent was found.",
   "files": [
    "GameCenterMatchmaker.swift"
+  ]
+ },
+ {
+  "key": "online.noRequests",
+  "english": "No pending requests.",
+  "files": [
+   "PlayersScreen.swift"
   ]
  },
  {
@@ -2633,6 +2626,14 @@
   ]
  },
  {
+  "key": "online.playerActions",
+  "english": "Actions for %@",
+  "files": [
+   "OnlineScreen.swift",
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.players",
   "english": "Players",
   "files": [
@@ -2668,6 +2669,13 @@
   ]
  },
  {
+  "key": "online.privateLobby",
+  "english": "Private lobby",
+  "files": [
+   "PlayTab.swift"
+  ]
+ },
+ {
   "key": "online.rankEmptyMe",
   "english": "Play a rated game on this clock to get a place.",
   "files": [
@@ -2686,6 +2694,13 @@
   "english": "Rating %1$@ → %2$lld",
   "files": [
    "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.received",
+  "english": "Received",
+  "files": [
+   "PlayersScreen.swift"
   ]
  },
  {
@@ -2731,6 +2746,13 @@
   ]
  },
  {
+  "key": "online.requestFailed",
+  "english": "Couldn’t send the request. Check the code and try again.",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.requestSent",
   "english": "Request sent",
   "files": [
@@ -2749,6 +2771,20 @@
   "english": "Resign this game?",
   "files": [
    "PlayTab.swift"
+  ]
+ },
+ {
+  "key": "online.roomNotReady",
+  "english": "Not ready",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.roomReady",
+  "english": "Ready",
+  "files": [
+   "OnlineScreen.swift"
   ]
  },
  {
@@ -2891,6 +2927,27 @@
   ]
  },
  {
+  "key": "online.withdrawInvitation",
+  "english": "Withdraw invitation",
+  "files": [
+   "OnlineScreen.swift"
+  ]
+ },
+ {
+  "key": "online.yourCode",
+  "english": "Your code",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
+  "key": "online.yourFriends",
+  "english": "Your friends",
+  "files": [
+   "PlayersScreen.swift"
+  ]
+ },
+ {
   "key": "online.yourPlace",
   "english": "Your place",
   "files": [
@@ -2976,9 +3033,16 @@
  },
  {
   "key": "photo.hintAI",
-  "english": "Photograph a real chessboard, choose a screenshot from Photos, or paste a diagram from your clipboard. AI recognition reads the pieces, side to move, and board orientation in one tap.",
+  "english": "AI recognition reads the pieces, side to move, and board orientation in one tap.",
   "files": [
    "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.imageTooLarge",
+  "english": "That image is too large to scan. Try a smaller photo or screenshot.",
+  "files": [
+   "BoardVisionService.swift"
   ]
  },
  {
@@ -3021,6 +3085,20 @@
   "english": "Play on Board",
   "files": [
    "PhotoBoardSheet.swift"
+  ]
+ },
+ {
+  "key": "photo.purchaseRequired",
+  "english": "Brass Pawn Pro is required for AI board recognition.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
+  "key": "photo.purchaseVerificationFailed",
+  "english": "Could not verify your Brass Pawn Pro access right now. Please try again in a moment.",
+  "files": [
+   "BoardVisionService.swift"
   ]
  },
  {
@@ -3068,6 +3146,13 @@
  {
   "key": "photo.serviceBusy",
   "english": "Board recognition is busy right now. Please try again in a moment.",
+  "files": [
+   "BoardVisionService.swift"
+  ]
+ },
+ {
+  "key": "photo.serviceUnavailable",
+  "english": "Board recognition is temporarily unavailable. Please try again in a moment.",
   "files": [
    "BoardVisionService.swift"
   ]
@@ -3297,6 +3382,13 @@
   ]
  },
  {
+  "key": "play.local",
+  "english": "Local game",
+  "files": [
+   "MenuScreen.swift"
+  ]
+ },
+ {
   "key": "play.mainLine",
   "english": "Main line: %@",
   "files": [
@@ -3368,6 +3460,13 @@
   ]
  },
  {
+  "key": "play.privateGame",
+  "english": "Private game",
+  "files": [
+   "PlayTab.swift"
+  ]
+ },
+ {
   "key": "play.scanBoard",
   "english": "Scan a board from photo",
   "files": [
@@ -3414,20 +3513,6 @@
   "english": "The queue was dropped — the engine's move made it impossible.",
   "files": [
    "PlayScreen.swift"
-  ]
- },
- {
-  "key": "play.local",
-  "english": "Local game",
-  "files": [
-   "MenuScreen.swift"
-  ]
- },
- {
-  "key": "play.privateGame",
-  "english": "Private game",
-  "files": [
-   "PlayTab.swift"
   ]
  },
  {

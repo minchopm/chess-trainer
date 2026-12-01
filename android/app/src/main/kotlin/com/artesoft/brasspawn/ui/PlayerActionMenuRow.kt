@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,7 +24,7 @@ import com.artesoft.brasspawn.data.t
 internal fun BrassArtworkButton(symbol: String, label: String, enabled: Boolean = true, selected: Boolean = false,
                                directional: Boolean = false, onClick: () -> Unit) {
     val rtl = directional && LocalLayoutDirection.current == LayoutDirection.Rtl
-    val shape = CutCornerShape(7.dp)
+    val shape = BrassPlateShape(7.dp)
     Box(Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
         .background(if (selected) Theatre.brassGlow else Theatre.ink3, shape)
         .border(1.dp, if (selected) Theatre.brass else Theatre.rule, shape)

@@ -225,7 +225,8 @@ class PlayModel(context: Context) {
     }
 
     fun takeBack() {
-        if (isOver || isThinking || moves.size < 2) return
+        if (isThinking || moves.size < 2) return
+        clearQueue()
         // Undo is a position rebuild rather than a move stack: replaying from
         // the start is instant at these lengths and cannot drift out of step.
         val kept = moves.dropLast(2)

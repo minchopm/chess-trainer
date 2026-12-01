@@ -59,8 +59,17 @@
   "progress.android.nextMilestone": "Next: %1$@ (%2$lld)",
   "progress.android.topMilestone": "Highest rung reached",
   "pgs.signIn": "Sign in with Google Play Games",
-  "pgs.switch": "Choose Play Games profile",
-  "pgs.disconnect": "Disconnect Play Games",
+  "pgs.signingIn": "Signing in…",
+  "pgs.switch": "Change account",
+  "pgs.disconnect": "Sign out",
   "pgs.failed": "Could not connect to Play Games. Check your game profile and try again.",
-  "pgs.accountHint": "Use a Play Games profile for matches, ratings and friends across Android devices. Your device account stays available when you disconnect."
+  "pgs.accountHint": "Use a Play Games profile for matches, ratings and friends across Android devices. Your device account stays available when you disconnect.",
+  "store.playRenewalTerms": "Monthly and yearly plans renew automatically until you cancel in Google Play. The one-off unlock is a single payment.",
+  "store.playNothingToRestore": "No purchases found in Google Play.",
+  "guess.points": "%lld points",
+  "photo.loadFailed": "Could not read the image.",
+  "photo.privacy": "When you request an AI scan, your selected board photo is sent for recognition.",
+  "progress.rush": "Rush",
+  "store.free": "Free",
+  "store.recurringPrice": "%@ every %@. Auto-renews. Cancel anytime."
 }

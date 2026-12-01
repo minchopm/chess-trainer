@@ -64,7 +64,11 @@ struct PaywallView: View {
             Task { await store.redeemed(result) }
         }
         #endif
-        .onChange(of: store.isPro) { _, isPro in if isPro { dismiss() } }
+        .onChange(of: store.isPro) { _, isPro in
+            if isPro && (activity != nil || playingOn || boardScanLimit || forBoardScan || premiumArchive) {
+                dismiss()
+            }
+        }
         .appCover(isPresented: $showsAbout) { AboutScreen() }
     }
 
@@ -87,7 +91,6 @@ struct PaywallView: View {
         .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 10)
-        .background(Theatre.ink.opacity(0.96))
     }
 
     private var runOutText: String {
@@ -119,9 +122,11 @@ struct PaywallView: View {
                     Text(runOutText)
                         .appFont(.title3, weight: .semibold)
                         .foregroundStyle(Theatre.ivory)
-                    Text(planName)
-                        .appFont(.caption, weight: .medium)
-                        .foregroundStyle(Theatre.brass)
+                    if selectedProduct != nil {
+                        Text(planName)
+                            .appFont(.caption, weight: .medium)
+                            .foregroundStyle(Theatre.brass)
+                    }
                     if let desc = storeDescription(selectedProduct) {
                         Text(desc)
                             .appFont(.caption2)
@@ -132,17 +137,19 @@ struct PaywallView: View {
 
                 Spacer(minLength: 8)
 
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(selectedProduct?.displayPrice ?? "—")
-                        .appFont(.title2, weight: .semibold)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .layoutPriority(1)
-                        .foregroundStyle(Theatre.brassHot)
-                    Text(period)
-                        .appFont(.caption2)
-                        .foregroundStyle(Theatre.ivoryDim)
+                if let product = selectedProduct {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(product.displayPrice)
+                            .appFont(.title2, weight: .semibold)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .layoutPriority(1)
+                            .foregroundStyle(Theatre.brassHot)
+                        Text(period)
+                            .appFont(.caption2)
+                            .foregroundStyle(Theatre.ivoryDim)
+                    }
                 }
             }
 
@@ -267,7 +274,7 @@ struct PaywallView: View {
             .onChange(of: store.monthly?.id) { _, _ in normaliseSelectedOffer() }
             .onChange(of: store.yearly?.id) { _, _ in normaliseSelectedOffer() }
             .onChange(of: store.lifetime?.id) { _, _ in normaliseSelectedOffer() }
-            .onChange(of: store.ownership) { _, _ in normaliseSelectedOffer() }
+            .onChange(of: store.ownership?.productID) { _, _ in normaliseSelectedOffer() }
         }
     }
 
@@ -453,11 +460,7 @@ struct PaywallView: View {
         }
     }
 
-    /// The offer chosen, or the first one the store has when that one is not
-    /// on sale here.
-    private var selectedProduct: Product? {
-        product(selectedOffer) ?? store.yearly ?? store.monthly ?? store.lifetime
-    }
+    private var selectedProduct: Product? { product(selectedOffer) }
 
     private func offerTitle(_ offer: Product.SubscriptionOffer) -> String {
         if #available(iOS 18, macOS 15, *), offer.type == .winBack {
@@ -527,16 +530,12 @@ struct PaywallView: View {
         }
     }
 
-    /// The offer to start on: the one chosen if it is on sale and can be
-    /// bought — for a subscriber, not the plan already held — or else the
-    /// first that can, yearly first.
     private func normaliseSelectedOffer() {
-        if let chosen = product(selectedOffer), store.canBuy(chosen) { return }
-        for offer in [Offer.yearly, .monthly, .lifetime] {
-            if let candidate = product(offer), store.canBuy(candidate) {
-                selectedOffer = offer
-                return
-            }
+        let plans: [Offer] = [.yearly, .monthly, .lifetime]
+        if let owned = store.ownership?.productID, let current = plans.first(where: { product($0)?.id == owned }) {
+            selectedOffer = current
+        } else if selectedProduct == nil, let available = plans.first(where: { product($0) != nil }) {
+            selectedOffer = available
         }
     }
 

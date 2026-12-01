@@ -80,6 +80,11 @@ using the lockfile in `web/`; the first build needs Node.js and npm.
 
 Google Play Billing uses the `brasspawn_pro` subscription (base plans `monthly`
 and `yearly`) and the `brasspawn_pro_lifetime` one-time product. AI board
-recognition requires ownership of either product. The vision Lambda reads its
-Google Play purchase-verification credentials from the SecureString
-`/brasspawn/prod/play_purchase_verifier`.
+recognition requires ownership of either product. The vision Lambda validates purchase
+tokens through the Brass Pawn purchase verifier on the application server.
+The verifier runs `scripts/vision/play-server.mjs` and reads its dedicated
+service account from the read-only file at `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_PATH`.
+The application server uses `scripts/vision/compose.play.yaml` with the two
+verifier modules in `app/` and the private credential in `credentials/publisher.json`.
+The HTTPS virtual host includes `scripts/vision/play-verifier.nginx` with the
+HTTP-level zone `limit_req_zone $binary_remote_addr zone=brasspawn_play:1m rate=12r/s;`.

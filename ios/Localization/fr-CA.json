@@ -9,7 +9,7 @@
  "photo.blackToMove": "Aux noirs de jouer",
  "photo.dailyLimitReached": "La limite quotidienne de 100 scans IA d’échiquier a été atteinte. Réinitialisation à 00:00 UTC.",
  "photo.freeLimitReached": "Le scan IA gratuit d’aujourd’hui a été utilisé. Passez à Brass Pawn Pro pour obtenir jusqu’à 100 scans par jour.",
- "photo.hintAI": "Prenez en photo un vrai échiquier, choisissez une capture d’écran dans Photos ou collez un diagramme depuis votre presse-papiers. La reconnaissance IA lit les pièces, le camp à jouer et l’orientation de l’échiquier en un seul toucher.",
+ "photo.hintAI": "La reconnaissance IA lit les pièces, le camp à jouer et l’orientation de l’échiquier en un seul toucher.",
  "photo.recognitionFailed": "Impossible de lire un échiquier à partir de cette image. Essayez un angle plus clair ou ajustez les coins manuellement.",
  "photo.scansRemainingFree": "%1$lld/%2$lld scans gratuits restants aujourd’hui",
  "photo.scansRemainingToday": "%1$lld/%2$lld scans restants aujourd’hui",

@@ -1,5 +1,6 @@
 package com.artesoft.brasspawn.online
 
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -170,8 +171,32 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
         )
     }
 
-    suspend fun search(alias: String): List<Player> =
-        post("/players/search", buildJsonObject { put("alias", alias) }).list("players").map(::player)
+    suspend fun search(alias: String, minutes: Int): List<Player> {
+        val query = alias.trim().take(40)
+        if (query.isEmpty()) return emptyList()
+        val players = post("/players/search", buildJsonObject { put("alias", query) }).list("players").map(::player)
+        val ratings = try {
+            records(minutes, players.map { it.id })
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            emptyMap()
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        return players.map { it.copy(record = ratings[it.id]?.record ?: it.record) }
+    }
+
+    suspend fun records(minutes: Int, ids: List<String>): Map<String, Player> {
+        if (ids.isEmpty()) return emptyMap()
+        val reply = post("/records", buildJsonObject {
+            put("minutes", minutes)
+            put("ids", buildJsonArray { ids.take(100).forEach { add(JsonPrimitive(it)) } })
+        })
+        return reply.obj("records").orEmpty().mapNotNull { (id, value) ->
+            val entry = value as? JsonObject ?: return@mapNotNull null
+            id to player(entry).copy(id = id)
+        }.toMap()
+    }
 
     suspend fun here(status: String, minutes: Int?): List<FriendInvite> =
         post("/here", buildJsonObject {

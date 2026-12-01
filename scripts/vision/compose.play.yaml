@@ -1,0 +1,15 @@
+services:
+  verifier:
+    image: node:22-alpine
+    command: ["node", "/app/play-server.mjs"]
+    user: "65532:65532"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:3089:8080"]
+    environment:
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_PATH: /run/brasspawn/publisher.json
+    volumes:
+      - ./app:/app:ro
+      - ./credentials/publisher.json:/run/brasspawn/publisher.json:ro

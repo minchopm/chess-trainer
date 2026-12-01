@@ -148,7 +148,6 @@ struct BrassNavigationHeader: View {
         .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .background(Theatre.ink.opacity(0.96))
     }
 }
 

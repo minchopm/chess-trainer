@@ -222,6 +222,8 @@ struct ClassicsScreen: View {
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(L.t("history.yours", "Your games"))
+        .accessibilityAddTraits(mineOnly ? .isSelected : [])
     }
 
     /// Saved games only, on a switch beside the search.

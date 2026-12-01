@@ -2,7 +2,7 @@ BRASS PAWN — APP REVIEW NOTES
 
 1. DEMO ACCOUNT
 Game Center verifies identity for online play. Our game service runs the games,
-standings and friendships. Multiplayer > Profile > Delete online account removes the account.
+standings and friendships.
 Training works signed out.
 
 2. WHAT IT IS, AND FOR WHOM

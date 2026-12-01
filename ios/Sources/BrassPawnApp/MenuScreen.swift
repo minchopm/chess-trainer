@@ -29,78 +29,19 @@ struct MenuScreen: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            // Wide enough to put the menu beside the board rather than on top
-            // of it. That is an iPad in landscape, and it is the shape this
-            // screen is worth looking at in: the board gets the room and the
-            // way in stops covering the game.
-            let wide = geometry.size.width > geometry.size.height * 1.15
-            let column: CGFloat = wide ? min(400, geometry.size.width * 0.34) : 0
-            let apron: CGFloat = wide ? 0 : 215
-
-            ZStack {
-                // The scene is drawn larger than the screen and pushed away
-                // from the controls, so the board lands in the clear part of
-                // the frame. Moving the picture is cheaper and steadier than
-                // asking the camera to compose around a rectangle it cannot
-                // see, and the room is the same colour as the page, so the
-                // overhang has no edge.
-                #if canImport(UIKit)
-                MenuBoardScene(carving: carving) { game in
-                    withAnimation(.easeInOut(duration: 0.5)) { caption = game }
-                }
-                    // The carved set is part of the SceneKit geometry. Give
-                    // only the scene a new identity so its geometry is rebuilt
-                    // without resetting MenuScreen's presentation state.
-                    .id(carving)
-                    .frame(
-                        width: geometry.size.width + column,
-                        height: geometry.size.height + apron
-                    )
-                    .offset(x: column / 2, y: -apron / 2)
-                    // Pinned back to the screen afterwards. Without this the
-                    // oversized scene is what the stack measures, everything
-                    // else is laid out inside a frame taller than the display,
-                    // and the title ends up above the top of it.
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-                    .accessibilityHidden(true)
-                #endif
-
-                if navigator.menuPage != .home {
-                    playPage
-                } else if wide {
-                    HStack(spacing: 0) {
-                        VStack(spacing: 18) {
-                            title
-                            if let caption { self.caption(caption) }
-                            choices(compact: false)
-                        }
-                        .frame(width: column)
-                        .padding(.leading, 26)
-                        Spacer(minLength: 0)
-                    }
-                    .screenWidth(.board)
-                } else {
-                    VStack(spacing: 0) {
-                        title
-                        Spacer(minLength: 0)
-                        if let caption { self.caption(caption) }
-                        choices(compact: true)
-                    }
-                    .padding(.horizontal, 22)
-                    // Leave a clear row for the two menu actions above the
-                    // title on a phone.
-                    .padding(.top, 40)
-                    .padding(.bottom, 14)
+        GeometryReader { safeArea in
+            let clearance = menuTopClearance(in: safeArea)
+            ZStack(alignment: .top) {
+                menuLayout(topClearance: clearance)
+                    .ignoresSafeArea(edges: navigator.menuPage == .home ? .horizontal : [])
+                if navigator.menuPage == .home {
+                    menuActions
+                        .screenWidth(.board)
+                        .padding(.top, clearance)
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .overlay(alignment: .top) {
-                if navigator.menuPage == .home { menuActions.screenWidth(.board) }
-            }
-            .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .ignoresSafeArea(edges: .horizontal)
         .background(Theatre.ink)
         .appCover(item: $people) { kind in
             PeopleScreen(kind: kind, clock: .five)
@@ -124,6 +65,87 @@ struct MenuScreen: View {
             ScreenshotScene.markReady()
         }
         #endif
+    }
+
+    private static let actionRowHeight: CGFloat = 56
+
+    private func menuLayout(topClearance: CGFloat) -> some View {
+        GeometryReader { geometry in
+            // Wide enough to put the menu beside the board rather than on top
+            // of it. That is an iPad in landscape, and it is the shape this
+            // screen is worth looking at in: the board gets the room and the
+            // way in stops covering the game.
+            let wide = geometry.size.width > geometry.size.height * 1.15
+            let column: CGFloat = wide ? min(400, geometry.size.width * 0.34) : 0
+            let apron: CGFloat = wide ? 0 : 215
+
+            ZStack {
+                // The scene is drawn larger than the screen and pushed away
+                // from the controls, so the board lands in the clear part of
+                // the frame. Moving the picture is cheaper and steadier than
+                // asking the camera to compose around a rectangle it cannot
+                // see, and the room is the same colour as the page, so the
+                // overhang has no edge.
+                #if canImport(UIKit)
+                GeometryReader { scene in
+                    MenuBoardScene(carving: carving) { game in
+                        withAnimation(.easeInOut(duration: 0.5)) { caption = game }
+                    }
+                    .id(carving)
+                    .frame(width: scene.size.width + column, height: scene.size.height + apron)
+                    .offset(x: column / 2, y: -apron / 2)
+                    .frame(width: scene.size.width, height: scene.size.height)
+                    .clipped()
+                }
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+                #endif
+
+                if navigator.menuPage != .home {
+                    playPage
+                        .padding(.top, topClearance)
+                } else if wide {
+                    HStack(spacing: 0) {
+                        VStack(spacing: 18) {
+                            title
+                            if let caption { self.caption(caption) }
+                            choices(compact: false)
+                        }
+                        .frame(width: column)
+                        .padding(.leading, 26)
+                        Spacer(minLength: 0)
+                    }
+                    .screenWidth(.board)
+                } else {
+                    VStack(spacing: 0) {
+                        title
+                        Spacer(minLength: 0)
+                        if let caption { self.caption(caption) }
+                        choices(compact: true)
+                    }
+                    .padding(.horizontal, 22)
+                    // Leave a clear row for the two menu actions above the
+                    // title on a phone.
+                    .padding(.top, Self.actionRowHeight + 4 + topClearance)
+                    .padding(.bottom, 14)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+    }
+
+    private func menuTopClearance(in geometry: GeometryProxy) -> CGFloat {
+        #if compiler(>=6.4)
+        if #available(iOS 27.1, macOS 27.1, *) {
+            // Region frames include the system's interaction margin and change when the phone folds.
+            let toolbar = CGRect(x: 0, y: 0, width: geometry.size.width, height: Self.actionRowHeight)
+            return geometry.reservedRegions(kind: .occlusion)
+                .map(\.frame)
+                .filter { $0.intersects(toolbar) }
+                .map(\.maxY).max() ?? 0
+        }
+        #endif
+        return 0
     }
 
     private var menuActions: some View {

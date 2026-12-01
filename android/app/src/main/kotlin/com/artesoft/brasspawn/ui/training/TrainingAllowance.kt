@@ -1,11 +1,12 @@
 package com.artesoft.brasspawn.ui.training
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.artesoft.brasspawn.data.Billing
 import com.artesoft.brasspawn.data.TrainingStore
 import com.artesoft.brasspawn.data.t
@@ -39,8 +40,8 @@ internal fun TrainingAllowance(activity: TrainingActivity, started: Boolean, nav
         else -> t("store.comeBackAtNine", "The allowance resets every day at 9:00 AM local time. Playing — against the engine or against a person — has no limit and needs nothing.")
     }
     val close = { navigator.reset(Destination.MENU) }
-    Dialog(onDismissRequest = close) {
-        Panel(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+    BrassDialog(onDismissRequest = close) {
+        ModalPanel(Modifier.widthIn(max = 400.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Body(title, style = LocalFaces.current.display(22))
             Spacer(Modifier.height(10.dp))
             Body(reason, size = 14, color = Theatre.ivoryDim)
@@ -50,9 +51,14 @@ internal fun TrainingAllowance(activity: TrainingActivity, started: Boolean, nav
                 Body(t("store.resetsIn", "Resets in %@", countdown), color = Theatre.brassHot)
             }
             Spacer(Modifier.height(12.dp))
-            ChipButton(t("store.unlockNow", "Upgrade now"), Modifier.fillMaxWidth(), primary = true, icon = "crown.fill") { navigator.open(Destination.PURCHASES) }
+            ChipButton(t("store.unlockNow", "Upgrade now"), Modifier.fillMaxWidth(), primary = true, bodySize = true, icon = "crown.fill") { navigator.openPurchases(when (activity) {
+                TrainingActivity.POSITIONAL -> t("store.donePositional", "Today's free positional exercises are done.")
+                TrainingActivity.ENDGAME -> t("store.doneEndgames", "Today's free endgame drills are done.")
+                TrainingActivity.GUESS_THE_ELO -> t("store.doneGuess", "Today's free games to judge are done.")
+                else -> title
+            }) }
             Spacer(Modifier.height(8.dp))
-            ChipButton(t("common.back", "Back"), Modifier.fillMaxWidth(), onClick = close)
+            ChipButton(t("common.back", "Back"), Modifier.fillMaxWidth(), bodySize = true, onClick = close)
         }
     }
 }

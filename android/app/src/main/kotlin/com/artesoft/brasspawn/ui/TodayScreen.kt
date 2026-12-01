@@ -6,6 +6,11 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import com.artesoft.brasspawn.chess.*
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,7 +36,14 @@ private class Story(val data: JSONObject) {
     val date = data.getString("date")
     val moves = data.optString("moves")
     val premium = data.optJSONObject("premium")
+    val inReadersLanguage: Boolean get() = java.util.Locale.forLanguageTag(Strings.language).language == "en" ||
+        data.optionalText("lang")?.let { it != "en" } == true
     val result = data.optString("result")
+    val resultText = when (result) {
+        "1-0" -> "1–0"
+        "0-1" -> "0–1"
+        else -> "½–½"
+    }
     val orientation = if (result == "0-1") PieceColor.BLACK else PieceColor.WHITE
     val white = data.getJSONObject("white").getString("short")
     val black = data.getJSONObject("black").getString("short")
@@ -82,6 +94,7 @@ fun TodayScreen(navigator: Navigator) {
     val context = LocalContext.current
     var entries by remember { mutableStateOf(emptyList<Story>()) }
     var reload by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf(navigator.storyID) }
     var initialPly by rememberSaveable { mutableStateOf(navigator.storyPly) }
@@ -113,10 +126,11 @@ fun TodayScreen(navigator: Navigator) {
     }
     LaunchedEffect(locale, reload) {
         failed = false
+        loading = true
         val file = File(context.cacheDir, "today-" + locale.toLanguageTag() + ".json")
         val cache = withContext(Dispatchers.IO) { runCatching { JSONObject(file.readText()) }.getOrNull() }
         if (cache != null) runCatching { show(cache.getString("raw"), cache.getString("folder")) }
-        if (entries.isNotEmpty() && reload == 0 && System.currentTimeMillis() - file.lastModified() < 600_000) return@LaunchedEffect
+        if (entries.isNotEmpty() && reload == 0 && System.currentTimeMillis() - file.lastModified() < 600_000) { loading = false; return@LaunchedEffect }
         val fresh = withContext(Dispatchers.IO) {
             folders.firstNotNullOfOrNull { folder ->
                 runCatching {
@@ -128,6 +142,7 @@ fun TodayScreen(navigator: Navigator) {
             }
         }
         if (fresh == null) failed = true else show(fresh.first, fresh.second)
+        loading = false
     }
     val billing = Billing.shared(context)
     var linked by remember { mutableStateOf<Story?>(null) }
@@ -149,60 +164,88 @@ fun TodayScreen(navigator: Navigator) {
     } else Screen(t("today.title", "Today"), navigator::back, maxWidth = readingWidth, trailing = {
         BrassArtworkButton("arrow.clockwise", t("common.tryAgain", "Try again")) { reload++ }
     }) {
-        if (failed || linkFailed || entries.isEmpty()) {
-            if (failed || linkFailed) ChipButton(t("store.tryAgain", "Try again")) { reload++ }
-            else Body(t("today.loading", "Loading stories…"))
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val shown = entries.mapTo(HashSet()) { it.date }
-            val next = days.firstOrNull { it !in shown && it.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")) }
-            entries.groupBy { it.date }.forEach { (date, day) ->
-                item(key = "date-$date") { Label(day.first().localeDay, color = Theatre.brass) }
-                items(day, key = { it.id }) { s ->
-                    Panel(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { selected = s.id; initialPly = null; linkFailed = false }) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        BrassPullToRefresh(refreshing = reload > 0 && loading, onRefresh = { reload++ }) {
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (failed || linkFailed || entries.isEmpty()) {
+                    item {
+                        Panel(Modifier.fillMaxWidth()) {
+                            Body(when {
+                                failed && entries.isNotEmpty() -> t("today.offline", "Couldn’t reach brasspawn.com. These are the last stories that arrived.")
+                                failed || linkFailed -> t("today.unreachable", "Couldn’t reach brasspawn.com. Check the connection and try again.")
+                                loading -> t("today.loading", "Loading stories…")
+                                else -> t("today.empty", "No stories yet. They go up after each round of a top event.")
+                            }, color = Theatre.ivoryDim)
+                            if (failed || linkFailed) ChipButton(t("store.tryAgain", "Try again")) { reload++ }
+                        }
+                    }
+                }
+                val shown = entries.mapTo(HashSet()) { it.date }
+                val next = days.firstOrNull { it !in shown && it.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")) }
+                entries.groupBy { it.date }.forEach { (date, day) ->
+                    item(key = "date-$date") { Label(day.first().localeDay, color = Theatre.brass) }
+                    items(day, key = { it.id }) { s ->
+                        Row(Modifier.fillMaxWidth().shelfCard().clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                            selected = s.id; initialPly = null; linkFailed = false
+                        }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             val position = remember(s) { Position.fromFen(s.data.optString("fen")) }
-                            if (position != null) ChessBoard(position, Modifier.width(82.dp), s.orientation,
-                                lastMove = lastMove(s.data), showCoordinates = false, flatPreview = true)
-                            Column(Modifier.weight(1f)) {
-                                Label(s.event)
-                                Body(s.title, size = 17)
-                                Body(s.data.optString("headline"), size = 13, color = Theatre.ivoryDim)
-                                if (s.premium != null) Label(t("today.premiumBadge", "Premium"), color = Theatre.brassHot)
+                            if (position != null) ChessBoard(position, Modifier.width(106.dp).clip(RoundedCornerShape(5.dp)), s.orientation,
+                                lastMove = lastMove(s.data), showCoordinates = false, darkSet = "glyph", flatPreview = true)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    s.premium?.let { PremiumBadge(it.optInt("readingMinutes")) }
+                                    Label(s.event, size = 8, color = Theatre.ivoryFaint)
+                                }
+                                Body(if (s.inReadersLanguage) s.data.optionalText("headline") ?: s.title else s.title,
+                                    style = LocalFaces.current.body(16, weight = FontWeight.SemiBold), maxLines = 3)
+                                Body("${s.white} ${s.resultText} ${s.black}", size = 10, color = Theatre.brass, maxLines = 1)
+                                s.key?.optionalText("played")?.let { Body(t("today.keyMove", "Key move: %@", s.keyLabel(it)), size = 10, color = Theatre.ivoryDim) }
                             }
                         }
                     }
                 }
-            }
-            if (next != null) item(key = "load-$next") {
-                var archiveFailed by remember(next) { mutableStateOf(false) }
-                if (archiveFailed) ChipButton(t("common.tryAgain", "Try again")) { archiveRetry++ }
-                else Body(t("today.loading", "Fetching today’s games…"), size = 13, color = Theatre.ivoryDim)
-                LaunchedEffect(next, archiveRetry) {
-                    archiveFailed = false
-                    try {
-                        val old = withContext(Dispatchers.IO) {
-                            val file = File(context.cacheDir, "today-" + locale.toLanguageTag() + "-" + next + ".json")
-                            runCatching { stories(file.readText()) }.getOrElse {
-                                val raw = fetchFeed(root + activeFolder + "days/" + next + ".json")
-                                stories(raw).also { runCatching { file.writeText(raw) } }
+                if (next != null) item(key = "load-$next") {
+                    var archiveFailed by remember(next) { mutableStateOf(false) }
+                    if (archiveFailed) ChipButton(t("common.tryAgain", "Try again")) { archiveRetry++ }
+                    else Body(t("today.loading", "Fetching today’s games…"), size = 13, color = Theatre.ivoryDim)
+                    LaunchedEffect(next, archiveRetry) {
+                        archiveFailed = false
+                        try {
+                            val old = withContext(Dispatchers.IO) {
+                                val file = File(context.cacheDir, "today-" + locale.toLanguageTag() + "-" + next + ".json")
+                                runCatching { stories(file.readText()) }.getOrElse {
+                                    val raw = fetchFeed(root + activeFolder + "days/" + next + ".json")
+                                    stories(raw).also { runCatching { file.writeText(raw) } }
+                                }
                             }
-                        }
-                        entries = (entries + old).distinctBy { it.id }
-                        days = days - next
-                    } catch (_: java.io.IOException) { archiveFailed = true }
-                    catch (_: org.json.JSONException) { archiveFailed = true }
+                            entries = (entries + old).distinctBy { it.id }
+                            days = days - next
+                        } catch (_: java.io.IOException) { archiveFailed = true }
+                        catch (_: org.json.JSONException) { archiveFailed = true }
+                    }
                 }
-            }
-            if (entries.isNotEmpty()) item {
-                if (billing.hasAccess) Body(t("store.supportThanks", "Thank you for supporting Brass Pawn."), size = 13, color = Theatre.ivoryDim)
-                else {
-                    Body(t("today.supportLine", "The stories in Today are free and have no ads. If you enjoy them, you can support Brass Pawn."), size = 13)
-                    ChipButton(t("store.support", "Support Brass Pawn")) { navigator.open(Destination.PURCHASES) }
+                if (entries.isNotEmpty()) item {
+                    if (billing.hasAccess) Body(t("store.supportThanks", "Thank you for supporting Brass Pawn."), size = 13, color = Theatre.ivoryDim)
+                    else {
+                        Body(t("today.supportLine", "The stories in Today are free and have no ads. If you enjoy them, you can support Brass Pawn."), size = 13)
+                        ChipButton(t("store.support", "Support Brass Pawn")) { navigator.open(Destination.PURCHASES) }
+                    }
+                    Body(t("today.privacy", "Opening Today downloads the latest games from brasspawn.com, and earlier days as you scroll back. Nothing about you is sent, and nothing is kept."), size = 12, color = Theatre.ivoryDim)
                 }
-                Body(t("today.privacy", "Opening Today downloads the latest games from brasspawn.com, and earlier days as you scroll back. Nothing about you is sent, and nothing is kept."), size = 12, color = Theatre.ivoryDim)
             }
         }
+    }
+}
+
+@Composable
+private fun PremiumBadge(minutes: Int, detailed: Boolean = false) {
+    val shape = BrassPlateShape(4.dp)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Label(t("today.premiumBadge", "Premium"),
+            Modifier.background(Theatre.brassGlow, shape).border(.65.dp, Theatre.brass.copy(alpha = .62f), shape)
+                .padding(horizontal = 6.dp, vertical = 2.5.dp),
+            size = if (detailed) 9 else 8, color = Theatre.brassHot)
+        if (minutes > 0) Body(if (detailed) t("today.minRead", "%lld min read", minutes)
+            else t("today.readingMinutes", "%lld min", minutes), size = if (detailed) 10 else 8, color = Theatre.ivoryDim, maxLines = 1)
     }
 }
 
@@ -220,14 +263,13 @@ private fun StoryDetail(story: Story, navigator: Navigator, locked: Boolean, ini
             continueLocked = locked, orientation = story.orientation) { Body(story.event) }
         return
     }
-    val line by produceState<List<Position>>(emptyList(), story.id) {
+    val line by produceState<BoardLine?>(null, story.id) {
         value = withContext(Dispatchers.Default) {
-            val parsed = GameImport.read(story.moves) ?: return@withContext emptyList()
-            parsed.moves.runningFold(parsed.start) { position, move -> position.make(move) }
+            GameImport.read(story.moves)?.let { BoardLine(it.start, it.moves) }
         }
     }
     val focus = remember(story, line) {
-        Position.fromFen(story.data.optString("fen")) ?: line.getOrNull(story.focus) ?: Position.start
+        Position.fromFen(story.data.optString("fen")) ?: line?.positions?.getOrNull(story.focus) ?: Position.start
     }
     Screen(t("today.title", "Today"), close) {
         BoardScreenLayout(board = {
@@ -252,9 +294,9 @@ private fun StoryDetail(story: Story, navigator: Navigator, locked: Boolean, ini
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ChipButton(t("today.replay", "Replay"), primary = true) { replay = (story.focus - 1).coerceAtLeast(0) }
-                ChipButton(t("today.tryIt", "Try it yourself"), enabled = line.isNotEmpty() || locked) {
-                    if (locked) navigator.open(Destination.PURCHASES)
-                    else navigator.openBoard(line.take(story.focus + 1).map { it.fen })
+                ChipButton(t("today.tryIt", "Try it yourself"), enabled = line != null || locked) {
+                    if (locked) navigator.openPurchases(t("store.playOnLocked", "Playing on from an older story is part of Pro."))
+                    else line?.let { navigator.openBoard(it.through(story.focus)) }
                 }
                 story.data.optionalText("url")?.let { url ->
                     BrassArtworkButton("square.and.arrow.up", t("today.share", "Share"), enabled = !sharing) {
@@ -269,10 +311,12 @@ private fun StoryDetail(story: Story, navigator: Navigator, locked: Boolean, ini
                 }
             }
             if (locked) Body(t("today.playOnPro", "Replaying is free. Playing on from a story older than a day is part of Brass Pawn Pro."), size = 12)
-            Body(story.data.optString("headline"), size = 18)
+            if (!story.inReadersLanguage) Label(t("today.inEnglish", "Commentary in English"), size = 8, color = Theatre.ivoryFaint)
+            story.premium?.let { PremiumBadge(it.optInt("readingMinutes"), detailed = true) }
+            Body(story.data.optString("headline"), style = LocalFaces.current.body(20, weight = FontWeight.SemiBold))
+            story.premium?.optionalText("subtitle")?.let { Body(it, size = 15, color = Theatre.brass) }
             Body(story.data.optString("body"))
             story.premium?.let { article ->
-                article.optionalText("subtitle")?.let { Body(it, size = 18) }
                 val sections = article.optJSONArray("sections")
                 val count = sections?.length() ?: 0
                 val visible = if (locked) minOf(1, count) else count
@@ -281,11 +325,18 @@ private fun StoryDetail(story: Story, navigator: Navigator, locked: Boolean, ini
                     Panel(Modifier.fillMaxWidth()) {
                         Body("${i + 1}. " + section.optString("heading"), size = 18)
                         val ply = section.optInt("ply", -1)
-                        val diagram = Position.fromFen(section.optString("fen")) ?: line.getOrNull(ply)
+                        val diagram = Position.fromFen(section.optString("fen")) ?: line?.positions?.getOrNull(ply)
                         if (diagram != null) {
-                            ChessBoard(diagram, Modifier.widthIn(max = 196.dp).fillMaxWidth(), story.orientation,
-                                lastMove = lastMove(section), showCoordinates = false, flatPreview = true)
-                            ChipButton(t("today.tapToReplay", "Tap board to replay from here")) { replay = if (ply >= 0) ply else story.focus }
+                            Column(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                                replay = if (ply >= 0) ply else story.focus
+                            }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ChessBoard(diagram, Modifier.widthIn(max = 196.dp).fillMaxWidth(), story.orientation,
+                                    lastMove = lastMove(section), showCoordinates = false, flatPreview = true)
+                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    BrassIcon("play.fill", 10.dp)
+                                    Body(t("today.tapToReplay", "Tap board to replay from here"), size = 10, color = Theatre.ivoryDim)
+                                }
+                            }
                         }
                         listOf("evalBefore", "evalAfter").mapNotNull(section::optionalText).takeIf { it.isNotEmpty() }?.let {
                             Body("Stockfish " + it.joinToString(" → "), size = 13)
@@ -297,7 +348,7 @@ private fun StoryDetail(story: Story, navigator: Navigator, locked: Boolean, ini
                     }
                 }
                 if (visible < count) ChipButton(t("store.premiumArchiveLocked", "Full Premium Article archive is part of Brass Pawn Pro.")) {
-                    navigator.open(Destination.PURCHASES)
+                    navigator.openPurchases(t("store.premiumArchiveLocked", "Full Premium Article archive is part of Brass Pawn Pro."))
                 }
             }
             Panel(Modifier.fillMaxWidth()) {

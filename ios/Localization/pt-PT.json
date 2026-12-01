@@ -215,7 +215,7 @@
  "photo.foundBoard": "Tabuleiro encontrado. Arraste uma pega se algum canto não estiver sobre ele.",
  "photo.freeLimitReached": "A digitalização gratuita de tabuleiro com IA de hoje já foi usada. Atualize para Brass Pawn Pro para até 100 digitalizações por dia.",
  "photo.hint": "Fotografa o tabuleiro inteiro com as bordas no enquadramento. O que resultar abre no editor para corrigires — uma fotografia engana-se em alguns quadrados, mesmo no seu melhor.",
- "photo.hintAI": "Tira uma fotografia a um tabuleiro de xadrez real, escolhe uma captura de ecrã de Fotografias ou cola um diagrama da área de transferência. O reconhecimento por IA lê as peças, o lado a jogar e a orientação do tabuleiro num só toque.",
+ "photo.hintAI": "O reconhecimento por IA lê as peças, o lado a jogar e a orientação do tabuleiro num só toque.",
  "photo.invalidImage": "Não foi possível preparar essa imagem para reconhecimento.",
  "photo.manualCrop": "Corte manual do canto",
  "photo.networkError": "Não foi possível contactar o scanner do tabuleiro. Verifique a ligação e tente novamente.",

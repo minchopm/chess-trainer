@@ -21,6 +21,7 @@ public final class SubscriptionStore {
         public static let yearly = "com.artesoft.brasspawn.pro.yearly"
         public static let lifetime = "com.artesoft.brasspawn.pro.lifetime"
         public static let all = [monthly, yearly, lifetime]
+        fileprivate static let subscriptionGroup = "22324080"
     }
 
     public enum Activity: Equatable { case loading, purchasing, restoring, managing }
@@ -59,6 +60,7 @@ public final class SubscriptionStore {
 
     private(set) var offers: [String: Product.SubscriptionOffer] = [:]
 
+    private var entitlementRefresh: Task<Void, Never>?
     private var updates: Task<Void, Never>?
 
     public var isBusy: Bool { isCheckingEntitlement || activity != nil }
@@ -70,8 +72,8 @@ public final class SubscriptionStore {
             for await result in Transaction.updates {
                 guard !Task.isCancelled, case .verified(let transaction) = result,
                       ProductID.all.contains(transaction.productID) else { continue }
-                await transaction.finish()
-                await self?.refreshEntitlement()
+                guard let self else { return }
+                await self.deliver(result, transaction: transaction)
             }
         }
     }
@@ -89,39 +91,103 @@ public final class SubscriptionStore {
         await refreshOffers()
     }
 
+    private struct VerifiedPlan {
+        let transaction: Transaction
+        let jws: String
+
+        init?(_ result: VerificationResult<Transaction>) {
+            guard case .verified(let transaction) = result,
+                  ProductID.all.contains(transaction.productID),
+                  transaction.revocationDate == nil, !transaction.isUpgraded else { return nil }
+            self.transaction = transaction
+            self.jws = result.jwsRepresentation
+        }
+
+        func outranks(_ other: VerifiedPlan?) -> Bool {
+            guard let other else { return true }
+            if transaction.productID != other.transaction.productID {
+                if transaction.productID == ProductID.lifetime { return true }
+                if other.transaction.productID == ProductID.lifetime { return false }
+            }
+            return transaction.purchaseDate > other.transaction.purchaseDate
+        }
+    }
+
+    private func deliver(_ result: VerificationResult<Transaction>, transaction: Transaction) async {
+        await refreshEntitlement(delivery: result)
+        await transaction.finish()
+        await refreshOffers()
+    }
+
     public func refreshEntitlement() async {
+        await refreshEntitlement(delivery: nil)
+    }
+
+    private func refreshEntitlement(delivery: VerificationResult<Transaction>?) async {
         #if DEBUG
         guard !stagedForScreenshot else { isCheckingEntitlement = false; return }
         #endif
+        while let refresh = entitlementRefresh {
+            await refresh.value
+            if delivery == nil { return }
+        }
         isCheckingEntitlement = true
-        defer { isCheckingEntitlement = false }
+        let refresh = Task {
+            await readEntitlement(delivery: delivery)
+            isCheckingEntitlement = false
+            entitlementRefresh = nil
+        }
+        entitlementRefresh = refresh
+        await refresh.value
+    }
+
+    private func readEntitlement(delivery: VerificationResult<Transaction>?) async {
+        func listedPlan(_ result: VerificationResult<Transaction>) -> VerifiedPlan? {
+            // A refund or upgrade may arrive before the list reflects it.
+            if case .verified(let update) = delivery, case .verified(let listed) = result,
+               update.id == listed.id, update.signedDate >= listed.signedDate,
+               update.revocationDate != nil || update.isUpgraded { return nil }
+            return VerifiedPlan(result)
+        }
+
+        var plan: VerifiedPlan?
+        for await result in Transaction.currentEntitlements {
+            if let candidate = listedPlan(result), candidate.outranks(plan) { plan = candidate }
+        }
+        // A verified purchase can arrive before StoreKit indexes it as a current entitlement.
+        if let delivery, let purchased = VerifiedPlan(delivery),
+           purchased.transaction.expirationDate.map({ $0 > Date() }) ?? true,
+           purchased.outranks(plan) {
+            plan = purchased
+        }
+        if plan == nil {
+            if let latest = await Transaction.latest(for: ProductID.lifetime) {
+                plan = listedPlan(latest)
+            }
+            if plan == nil {
+                let statuses = try? await Product.SubscriptionInfo.status(for: ProductID.subscriptionGroup)
+                for status in statuses ?? [] where status.state == .subscribed || status.state == .inGracePeriod {
+                    if let candidate = listedPlan(status.transaction), candidate.outranks(plan) { plan = candidate }
+                }
+            }
+        }
 
         var owned: Ownership?
-        var activeJWS: String?
-        for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result,
-                  ProductID.all.contains(transaction.productID),
-                  transaction.revocationDate == nil,
-                  !transaction.isUpgraded
-            else { continue }
-            // The one-off unlock outranks a subscription running beside it.
-            if transaction.productID == ProductID.lifetime {
-                owned = Ownership(productID: transaction.productID, expires: nil, willRenew: false, nextProductID: nil)
-                activeJWS = result.jwsRepresentation
-                break
-            }
-            var willRenew = true
+        if let transaction = plan?.transaction {
+            var willRenew = false
             var next: String?
-            if let status = await transaction.subscriptionStatus, case .verified(let renewal) = status.renewalInfo {
-                willRenew = renewal.willAutoRenew
-                if let preference = renewal.autoRenewPreference, preference != transaction.productID { next = preference }
+            if transaction.productID != ProductID.lifetime {
+                willRenew = true
+                if let status = await transaction.subscriptionStatus, case .verified(let renewal) = status.renewalInfo {
+                    willRenew = renewal.willAutoRenew
+                    if let preference = renewal.autoRenewPreference, preference != transaction.productID { next = preference }
+                }
             }
             owned = Ownership(productID: transaction.productID, expires: transaction.expirationDate,
                               willRenew: willRenew, nextProductID: next)
-            activeJWS = result.jwsRepresentation
         }
         ownership = owned
-        entitlementJWS = activeJWS
+        entitlementJWS = plan?.jws
         isPro = owned != nil
     }
 
@@ -137,18 +203,9 @@ public final class SubscriptionStore {
 
     /// Verified StoreKit 2 JWS tokens for server-verified Pro quota checks.
     public func verifiedJWS() async -> (entitlement: String?, appTransaction: String?) {
-        var foundEntitlement: String?
-        for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result,
-                  ProductID.all.contains(transaction.productID),
-                  transaction.revocationDate == nil,
-                  !transaction.isUpgraded
-            else { continue }
-            foundEntitlement = result.jwsRepresentation
-            if transaction.productID == ProductID.lifetime { break }
-        }
+        await refreshEntitlement()
         let appTxJWS = (try? await AppTransaction.shared)?.jwsRepresentation
-        return (foundEntitlement ?? entitlementJWS, appTxJWS)
+        return (entitlementJWS, appTxJWS)
     }
 
     /// Whether this product can be bought now: anything but the plan already
@@ -239,8 +296,7 @@ public final class SubscriptionStore {
                     show(L.t("store.unverified", "That purchase could not be verified."), error: true)
                     return
                 }
-                await transaction.finish()
-                await refreshEntitlement()
+                await deliver(verification, transaction: transaction)
                 if changingPlan {
                     show(L.t("store.planChanged", "Done. Your new plan starts at your next renewal."))
                 } else if isPro {

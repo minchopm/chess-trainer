@@ -33,5 +33,8 @@ class BillingTest {
         assertTrue(subscriber.subscription)
         assertTrue(subscriber.canPurchase(Plan.LIFETIME))
         assertFalse(subscriber.canPurchase(Plan.YEARLY))
+        assertFalse(subscriber.canPurchase(Plan.YEARLY, current = Plan.YEARLY))
+        assertTrue(subscriber.canPurchase(Plan.MONTHLY, current = Plan.YEARLY))
+        assertFalse(owned.canPurchase(Plan.MONTHLY, current = Plan.YEARLY))
     }
 }

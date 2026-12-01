@@ -20,9 +20,7 @@ Multiplayer on iOS and macOS uses **Apple's Game Center** as identity (no
 separate sign-up). Open matchmaking, 6-character invitation codes, rank lists,
 presence and friends run through Brass Pawn's own encrypted HTTP/3 referee
 service (`https://chat-api.wonek.com:5433/brasspawn/v1/`), so players on iPhone,
-iPad, Mac and Android can play each other. Players who use online play
-can delete their online record, nickname, rank-list entries and friend links at
-any time inside the app under **Multiplayer → Profile → Delete online account**.
+iPad, Mac and Android can play each other.
 
 ## 2. What the app is, and who it is for
 
@@ -155,8 +153,7 @@ to it from About.
 ## 7. Privacy
 
 Training stays on device. Our game service keeps online profiles, ratings,
-friends, game moves, clock readings and results. Players can remove their online
-account under Multiplayer → Profile. Presence expires after five minutes. See `PRIVACY.md`.
+friends, game moves, clock readings and results. Presence expires after five minutes. See `PRIVACY.md`.
 
 ## 7a. The Mac's network entitlements
 

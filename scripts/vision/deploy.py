@@ -152,8 +152,7 @@ def deploy() -> dict:
                 "Sid": "OpenAIKeyParameter",
                 "Effect": "Allow",
                 "Action": ["ssm:GetParameter"],
-                "Resource": [f"arn:aws:ssm:{REGION}:{account}:parameter{SSM_PARAM}",
-                             f"arn:aws:ssm:{REGION}:{account}:parameter/brasspawn/prod/play_purchase_verifier"],
+                "Resource": f"arn:aws:ssm:{REGION}:{account}:parameter{SSM_PARAM}",
             },
             {
                 "Sid": "OpenAIKeyKMSDecrypt",

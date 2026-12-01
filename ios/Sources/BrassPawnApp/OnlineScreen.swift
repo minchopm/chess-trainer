@@ -19,7 +19,6 @@ struct OnlineScreen: View {
     @State private var copiedRoomCode = ""
     @State private var choosingFriends = false
     @State private var showsOnlineProfile = false
-    @State private var confirmsDeleteOnline = false
     @State private var people: PeopleScreen.Kind?
 
     private enum LobbyDecision {
@@ -62,7 +61,7 @@ struct OnlineScreen: View {
                         }
                         if showsOnlineProfile {
                             ScrollView {
-                                OnlineProfileControls { confirmsDeleteOnline = true }.padding(12)
+                                OnlineProfileControls().padding(12)
                             }
                         } else {
                             lobby
@@ -90,19 +89,6 @@ struct OnlineScreen: View {
                             }
                         }
                     }, onCancel: { lobbyDecision = nil })
-            } else if confirmsDeleteOnline {
-                BrassConfirmationOverlay(
-                    title: L.t("online.deleteAccount", "Delete online account"),
-                    message: L.t("online.deleteAccountNote", "Removes your nickname, ratings and friends from the game service. It cannot be undone."),
-                    confirmTitle: L.t("online.delete", "Delete"),
-                    cancelTitle: L.t("common.cancel", "Cancel"),
-                    onConfirm: {
-                        confirmsDeleteOnline = false
-                        showsOnlineProfile = false
-                        Task { await app.deleteOnlineAccount() }
-                    },
-                    onCancel: { confirmsDeleteOnline = false }
-                )
             } else if let code = matchmaker.notice {
                 BrassModalBackdrop(onBackdropTap: { matchmaker.notice = nil }) {
                     BrassModalPanel(tint: Theatre.brass) {
@@ -239,8 +225,6 @@ struct OnlineScreen: View {
     private func backFromLobby() {
         if lobbyDecision != nil {
             lobbyDecision = nil
-        } else if confirmsDeleteOnline {
-            confirmsDeleteOnline = false
         } else if matchmaker.notice != nil {
             matchmaker.notice = nil
         } else if showsOnlineProfile {
@@ -1149,10 +1133,8 @@ private struct RoomFriendsPicker: View {
     }
 }
 
-/// Whether other players see this one as online, plus online account deletion.
 private struct OnlineProfileControls: View {
     @Environment(AppModel.self) private var app
-    let onRequestDeleteAccount: () -> Void
 
     var body: some View {
         Card {
@@ -1167,15 +1149,6 @@ private struct OnlineProfileControls: View {
                 .appFont(.footnote)
                 .foregroundStyle(Theatre.ivoryDim)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if app.service.isSignedIn {
-                Divider().overlay(Theatre.ruleSoft).padding(.vertical, 2)
-                Button(role: .destructive, action: onRequestDeleteAccount) {
-                    Text(L.t("online.deleteAccount", "Delete online account"))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PillButtonStyle(emphasis: .danger, usesBodySize: true))
-            }
         }
     }
 }

@@ -63,14 +63,17 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        window.hideGameNavigationBar()
         handle(intent)
         setContent {
             key(storefrontRevision, storefrontScene, storefrontLocale) {
                 val direction = if (Strings.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                     BrassPawnTheme {
-                        Box(Modifier.fillMaxSize().background(Theatre.ink).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            val activeScene = if (BuildConfig.INTERNAL_TOOLS) storefrontScene else null
+                        val activeScene = if (BuildConfig.INTERNAL_TOOLS) storefrontScene else null
+                        val menu = activeScene == StorefrontScene.MENU || (activeScene == null && navigator.isMenu)
+                        val insets = if (menu) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                        Box(Modifier.fillMaxSize().background(Theatre.ink).then(insets)) {
                             if (activeScene != null) {
                                 StorefrontSceneScreen(activeScene, navigator)
                             } else {
@@ -81,6 +84,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) window.hideGameNavigationBar()
     }
 
     override fun onResume() {
@@ -157,6 +165,11 @@ class MainActivity : ComponentActivity() {
 
         val screen = intent?.getStringExtra("screen") ?: return
         storefrontScene = null
+        if (screen.equals("scan", ignoreCase = true)) {
+            navigator.reset(Destination.MENU)
+            navigator.requestBoardScan(this)
+            return
+        }
         val destination = when {
             screen.equals("endgame", ignoreCase = true) -> Destination.ENDGAMES
             else -> Destination.entries.firstOrNull { it.name.equals(screen, ignoreCase = true) }
@@ -173,8 +186,7 @@ private fun Root(navigator: Navigator) {
         navigator.onPop = holder::removeState
         onDispose { navigator.onPop = {} }
     }
-    val menu = navigator.current in setOf(Destination.MENU, Destination.PLAY_MENU, Destination.LOCAL_MENU)
-    holder.SaveableStateProvider(if (menu) "cinematic-menu" else navigator.entryID) {
+    holder.SaveableStateProvider(if (navigator.isMenu) "cinematic-menu" else navigator.entryID) {
         when (navigator.current) {
             Destination.MENU, Destination.PLAY_MENU, Destination.LOCAL_MENU -> MenuScreen(navigator)
             Destination.FRIENDS, Destination.RANKS -> SocialDestination(navigator)
@@ -186,14 +198,16 @@ private fun Root(navigator: Navigator) {
             Destination.ENDGAMES -> EndgameScreen(navigator)
             Destination.PROGRESS -> ProgressScreen(navigator)
             Destination.PROFILE -> key(PlayGamesAccount.player) { OnlineProfileScreen(navigator) }
-            Destination.SETTINGS -> key(PlayGamesAccount.player) { SettingsScreen(navigator) }
+            Destination.SETTINGS -> SettingsScreen(navigator)
             Destination.WATCH -> WatchLibrary(navigator)
             Destination.GUESS -> GuessGame(navigator)
-            Destination.BOARD -> AnalysisBoard(navigator)
+            Destination.BOARD -> {
+                AnalysisBoard(navigator)
+                if (navigator.showsScanner) ScanScreen(navigator)
+            }
             Destination.TODAY -> TodayScreen(navigator)
             Destination.RUSH -> RushScreen(navigator)
             Destination.PURCHASES -> Purchases(navigator)
-            Destination.SCAN -> ScanScreen(navigator)
             Destination.ABOUT -> AboutScreen(navigator)
         }
     }

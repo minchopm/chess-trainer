@@ -246,17 +246,7 @@ fun ChessBoard(
             }
     ) {
         val look = com.artesoft.brasspawn.data.TrainingStore.shared(context).progress.appearance
-        val shading = look.lightTone.shading
-        val tint = remember(look.lightTone) {
-            if (look.lightTone == LightTone.BOXWOOD) null else {
-                val lift = (255 * shading.lift).toFloat()
-                ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                    shading.multiply.red.toFloat(), 0f, 0f, 0f, lift,
-                    0f, shading.multiply.green.toFloat(), 0f, 0f, lift,
-                    0f, 0f, shading.multiply.blue.toFloat(), 0f, lift,
-                    0f, 0f, 0f, 1f, 0f)))
-            }
-        }
+        val tint = lightPieceTint(look.lightTone)
         var rendererFailed by remember(look.dimension) { mutableStateOf(false) }
         if (!flatPreview && look.dimension.isDimensional && !rendererFailed) {
             val board = org.json.JSONObject().apply {
@@ -445,6 +435,43 @@ private fun squareAt(point: Offset, cell: Float, orientation: PieceColor): Squar
     val row = (point.y / cell).toInt()
     if (column !in 0..7 || row !in 0..7 || point.x < 0 || point.y < 0) return null
     return if (orientation == PieceColor.WHITE) Square.of(column, 7 - row) else Square.of(7 - column, row)
+}
+
+@Composable
+internal fun lightPieceTint(tone: LightTone): ColorFilter? = remember(tone) {
+    if (tone == LightTone.BOXWOOD) null else {
+        val shading = tone.shading
+        val lift = (255 * shading.lift).toFloat()
+        ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+            shading.multiply.red.toFloat(), 0f, 0f, 0f, lift,
+            0f, shading.multiply.green.toFloat(), 0f, 0f, lift,
+            0f, 0f, shading.multiply.blue.toFloat(), 0f, lift,
+            0f, 0f, 0f, 1f, 0f)))
+    }
+}
+
+@Composable
+internal fun ThemedSquare(style: BoardStyle, light: Boolean, tone: LightTone, set: String, piece: Piece?, modifier: Modifier, pieceFraction: Float = 1f) {
+    val rgb = if (light) style.squares.light else style.squares.dark
+    val shade = tone.shading
+    val mix = shade.multiply
+    val color = if (light) com.artesoft.brasspawn.training.Rgb(rgb.red * mix.red + shade.lift, rgb.green * mix.green + shade.lift,
+        rgb.blue * mix.blue + shade.lift) else rgb
+    val tint = lightPieceTint(tone)
+    Box(modifier.background(Color(color.argb)), contentAlignment = Alignment.Center) {
+        style.textures?.let { textures ->
+            rememberArt("board/" + (if (light) textures.light else textures.dark) + ".png")?.let {
+                Image(it, null, Modifier.fillMaxSize(), colorFilter = if (light) tint else null)
+            }
+        }
+        if (piece != null) ThemedPiece(piece, set, tint, Modifier.fillMaxSize(pieceFraction))
+    }
+}
+
+@Composable
+internal fun ThemedPiece(piece: Piece, set: String, tint: ColorFilter?, modifier: Modifier) {
+    val art = if (set == "glyph") remember(piece) { classicPiece(piece) } else rememberArt(pieceArt(piece, set))
+    art?.let { Image(it, null, modifier, colorFilter = if (piece.color == PieceColor.WHITE) tint else null) }
 }
 
 private fun DrawScope.drawSquares(cell: Float, style: BoardStyle, tone: LightTone, light: ImageBitmap?, dark: ImageBitmap?, tint: ColorFilter?) {
