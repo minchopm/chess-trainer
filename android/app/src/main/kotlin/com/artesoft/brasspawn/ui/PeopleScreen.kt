@@ -1,13 +1,32 @@
 package com.artesoft.brasspawn.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -95,7 +114,7 @@ fun PeopleScreen(model: OnlineModel, initial: PeopleKind, initialClock: TimeCont
         BrassPullToRefresh(refreshing, onRefresh = { revision++ }) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (kind == PeopleKind.FRIENDS) 16.dp else 12.dp),
             ) {
                 if (kind != PeopleKind.FRIENDS) {
                     Segmented(titles.take(2), kind.ordinal, Modifier.fillMaxWidth()) { kind = PeopleKind.entries[it] }
@@ -151,16 +170,51 @@ private fun Ranks(model: OnlineModel, list: Leaderboard?, loaded: Boolean, query
     }
 }
 
+private fun Modifier.friendSurface(radius: Dp = 14.dp, selected: Boolean = false): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this
+        .clip(shape)
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    if (selected) Theatre.brassDeep.copy(alpha = 0.57f) else Theatre.ink4,
+                    Theatre.ink3,
+                    Theatre.ink2,
+                )
+            )
+        )
+        .border(1.dp, Theatre.brass.copy(alpha = if (selected) 0.55f else 0.28f), shape)
+}
+
 @Composable
 private fun FriendsList(model: OnlineModel, requests: Boolean, open: () -> Unit) {
     val friends = model.friends
     if (requests) {
         var folder by rememberSaveable { mutableStateOf(0) }
-        Segmented(listOf(t("online.received", "Received"), t("online.friendsSent", "Sent")), folder) { folder = it }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FriendFolderButton(
+                selected = folder == 0,
+                title = t("online.received", "Received"),
+                symbol = "tray.and.arrow.down.fill",
+                modifier = Modifier.weight(1f),
+            ) { folder = 0 }
+            FriendFolderButton(
+                selected = folder == 1,
+                title = t("online.friendsSent", "Sent"),
+                symbol = "paperplane.fill",
+                modifier = Modifier.weight(1f),
+            ) { folder = 1 }
+        }
         val players = if (folder == 0) friends.incoming else friends.outgoing
-        if (players.isEmpty()) Body(t("online.noRequests", "No pending requests."))
-        else Panel(Modifier.fillMaxWidth()) {
-            players.forEach { PlayerRow(model, it, false, false) }
+        if (players.isEmpty()) {
+            Body(t("online.noRequests", "No pending requests."), color = Theatre.ivoryDim)
+        } else {
+            Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+                players.forEachIndexed { index, player ->
+                    if (index > 0) Spacer(Modifier.fillMaxWidth().height(.5.dp).background(Theatre.rule))
+                    PlayerRow(model, player, showRank = false, showRating = false)
+                }
+            }
         }
         return
     }
@@ -171,35 +225,188 @@ private fun FriendsList(model: OnlineModel, requests: Boolean, open: () -> Unit)
     var feedback by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val normalized = code.filter { !it.isWhitespace() && it != '-' }.lowercase()
-    Panel(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Body(t("online.yourCode", "Your code"), Modifier.weight(1f))
-            if (model.account.isNotEmpty()) BrassArtworkButton(if (copied) "checkmark" else "doc.on.doc",
-                if (copied) t("online.copied", "Copied") else t("online.copy", "Copy")) {
-                clipboard.setText(AnnotatedString(model.account.uppercase()))
-                copied = true
-            }
+    val validCode = normalized.matches(Regex("[0-9a-f]{32}")) && normalized != model.account.lowercase()
+    val canSend = model.isSignedIn && !sending && !model.changingFriend(normalized) && validCode
+
+    fun submitFriendRequest() {
+        if (!canSend) return
+        sending = true
+        scope.launch {
+            try {
+                feedback = if (model.requestByCode(normalized)) {
+                    code = ""
+                    t("online.requestSent", "Request sent")
+                } else t("online.requestFailed", "Couldn’t send the request. Check the code and try again.")
+            } finally { sending = false }
         }
-        Body(model.account.uppercase(), size = 14)
-        TextInput(code, { code = it.take(80); feedback = "" }, t("online.friendCode", "Friend code"), Modifier.fillMaxWidth())
-        ChipButton(t("online.addAsFriend", "Add as friend"), primary = true,
-            enabled = model.isSignedIn && !sending && !model.changingFriend(normalized) && normalized.matches(Regex("[0-9a-f]{32}")) && normalized != model.account.lowercase()) {
-            sending = true
-            scope.launch {
-                try {
-                    feedback = if (model.requestByCode(normalized)) {
-                        code = ""
-                        t("online.requestSent", "Request sent")
-                    } else t("online.requestFailed", "Couldn’t send the request. Check the code and try again.")
-                } finally { sending = false }
-            }
-        }
-        if (feedback.isNotEmpty()) Body(feedback, size = 13)
     }
-    ChipButton(t("online.friendRequests", "Requests") + " · " + friends.incoming.size, onClick = open)
-    Label(t("online.yourFriends", "Your friends"))
-    if (friends.friends.isEmpty()) Body(t("online.noFriendsYet", "No friends yet."))
-    else Panel(Modifier.fillMaxWidth()) { friends.friends.forEach { PlayerRow(model, it, false) } }
+
+    // Your code card (matches iOS friendSurface(radius: 22, selected: true))
+    Column(
+        Modifier.fillMaxWidth().friendSurface(radius = 22.dp, selected = true).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Body(
+                t("online.yourCode", "Your code"),
+                Modifier.weight(1f),
+                style = LocalFaces.current.body(20, Theatre.ivory, FontWeight.Bold),
+            )
+            if (model.account.isNotEmpty()) {
+                val copyLabel = if (copied) t("online.copied", "Copied") else t("online.copy", "Copy")
+                Box(
+                    Modifier.heightIn(min = 44.dp)
+                        .clickable(role = Role.Button) {
+                            clipboard.setText(AnnotatedString(model.account.uppercase()))
+                            copied = true
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.25f))
+                            .border(1.dp, Theatre.brass.copy(alpha = 0.35f), CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        BrassIcon(if (copied) "checkmark" else "doc.on.doc", 14.dp)
+                        Body(copyLabel, style = LocalFaces.current.body(15, Theatre.brassHot, FontWeight.SemiBold))
+                    }
+                }
+            }
+        }
+        if (model.account.isNotEmpty()) {
+            val codeShape = RoundedCornerShape(13.dp)
+            Box(
+                Modifier.fillMaxWidth()
+                    .clip(codeShape)
+                    .background(Color.Black.copy(alpha = 0.26f))
+                    .border(1.dp, Theatre.brass.copy(alpha = 0.20f), codeShape)
+                    .padding(horizontal = 8.dp, vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    text = model.account.uppercase(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = LocalFaces.current.body(13, Theatre.ivory, FontWeight.SemiBold)
+                        .copy(fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center),
+                )
+            }
+        }
+    }
+
+    // Separate Friend code + Add as friend row (matches iOS)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.weight(1f).heightIn(min = 48.dp).friendSurface(radius = 14.dp, selected = false)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (code.isEmpty()) {
+                Body(
+                    t("online.friendCode", "Friend code"),
+                    maxLines = 1,
+                    style = LocalFaces.current.body(15, Theatre.ivoryFaint, FontWeight.SemiBold),
+                )
+            }
+            BasicTextField(
+                value = code,
+                onValueChange = { code = it.take(80); feedback = "" },
+                singleLine = true,
+                textStyle = LocalFaces.current.body(15, Theatre.ivory, FontWeight.SemiBold),
+                cursorBrush = SolidColor(Theatre.brassHot),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submitFriendRequest() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Box(
+            Modifier.heightIn(min = 48.dp)
+                .alpha(if (model.isSignedIn && validCode) 1f else 0.55f)
+                .friendSurface(radius = 14.dp, selected = true)
+                .clickable(enabled = canSend, role = Role.Button) { submitFriendRequest() }
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Body(
+                t("online.addAsFriend", "Add as friend"),
+                maxLines = 1,
+                style = LocalFaces.current.body(15, Theatre.ivory, FontWeight.SemiBold),
+            )
+        }
+    }
+
+    // Requests navigation row (matches iOS envelope + badge + chevron)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .friendSurface(radius = 14.dp, selected = false)
+            .clickable(role = Role.Button, onClick = open)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BrassIcon("envelope", 16.dp)
+        Body(
+            t("online.friendRequests", "Requests"),
+            Modifier.weight(1f),
+            style = LocalFaces.current.body(15, Theatre.ivory, FontWeight.SemiBold),
+        )
+        if (friends.incoming.isNotEmpty()) {
+            Box(
+                Modifier.background(Theatre.brass, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Body(
+                    friends.incoming.size.toString(),
+                    style = LocalFaces.current.figures(13, Theatre.ink).copy(fontWeight = FontWeight.Bold),
+                )
+            }
+        }
+        BrassIcon("chevron.forward", 12.dp)
+    }
+
+    if (feedback.isNotEmpty()) {
+        Body(feedback, size = 13, color = Theatre.ivoryDim)
+    }
+
+    Body(
+        t("online.yourFriends", "Your friends"),
+        style = LocalFaces.current.body(17, Theatre.ivory, FontWeight.Bold),
+    )
+    if (friends.friends.isEmpty()) {
+        Body(t("online.noFriendsYet", "No friends yet."), color = Theatre.ivoryDim)
+    } else {
+        Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+            friends.friends.forEachIndexed { index, friend ->
+                if (index > 0) Spacer(Modifier.fillMaxWidth().height(.5.dp).background(Theatre.rule))
+                PlayerRow(model, friend, showRank = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FriendFolderButton(selected: Boolean, title: String, symbol: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .friendSurface(radius = 14.dp, selected = selected)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        BrassIcon(symbol, 16.dp)
+        Body(title, maxLines = 1, style = LocalFaces.current.body(15, Theatre.ivory, FontWeight.SemiBold))
+    }
 }
 
 @Composable
@@ -308,7 +515,7 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
 }
 
 @Composable
-private fun BoxAvatar(alias: String) {
+internal fun BoxAvatar(alias: String) {
     Box(Modifier.padding(end = 11.dp).size(34.dp).background(Theatre.ink4, CircleShape)
         .border(.7.dp, Theatre.brassDeep.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) {
         Body(alias.take(1).uppercase(), style = LocalFaces.current.body(15, Theatre.brassHot, FontWeight.SemiBold))

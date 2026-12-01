@@ -77,8 +77,14 @@ export function verifyAppleJWS(jws, { now = Date.now(), rootCert = APPLE_ROOT_CA
     return new X509Certificate(Buffer.from(derB64, 'base64'));
   });
 
+  const signedDate = Number(payload?.signedDate);
+  const certCheckTime =
+    Number.isFinite(signedDate) && signedDate > 0 && signedDate <= now + 300_000
+      ? signedDate
+      : now;
+
   for (let i = 0; i < chain.length; i++) {
-    if (!withinValidity(chain[i], now)) {
+    if (!withinValidity(chain[i], certCheckTime)) {
       throw new Error(`certificate ${i} outside validity window`);
     }
     if (i < chain.length - 1) {

@@ -53,8 +53,11 @@ android {
         debug {
             // Override with -PonlineBaseUrl=http://10.0.2.2:8787 for the emulator development server.
             val online = providers.gradleProperty("onlineBaseUrl").orNull ?: "https://chat-api.wonek.com:5433"
+            val debugVisionKeyFile = file("${System.getProperty("user.home")}/.config/brasspawn/debug-vision-key")
+            val debugVisionKey = if (debugVisionKeyFile.isFile) debugVisionKeyFile.readText().trim() else ""
             buildConfigField("String", "ONLINE_BASE_URL", "\"$online\"")
             buildConfigField("boolean", "INTERNAL_TOOLS", "true")
+            buildConfigField("String", "DEBUG_VISION_KEY", "\"$debugVisionKey\"")
         }
         release {
             if (uploadProperties.isFile) signingConfig = signingConfigs.getByName("upload")
@@ -63,6 +66,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "ONLINE_BASE_URL", "\"https://chat-api.wonek.com:5433\"")
             buildConfigField("boolean", "INTERNAL_TOOLS", "false")
+            buildConfigField("String", "DEBUG_VISION_KEY", "\"\"")
         }
     }
 

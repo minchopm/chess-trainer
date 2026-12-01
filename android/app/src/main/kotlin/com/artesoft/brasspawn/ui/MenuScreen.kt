@@ -98,22 +98,38 @@ fun MenuScreen(navigator: Navigator) {
                 }
                 if (wide) Spacer(Modifier.weight(1f))
             }
-            val shape = BrassPlateShape(10.dp)
-            Row(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 5.dp)
-                .clip(shape).background(Theatre.ink3).border(1.dp, Theatre.brassDeep, shape)) {
+            val shape = BrassPlateShape(11.dp)
+            Row(
+                Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 5.dp)
+                    .clip(shape).background(Theatre.ink3).border(.8.dp, Theatre.brassDeep.copy(alpha = .75f), shape)
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 MenuAction(t("online.rankList", "Rank list"), "trophy.fill") { navigator.open(Destination.RANKS) }
+                MenuDivider()
                 MenuAction(t("store.title", "Brass Pawn Pro"), "creditcard") { navigator.open(Destination.PURCHASES) }
             }
-            Row(Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 5.dp)
-                .clip(shape).background(Theatre.ink3).border(1.dp, Theatre.brassDeep, shape)) {
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 5.dp)
+                    .clip(shape).background(Theatre.ink3).border(.8.dp, Theatre.brassDeep.copy(alpha = .75f), shape)
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 MenuAction(t("board.scanPhoto", "Scan board"), "camera.viewfinder") {
                     navigator.requestBoardScan(context)
                 }
+                MenuDivider()
                 MenuAction(t("online.friends", "Friends"), "person.2.fill") { navigator.open(Destination.FRIENDS) }
+                MenuDivider()
                 MenuAction(t("settings.settings", "Settings"), "gearshape") { navigator.open(Destination.SETTINGS) }
             }
         }
     }
+}
+
+@Composable
+private fun MenuDivider() {
+    Box(Modifier.width(1.dp).height(27.dp).background(Theatre.brassDeep.copy(alpha = .65f)))
 }
 
 @Composable

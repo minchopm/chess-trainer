@@ -124,6 +124,17 @@ enum BoardVisionService {
         let entitlementJWS: String?
         let appTransactionJWS: String?
         let clientInstallID: String
+        let debugVisionKey: String?
+    }
+
+    private static var debugVisionKey: String? {
+        #if DEBUG
+        let raw = (Bundle.main.object(forInfoDictionaryKey: "BrassPawnDebugVisionKey") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (raw?.isEmpty == false && raw?.hasPrefix("$(") == false) ? raw : nil
+        #else
+        return nil
+        #endif
     }
 
     private struct ErrorEnvelope: Decodable {
@@ -225,7 +236,8 @@ enum BoardVisionService {
             mimeType: "image/jpeg",
             entitlementJWS: tokens.entitlement,
             appTransactionJWS: tokens.appTransaction,
-            clientInstallID: clientInstallID()
+            clientInstallID: clientInstallID(),
+            debugVisionKey: debugVisionKey
         )
 
         var request = URLRequest(url: endpoint)

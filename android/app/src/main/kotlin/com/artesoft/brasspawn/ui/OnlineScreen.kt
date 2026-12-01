@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.artesoft.brasspawn.chess.PieceColor
 import com.artesoft.brasspawn.data.t
 import com.artesoft.brasspawn.match.ChessClock
@@ -229,15 +230,15 @@ private fun ColumnScope.Lobby(model: OnlineModel, clock: TimeControl, privateGam
                     TextInput(code, { code = it.uppercase().filter { c -> c in 'A'..'Z' || c in '0'..'9' }.take(6) }, t("online.inviteCode", "Invitation code"), Modifier.weight(1f), capitalize = true) {
                         if (code.length == 6 && state == State.Lobby) model.join(code)
                     }
-                    ChipButton(t("online.join", "Join"), enabled = state == State.Lobby && code.length == 6) { model.join(code) }
+                    ChipButton(t("online.join", "Join"), primary = true, bodySize = true, enabled = state == State.Lobby && code.length == 6) { model.join(code) }
                 }
             }
         }
         else -> {
             ProfileCard(model, clock, onProfile, enabled = state == State.Lobby)
             when (state) {
-                is State.Searching -> ChipButton(t("online.searchingTapToCancel", "Searching — tap to cancel"), Modifier.fillMaxWidth()) { model.cancelSearch() }
-                is State.Offering -> ChipButton(t("online.waitingForTapToCancel", "Waiting for %@ — tap to cancel", state.friend.alias), Modifier.fillMaxWidth()) { model.withdrawOffer() }
+                is State.Searching -> ChipButton(t("online.searchingTapToCancel", "Searching — tap to cancel"), Modifier.fillMaxWidth(), destructive = true) { model.cancelSearch() }
+                is State.Offering -> ChipButton(t("online.waitingForTapToCancel", "Waiting for %@ — tap to cancel", state.friend.alias), Modifier.fillMaxWidth(), destructive = true) { model.withdrawOffer() }
                 else -> ChipButton(t("online.findOpponent", "Find opponent"), Modifier.fillMaxWidth(), primary = true, enabled = state == State.Lobby) { model.search(clock) }
             }
         }
@@ -269,20 +270,22 @@ private fun RoomView(model: OnlineModel, room: com.artesoft.brasspawn.online.Inv
                 true -> if (model.friends.friends.isEmpty()) Body(t("online.noFriendsYet", "No friends yet."))
             }
             if (loaded != true) return@Panel
-            model.friends.friends.sortedBy { it.alias.lowercase() }.forEach { friend ->
+            model.friends.friends.sortedBy { it.alias.lowercase() }.forEachIndexed { index, friend ->
+                if (index > 0) Spacer(Modifier.fillMaxWidth().height(.5.dp).background(Theatre.rule))
                 val status = model.onlineNow[friend.id]
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BoxAvatar(friend.alias)
                     Column(Modifier.weight(1f)) {
-                        Body(friend.alias)
+                        Body(friend.alias, style = LocalFaces.current.body(15, Theatre.ivory, FontWeight.SemiBold), maxLines = 1)
                         val presence = when (status?.first) {
                             "online" -> t("online.presence.online", "Online now")
                             "looking" -> t("online.presence.looking", "Looking for a %@ game", TimeControl.fromMinutes(status.second ?: 5)?.label.orEmpty())
                             "playing" -> t("online.presence.playing", "In a game")
                             else -> t("online.friendOffline", "Offline")
                         }
-                        Body(presence, size = 13, color = Theatre.ivoryDim)
+                        Body(presence, size = 12, color = if (status != null) Theatre.good else Theatre.ivoryFaint)
                     }
-                    ChipButton(t("online.invite", "Invite"), primary = true, enabled = status?.first == "online") {
+                    ChipButton(t("online.invite", "Invite"), primary = true, bodySize = true, enabled = status?.first == "online") {
                         model.roomFriend(room, friend)
                         chooseFriend(false)
                     }
@@ -294,25 +297,29 @@ private fun RoomView(model: OnlineModel, room: com.artesoft.brasspawn.online.Inv
     Panel(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label(t("online.inviteCode", "Invitation code"), modifier = Modifier.weight(1f))
-            Body(TimeControl.fromMinutes(room.minutes)?.label.orEmpty(), size = 13)
+            Body(TimeControl.fromMinutes(room.minutes)?.label.orEmpty(), size = 14, color = Theatre.ivoryDim)
         }
-        BasicText(room.code, style = LocalFaces.current.figures(30, Theatre.brassHot))
-        Spacer(Modifier.height(8.dp))
+        BasicText(
+            room.code,
+            Modifier.padding(vertical = 4.dp),
+            style = LocalFaces.current.figures(30, Theatre.brassHot).copy(letterSpacing = 5.sp),
+        )
+        Spacer(Modifier.height(4.dp))
         ChipButton(if (copied) t("online.copied", "Copied") else t("online.copy", "Copy"), Modifier.fillMaxWidth(),
-            icon = if (copied) "checkmark" else "doc.on.doc") {
+            bodySize = true, icon = if (copied) "checkmark" else "doc.on.doc") {
             context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Brass Pawn", room.code))
             copied = true
         }
     }
     Panel(Modifier.fillMaxWidth()) {
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Label(t("online.players", "Players"), modifier = Modifier.weight(1f))
-            Body(if (room.guest == null) "1 / 2" else "2 / 2")
+            Body(if (room.guest == null) "1 / 2" else "2 / 2", style = LocalFaces.current.figures(15, Theatre.ivory))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             BrassIcon("crown.fill", 18.dp)
             Spacer(Modifier.width(8.dp))
-            Body(room.hostAlias ?: model.alias)
+            Body(room.hostAlias ?: model.alias, style = LocalFaces.current.body(17, Theatre.ivory, FontWeight.SemiBold))
         }
         room.guestAlias?.let { alias ->
             val row: @Composable RowScope.() -> Unit = {
@@ -330,10 +337,10 @@ private fun RoomView(model: OnlineModel, room: com.artesoft.brasspawn.online.Inv
         }
     }
     if (host && room.guest == null) {
-        ChipButton(t("online.inviteFriends", "Invite friends"), Modifier.fillMaxWidth(), primary = true, enabled = model.roomOffer == null, icon = "person.badge.plus") { chooseFriend(true) }
+        ChipButton(t("online.inviteFriends", "Invite friends"), Modifier.fillMaxWidth(), primary = true, bodySize = true, enabled = model.roomOffer == null, icon = "person.badge.plus") { chooseFriend(true) }
     }
     ChipButton(if (host) t("play.startGame", "Start game") else if (room.ready) t("online.roomNotReady", "Not ready") else t("online.roomReady", "Ready"),
-        Modifier.fillMaxWidth(), primary = true, enabled = !host || room.ready && room.guest != null) { model.changeRoom(room, if (host) "start" else "ready") }
+        Modifier.fillMaxWidth(), primary = true, bodySize = true, enabled = !host || room.ready && room.guest != null) { model.changeRoom(room, if (host) "start" else "ready") }
 
 }
 
@@ -370,8 +377,8 @@ internal fun OnlineInvitationPresenter(navigator: Navigator) {
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipButton(t("online.decline", "Decline"), Modifier.weight(1f), destructive = true) { decline = true }
-                ChipButton(t("online.accept", "Accept"), Modifier.weight(1f), primary = true) { model.answer(invite, true) }
+                ChipButton(t("online.decline", "Decline"), Modifier.weight(1f), destructive = true, bodySize = true) { decline = true }
+                ChipButton(t("online.accept", "Accept"), Modifier.weight(1f), primary = true, bodySize = true) { model.answer(invite, true) }
             }
         }
     }

@@ -154,6 +154,7 @@ struct MenuScreen: View {
                 menuAction(symbol: "trophy.fill", label: PeopleScreen.Kind.ranks.title) {
                     people = .ranks
                 }
+                menuDivider
                 menuAction(
                     symbol: "creditcard",
                     label: L.t("store.title", "Brass Pawn Pro")
@@ -161,13 +162,22 @@ struct MenuScreen: View {
                     showsPurchases = true
                 }
             }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 3)
             .background { BrassPlateShape(cut: 11).fill(Theatre.ink3.opacity(0.94)) }
             .overlay { BrassPlateShape(cut: 11).strokeBorder(Theatre.brassDeep.opacity(0.75), lineWidth: 0.8) }
+            .shadow(color: Theatre.shadow.opacity(0.45), radius: 14, y: 5)
             Spacer(minLength: 4)
             accountActions
         }
         .padding(.horizontal, 18)
         .padding(.top, 8)
+    }
+
+    private var menuDivider: some View {
+        Rectangle()
+            .fill(Theatre.brassDeep.opacity(0.65))
+            .frame(width: 1, height: 27)
     }
 
     private var accountActions: some View {
@@ -182,18 +192,14 @@ struct MenuScreen: View {
             .buttonStyle(BrassPressStyle())
             .accessibilityLabel(L.t("board.scanPhoto", "Scan board"))
 
-            Rectangle()
-                .fill(Theatre.brassDeep.opacity(0.65))
-                .frame(width: 1, height: 27)
+            menuDivider
             #endif
 
             menuAction(symbol: "person.2.fill", label: PeopleScreen.Kind.friends.title) {
                 people = .friends
             }
 
-            Rectangle()
-                .fill(Theatre.brassDeep.opacity(0.65))
-                .frame(width: 1, height: 27)
+            menuDivider
 
             menuAction(
                 symbol: "gearshape",

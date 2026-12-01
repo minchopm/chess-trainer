@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.artesoft.brasspawn.BuildConfig
 import com.artesoft.brasspawn.chess.PieceColor
 import com.artesoft.brasspawn.chess.Position
 import com.artesoft.brasspawn.data.*
@@ -91,8 +92,10 @@ internal enum class ScanFailure(val key: String, val fallback: String) {
 
 private class ScanException(val failure: ScanFailure) : Exception()
 
+private val debugVisionEnabled: Boolean get() = BuildConfig.DEBUG && BuildConfig.DEBUG_VISION_KEY.isNotEmpty()
+
 internal fun Navigator.requestBoardScan(context: Context) {
-    if (Billing.shared(context).hasAccess) openScanner()
+    if (Billing.shared(context).hasAccess || debugVisionEnabled) openScanner()
     else openPurchases(t("board.scanPhoto", "Scan board") + " · " + t("store.title", "Brass Pawn Pro"))
 }
 
@@ -100,7 +103,7 @@ internal fun Navigator.requestBoardScan(context: Context) {
 fun ScanScreen(navigator: Navigator) {
     val context = LocalContext.current
     val billing = Billing.shared(context)
-    if (!billing.hasAccess) {
+    if (!billing.hasAccess && !debugVisionEnabled) {
         LaunchedEffect(Unit) {
             navigator.closeScanner()
             navigator.requestBoardScan(context)
@@ -162,6 +165,7 @@ fun ScanScreen(navigator: Navigator) {
                 val body = JSONObject().put("imageBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
                     .put("mimeType", "image/jpeg").put("clientInstallID", id)
                     .put("playPurchaseToken", billing.purchaseToken).put("playProductId", billing.ownedProduct)
+                if (debugVisionEnabled) body.put("debugVisionKey", BuildConfig.DEBUG_VISION_KEY)
                 val connection = URL("$boardServiceUrl/").openConnection() as HttpURLConnection
                 try {
                     connection.requestMethod = "POST"

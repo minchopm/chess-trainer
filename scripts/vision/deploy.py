@@ -191,6 +191,11 @@ def deploy() -> dict:
         "VISION_BUCKET": BUCKET,
         "OPENAI_SSM_PARAM": SSM_PARAM,
     }
+    debug_key_path = Path.home() / ".config/brasspawn/debug-vision-key"
+    if debug_key_path.is_file():
+        debug_key = debug_key_path.read_text(encoding="utf-8").strip()
+        if len(debug_key) >= 32:
+            env_vars["VISION_DEBUG_KEY"] = debug_key
     zip_b64 = base64.b64encode(zip_bytes).decode("ascii")
 
     exists = True
