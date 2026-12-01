@@ -35,7 +35,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 internal fun Window.hideGameNavigationBar() {
     WindowCompat.getInsetsController(this, decorView).apply {
         systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        hide(WindowInsetsCompat.Type.navigationBars())
+        hide(WindowInsetsCompat.Type.systemBars())
     }
 }
 

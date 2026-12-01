@@ -466,11 +466,11 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
         if (showRank) {
             val color = if ((player.rank ?: Int.MAX_VALUE) <= 3) Theatre.brassHot else Theatre.ivoryFaint
             Body(player.rank?.toString() ?: "–", Modifier.width(28.dp), style = LocalFaces.current.figures(13, color),
-                align = androidx.compose.ui.text.style.TextAlign.End)
+                align = TextAlign.End)
             Spacer(Modifier.width(11.dp))
         }
         BoxAvatar(player.alias)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Body(player.alias, Modifier.weight(1f, fill = false), maxLines = 1,
                     style = LocalFaces.current.body(15, if (mine) Theatre.brassHot else Theatre.ivory, FontWeight.SemiBold))
@@ -481,15 +481,24 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
             }
             if (presence != null && !mine) {
                 val control = presence.second?.let(TimeControl::fromMinutes)
-                Body(
-                    when {
-                        presence.first == "looking" && control != null -> t("online.presence.looking", "Looking for a %@ game", control.label)
-                        presence.first == "playing" -> t("online.presence.playing", "In a game")
-                        else -> t("online.presence.online", "Online now")
-                    },
-                    size = 12, color = Theatre.good,
-                )
-            } else if (showPresence && isFriend) Body(t("online.friendOffline", "Offline"), size = 12, color = Theatre.ivoryFaint)
+                val dotColor = if (presence.first == "playing") Theatre.brassHot else Theatre.good
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(6.dp).background(dotColor, CircleShape))
+                    Body(
+                        when {
+                            presence.first == "looking" && control != null -> t("online.presence.looking", "Looking for a %@ game", control.label)
+                            presence.first == "playing" -> t("online.presence.playing", "In a game")
+                            else -> t("online.presence.online", "Online now")
+                        },
+                        size = 12, color = Theatre.ivoryDim, maxLines = 1,
+                    )
+                }
+            } else if (showPresence && isFriend) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(6.dp).background(Theatre.ivoryFaint.copy(alpha = 0.45f), CircleShape))
+                    Body(t("online.friendOffline", "Offline"), size = 12, color = Theatre.ivoryDim, maxLines = 1)
+                }
+            }
         }
         if (busy) {
             Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { FriendActivity() }
@@ -499,17 +508,22 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
         }
         if (showRating) BasicText(player.record.rating.toString(), style = LocalFaces.current.figures(16, if (mine) Theatre.brassHot else Theatre.ivory))
     }
-    if (isFriend && !mine && !busy) PlayerActionMenuRow(player.alias, t("online.removeFriend", "Remove friend"), { model.removeFriend(player) }, content)
-    else Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
-    if (!mine && !busy && (asked || received)) {
-        val action = if (received) t("online.decline", "Decline") else t("online.cancelRequest", "Take the request back")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (received) ChipButton(t("online.accept", "Accept"), primary = true) { model.acceptFriend(player) }
-            ChipButton(action, destructive = true) { confirming = action }
-        }
-        confirming?.let { title ->
-            ConfirmDialog(title, player.alias, title, t("common.back", "Back"),
-                onConfirm = { confirming = null; model.removeFriend(player) }, onDismiss = { confirming = null }, destructive = true)
+    val rowBg = if (mine) Modifier.clip(BrassPlateShape(7.dp)).background(Theatre.ink4.copy(alpha = 0.9f)) else Modifier
+    Column(Modifier.fillMaxWidth().then(rowBg).padding(vertical = 8.dp, horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isFriend && !mine && !busy) PlayerActionMenuRow(player.alias, t("online.removeFriend", "Remove friend"), { model.removeFriend(player) }, content)
+        else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = content)
+        if (!mine && !busy && (asked || received)) {
+            val action = if (received) t("online.decline", "Decline") else t("online.cancelRequest", "Take the request back")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (received) {
+                    ChipButton(t("online.accept", "Accept"), Modifier.weight(1f), primary = true, bodySize = true) { model.acceptFriend(player) }
+                }
+                ChipButton(action, Modifier.weight(1f), destructive = true, bodySize = true) { confirming = action }
+            }
+            confirming?.let { title ->
+                ConfirmDialog(title, player.alias, title, t("common.back", "Back"),
+                    onConfirm = { confirming = null; model.removeFriend(player) }, onDismiss = { confirming = null }, destructive = true)
+            }
         }
     }
 }
