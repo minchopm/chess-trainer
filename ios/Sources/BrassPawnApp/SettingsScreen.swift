@@ -39,8 +39,10 @@ struct TopBar<Content: View>: View {
         // out of the game as much as the tab bar is, so it goes away for
         // the same reason and comes back at the same moment.
         Group {
-            if activity.isActive {
-                if let clocks { clocks } else { Color.clear }
+            if let clocks {
+                clocks
+            } else if activity.isActive {
+                Color.clear
             } else {
                 content
             }

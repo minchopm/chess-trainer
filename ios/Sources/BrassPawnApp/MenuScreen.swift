@@ -67,7 +67,7 @@ struct MenuScreen: View {
         #endif
     }
 
-    private static let actionRowHeight: CGFloat = 56
+    private static let actionRowHeight: CGFloat = 60
 
     private func menuLayout(topClearance: CGFloat) -> some View {
         GeometryReader { geometry in
@@ -116,6 +116,7 @@ struct MenuScreen: View {
                         Spacer(minLength: 0)
                     }
                     .screenWidth(.board)
+                    .padding(.top, Self.actionRowHeight + 8 + topClearance)
                 } else {
                     VStack(spacing: 0) {
                         title
@@ -126,7 +127,7 @@ struct MenuScreen: View {
                     .padding(.horizontal, 22)
                     // Leave a clear row for the two menu actions above the
                     // title on a phone.
-                    .padding(.top, Self.actionRowHeight + 4 + topClearance)
+                    .padding(.top, Self.actionRowHeight + 12 + topClearance)
                     .padding(.bottom, 14)
                 }
             }

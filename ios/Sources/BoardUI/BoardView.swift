@@ -82,6 +82,7 @@ public struct BoardView: View {
         moveValues: MoveValues? = nil,
         premoveDestinations: [Square: [Square]] = [:],
         premove: [Square]? = nil,
+        initialSelection: Square? = nil,
         onMove: @escaping (Square, Square, PieceKind?) -> Void = { _, _, _ in },
         onPremove: @escaping (Square, Square, PieceKind?) -> Void = { _, _, _ in }
     ) {
@@ -93,6 +94,7 @@ public struct BoardView: View {
         self.moveValues = moveValues
         self.premoveDestinations = premoveDestinations
         self.premove = premove
+        self._selected = State(initialValue: initialSelection)
         self.onMove = onMove
         self.onPremove = onPremove
     }
@@ -197,6 +199,15 @@ public struct BoardView: View {
                     }
                 }
 
+                if let lastMove, lastMove.from == square || lastMove.to == square {
+                    context.fill(Path(rect), with: .color(theme.lastMove))
+                }
+                if let premove, premove.contains(square) {
+                    context.fill(Path(rect), with: .color(theme.premove))
+                }
+                if selected == square {
+                    context.fill(Path(rect), with: .color(theme.selection))
+                }
                 if isInCheck(square) {
                     context.fill(
                         Path(rect),
@@ -206,12 +217,6 @@ public struct BoardView: View {
                             startRadius: 0, endRadius: squareSize * 0.62
                         )
                     )
-                } else if selected == square {
-                    context.fill(Path(rect), with: .color(theme.selection))
-                } else if let lastMove, lastMove.from == square || lastMove.to == square {
-                    context.fill(Path(rect), with: .color(theme.lastMove))
-                } else if let premove, premove.contains(square) {
-                    context.fill(Path(rect), with: .color(theme.premove))
                 }
             }
         }
@@ -221,32 +226,28 @@ public struct BoardView: View {
 
     private func hints(squareSize: CGFloat) -> some View {
         ForEach(destinations(from: selected), id: \.index) { square in
-            // Dark on a light square, light on a dark one — and light over a
-            // piece, whatever the square under it, because the piece is what
-            // the ring is drawn across.
-            let onDark = (square.file + square.rank) % 2 == 0
             let occupied = position[square] != nil
-            let ink = (onDark || occupied) ? theme.hintOnDark : theme.hint
             Group {
                 if let score = value(moving: selected, to: square) {
                     valueBadge(score: score, squareSize: squareSize)
                 } else if !occupied {
-                    Circle()
-                        .fill(ink)
-                        .frame(width: squareSize * 0.28, height: squareSize * 0.28)
-                        // A hairline of the opposite ink, so the dot keeps an
-                        // edge on a square whose wood happens to sit between
-                        // the two.
-                        .overlay(
-                            Circle().strokeBorder(onDark ? theme.hint : theme.hintOnDark,
-                                                  lineWidth: squareSize * 0.018)
-                                .frame(width: squareSize * 0.28, height: squareSize * 0.28)
-                        )
+                    ZStack {
+                        Circle()
+                            .fill(theme.hintOnDark)
+                            .frame(width: squareSize * 0.34, height: squareSize * 0.34)
+                        Circle()
+                            .fill(theme.hint)
+                            .frame(width: squareSize * 0.26, height: squareSize * 0.26)
+                    }
                 } else {
-                    Circle()
-                        .strokeBorder(ink, lineWidth: squareSize * 0.09)
-                        .frame(width: squareSize * 0.92, height: squareSize * 0.92)
-                        .shadow(color: Theatre.shadow.opacity(0.5), radius: squareSize * 0.03)
+                    ZStack {
+                        Circle()
+                            .strokeBorder(theme.hintOnDark, lineWidth: squareSize * 0.115)
+                            .frame(width: squareSize * 0.925, height: squareSize * 0.925)
+                        Circle()
+                            .strokeBorder(theme.hint, lineWidth: squareSize * 0.068)
+                            .frame(width: squareSize * 0.878, height: squareSize * 0.878)
+                    }
                 }
             }
             .frame(width: squareSize, height: squareSize)
@@ -571,7 +572,9 @@ public struct BoardView: View {
 
     private func destinations(from square: Square?) -> [Square] {
         guard let square else { return [] }
-        return (isQueueing ? premoveDestinations[square] : legalDestinations[square]) ?? []
+        let candidates = (isQueueing ? premoveDestinations[square] : legalDestinations[square]) ?? []
+        var seen: Set<Square> = []
+        return candidates.filter { seen.insert($0).inserted }
     }
 
     private func isInCheck(_ square: Square) -> Bool {

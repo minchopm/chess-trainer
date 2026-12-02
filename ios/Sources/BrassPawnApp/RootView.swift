@@ -56,6 +56,58 @@ public struct RootView: View {
             FriendOfferOverlay(app: app, activity: activity, navigator: navigator)
                 .zIndex(2)
 
+            if !isOnlineDestination, let session = app.matchmaker.session, case .playing = session.phase {
+                let opponent = session.opponent?.name
+                    ?? app.matchmaker.serviceMatch?.info.opponent.alias
+                    ?? L.t("online.opponent", "Opponent")
+                BrassModalBackdrop {
+                    BrassModalPanel {
+                        VStack(spacing: 17) {
+                            HStack(spacing: 10) {
+                                Rectangle().fill(Theatre.brassDeep.opacity(0.55)).frame(width: 42, height: 1)
+                                BrassIcon("play.fill", size: 29)
+                                Rectangle().fill(Theatre.brassDeep.opacity(0.55)).frame(width: 42, height: 1)
+                            }
+                            .accessibilityHidden(true)
+                            VStack(spacing: 5) {
+                                Text(L.t("online.gameInProgress", "Game in progress"))
+                                    .appFont(.subheadline, weight: .semibold)
+                                    .foregroundStyle(Theatre.brassHot)
+                                Text(verbatim: opponent)
+                                    .appFont(.title, weight: .bold)
+                                    .foregroundStyle(Theatre.ivory)
+                                    .lineLimit(1)
+                                    .accessibilityAddTraits(.isHeader)
+                                Label(session.timeControl.label, brassIcon: "clock", size: 14)
+                                    .appFont(.subheadline)
+                                    .foregroundStyle(Theatre.ivoryDim)
+                                    .padding(.top, 3)
+                            }
+                            HStack(spacing: 8) {
+                                Button {
+                                    session.resign()
+                                    app.matchmaker.leaveMatch()
+                                } label: {
+                                    Text(L.t("online.resign", "Resign")).frame(maxWidth: .infinity, minHeight: 20)
+                                }
+                                .buttonStyle(PillButtonStyle(emphasis: .danger, usesBodySize: true))
+                                Button {
+                                    navigator.playMode = app.matchmaker.serviceMatch?.info.open == false ? .privateGame : .online
+                                    selection = .play
+                                    navigator.showsMenu = false
+                                } label: {
+                                    Text(L.t("online.resume", "Resume")).frame(maxWidth: .infinity, minHeight: 20)
+                                }
+                                .buttonStyle(PillButtonStyle(emphasis: .solid, usesBodySize: true))
+                            }
+                        }
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .zIndex(2.5)
+            }
+
             if activity.wantsExit {
                 BrassConfirmationOverlay(
                     title: activity.title ?? L.t("progress.leavePrompt", "Leave?"),
@@ -231,7 +283,7 @@ public struct RootView: View {
             if !navigator.showsMenu { selectedScreen }
         }
         .onChange(of: isOnlineDestination) { wasOnline, isOnline in
-            if wasOnline && !isOnline, app.matchmaker.session != nil {
+            if wasOnline && !isOnline, let session = app.matchmaker.session, session.phase != .playing {
                 app.matchmaker.leaveMatch()
             }
         }

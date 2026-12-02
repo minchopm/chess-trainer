@@ -24,6 +24,7 @@ public final class LiveBoard: SceneDriver {
     private var position = Position()
     private var legal: [Square: [Square]] = [:]
     private var premoves: [Square: [Square]] = [:]
+    private var premoveMarks: [Square] = []
     private var lastMove: (from: Square, to: Square)?
     private let highlights = Highlights()
     private let tags = ValueTagPool()
@@ -70,10 +71,15 @@ public final class LiveBoard: SceneDriver {
         position next: Position,
         legalDestinations: [Square: [Square]],
         premoveDestinations: [Square: [Square]] = [:],
+        premoveSquares: [Square] = [],
         lastMove move: (from: Square, to: Square)?
     ) {
+        let stateChanged = next.hash != position.hash
+            || legalDestinations != legal
+            || premoveDestinations != premoves
         legal = legalDestinations
         premoves = premoveDestinations
+        premoveMarks = premoveSquares
 
         let moved = move != nil && (move!.from != lastMove?.from || move!.to != lastMove?.to)
         lastMove = move
@@ -104,7 +110,9 @@ public final class LiveBoard: SceneDriver {
         }
 
         position = next
-        selected = nil
+        if stateChanged {
+            selected = nil
+        }
         refresh()
     }
 
@@ -202,7 +210,15 @@ public final class LiveBoard: SceneDriver {
     }
 
     private func refresh() {
-        highlights.show(selected: selected, destinations: destinationsForSelection, lastMove: lastMove)
+        let dests = destinationsForSelection
+        let occupied = Set(dests.filter { position[$0] != nil })
+        highlights.show(
+            selected: selected,
+            destinations: dests,
+            occupied: occupied,
+            premoves: premoveMarks,
+            lastMove: lastMove
+        )
         arrows.show(coachArrows)
         rings.show(coachRings)
         tags.show(valueTags)

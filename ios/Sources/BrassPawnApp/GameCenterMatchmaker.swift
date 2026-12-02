@@ -352,6 +352,24 @@ public final class GameCenterMatchmaker: NSObject {
 
     // MARK: - Service Event Stream Handling
 
+    public func restoreServiceMatch(_ matchState: OnlineMatchState) {
+        guard let svc = service,
+              session == nil,
+              matchState.phase == "playing" else { return }
+        let myAccount = svc.account ?? localPlayerID
+        let myAlias = svc.alias.isEmpty ? localName : svc.alias
+        if !myAlias.isEmpty {
+            localName = myAlias
+        }
+        let driver = OnlineMatchDriver(info: matchState.info, account: myAccount, alias: myAlias, api: svc.api)
+        serviceMatch = driver
+        session = driver.session
+        timeControl = driver.session.timeControl
+        state = .connected
+        status = L.t("online.connected", "Connected.")
+        driver.restore(from: matchState, account: myAccount)
+    }
+
     public func handleServiceEvent(_ event: OnlineEvent) {
         switch event {
         case .matched(let info):
@@ -453,10 +471,16 @@ public final class GameCenterMatchmaker: NSObject {
     public func leaveMatch() {
         if let current = serviceMatch {
             let matchID = current.info.id
+            let api = service?.api
             current.shutdown()
             serviceMatch = nil
             session = nil
-            Task { try? await service?.api.leave(match: matchID) }
+            Task {
+                if let goodbye = try? JSONEncoder().encode(MatchPacket.goodbye) {
+                    try? await api?.send(match: matchID, packet: goodbye)
+                }
+                try? await api?.leave(match: matchID)
+            }
         } else {
             session?.leave()
             session = nil

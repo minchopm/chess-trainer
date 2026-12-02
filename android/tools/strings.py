@@ -28,8 +28,32 @@ def main() -> None:
         # The catalog leaves the source language out when the key is the text.
         tables[source].setdefault(key, key)
 
+    extras: dict[str, dict[str, str]] = {}
     for extra in sorted(extra_dir.glob("*.json")):
-        tables.setdefault(extra.stem, {}).update(json.loads(extra.read_text(encoding="utf-8")))
+        extras[extra.stem] = json.loads(extra.read_text(encoding="utf-8"))
+
+    # Mirror the iOS catalog parent chain so base and regional Android locales
+    # inherit Android-only translations too (e.g. de <- de-DE, no <- nb, zh-Hant-TW <- zh-Hant).
+    parents = {
+        "ar": "ar-SA", "bn": "bn-BD", "de": "de-DE", "es": "es-ES",
+        "es-MX": "es-ES", "es-419": "es-MX", "es-US": "es-MX",
+        "fr": "fr-FR", "fr-CA": "fr-FR", "gu": "gu-IN", "kn": "kn-IN",
+        "ml": "ml-IN", "mr": "mr-IN", "no": "nb", "nl": "nl-NL",
+        "or": "or-IN", "pa": "pa-IN", "pt": "pt-BR", "pt-PT": "pt-BR",
+        "sl": "sl-SI", "ta": "ta-IN", "te": "te-IN", "ur": "ur-PK",
+        "zh-Hant-HK": "zh-Hant", "zh-Hant-TW": "zh-Hant",
+        **{f"en-{region}": "en" for region in ("AU", "CA", "GB", "IE", "IN", "NZ", "SG", "US", "ZA")},
+    }
+
+    def resolve_extra(lang: str) -> dict[str, str]:
+        parent = parents.get(lang)
+        inherited = resolve_extra(parent) if parent else {}
+        return inherited | extras.get(lang, {})
+
+    for language in sorted(set(tables) | set(extras)):
+        merged = resolve_extra(language)
+        if merged:
+            tables.setdefault(language, {}).update(merged)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     wanted = set()

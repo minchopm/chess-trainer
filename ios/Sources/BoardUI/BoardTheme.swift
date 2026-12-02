@@ -58,22 +58,19 @@ public struct BoardTheme: Sendable {
         switch style {
         case .wood, .lamplight, .amber, .sand:
             lastMove = Color(red: 1.0, green: 0.839, blue: 0.361).opacity(0.5)
-            selection = Color(red: 0.20, green: 0.48, blue: 0.85).opacity(0.42)
         case .forest:
             lastMove = Color(red: 0.99, green: 0.93, blue: 0.35).opacity(0.55)
-            selection = Color(red: 0.16, green: 0.42, blue: 0.82).opacity(0.42)
         case .ocean, .slate, .ivory:
             lastMove = Color(red: 0.99, green: 0.72, blue: 0.20).opacity(0.5)
-            selection = Color(red: 0.10, green: 0.40, blue: 0.78).opacity(0.42)
         case .rose:
             lastMove = Color(red: 0.98, green: 0.80, blue: 0.30).opacity(0.55)
-            selection = Color(red: 0.40, green: 0.30, blue: 0.75).opacity(0.40)
         }
+        selection = Color(red: 0.851, green: 0.643, blue: 0.255).opacity(0.52)
         check = Color(red: 0.851, green: 0.439, blue: 0.373)
-        hint = Theatre.shadow.opacity(0.32)
-        hintOnDark = Color(red: 1, green: 0.98, blue: 0.94).opacity(0.46)
+        hint = Color(red: 0.949, green: 0.824, blue: 0.588).opacity(0.95)
+        hintOnDark = Color(red: 0.078, green: 0.086, blue: 0.110).opacity(0.72)
         coachArrow = Color(red: 0.424, green: 0.749, blue: 0.451)
-        premove = Color(red: 0.357, green: 0.608, blue: 0.835).opacity(0.42)
+        premove = Color(red: 0.357, green: 0.608, blue: 0.835).opacity(0.55)
     }
 }
 

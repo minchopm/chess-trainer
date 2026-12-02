@@ -2245,6 +2245,13 @@
   "files": []
  },
  {
+  "key": "online.gameInProgress",
+  "english": "Game in progress",
+  "files": [
+   "RootView.swift"
+  ]
+ },
+ {
   "key": "online.gameInvitation",
   "english": "Game invitation",
   "files": [
@@ -2771,6 +2778,13 @@
   "english": "Resign this game?",
   "files": [
    "PlayTab.swift"
+  ]
+ },
+ {
+  "key": "online.resume",
+  "english": "Resume",
+  "files": [
+   "MenuScreen.swift"
   ]
  },
  {

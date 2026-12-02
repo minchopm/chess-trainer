@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -74,14 +76,14 @@ object BoardColors {
     val light = Color(0xFFE9D2A6)
     val dark = Color(0xFF8A6238)
     val lastMove = Color(1.0f, 0.839f, 0.361f, 0.5f)
-    val selection = Color(0.20f, 0.48f, 0.85f, 0.42f)
+    val selection = Color(0.851f, 0.643f, 0.255f, 0.52f)
     val check = Color(0.851f, 0.439f, 0.373f)
-    /** The dot on a square a piece may move to: dark on light squares, light on dark ones. */
-    val hint = Color(0f, 0f, 0f, 0.32f)
-    val hintOnDark = Color(1f, 0.98f, 0.94f, 0.46f)
+    /** Unified high-contrast brass indicator with dark rim (matches 3D and iOS 2D/3D). */
+    val hint = Color(0.949f, 0.824f, 0.588f, 0.95f)
+    val hintRim = Color(0.078f, 0.086f, 0.110f, 0.72f)
     val coachArrow = Color(0.424f, 0.749f, 0.451f)
     val suggestion = Color(0.357f, 0.608f, 0.835f)
-    val premove = Color(0.357f, 0.608f, 0.835f, 0.42f)
+    val premove = Color(0.357f, 0.608f, 0.835f, 0.55f)
 }
 
 /** An arrow the coach draws: the move it would have played. */
@@ -219,7 +221,7 @@ fun ChessBoard(
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
     ) {
-    Box(
+    BoxWithConstraints(
         modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(6.dp))
@@ -248,6 +250,7 @@ fun ChessBoard(
         val look = com.artesoft.brasspawn.data.TrainingStore.shared(context).progress.appearance
         val tint = lightPieceTint(look.lightTone)
         var rendererFailed by remember(look.dimension) { mutableStateOf(false) }
+        val rim = if (showCoordinates) maxOf(12.dp, maxWidth * 0.052f).coerceAtMost(maxWidth / 2) else 0.dp
         if (!flatPreview && look.dimension.isDimensional && !rendererFailed) {
             val board = org.json.JSONObject().apply {
                 put("fen", position.fen)
@@ -257,9 +260,12 @@ fun ChessBoard(
                 put("carving", look.carving.rawValue)
                 lastMove?.let { put("last", org.json.JSONObject().put("from", it.first.name).put("to", it.second.name)) }
                 put("labels", org.json.JSONObject(labels.mapKeys { it.key.name }))
-                put("dots", org.json.JSONArray(legalMoves.filter { it.from == selected }.map { it.to.name }.distinct()))
-                val marks = rings + premoveSquares.distinct().map { BoardRing(it) } + listOfNotNull(selected?.let { BoardRing(it) })
-                put("rings", org.json.JSONArray(marks.map { org.json.JSONObject().put("square", it.square.name).put("color", it.color.css()) }))
+                val dests = legalMoves.filter { it.from == selected }.map { it.to }.distinct()
+                put("dots", org.json.JSONArray(dests.filter { position.pieceAt(it) == null }.map { it.name }))
+                put("captures", org.json.JSONArray(dests.filter { position.pieceAt(it) != null }.map { it.name }))
+                put("premoves", org.json.JSONArray(premoveSquares.distinct().map { it.name }))
+                selected?.let { put("selected", it.name) }
+                put("rings", org.json.JSONArray(rings.map { org.json.JSONObject().put("square", it.square.name).put("color", it.color.css()) }))
                 put("arrows", org.json.JSONArray(arrows.map { org.json.JSONObject().put("from", it.from.name).put("to", it.to.name).put("color", it.color.css()) }))
             }
             RoundBoard(Modifier.fillMaxSize(), board, onSquare = { target ->
@@ -273,6 +279,11 @@ fun ChessBoard(
         } else Canvas(
             Modifier
                 .fillMaxSize()
+                .drawBehind {
+                    if (showCoordinates) drawCoordinates(rim.toPx(), orientation, measurer)
+                }
+                .padding(start = rim, bottom = rim)
+                .clip(RoundedCornerShape(6.dp))
                 .pointerInput(flatPreview) {
                     if (flatPreview) return@pointerInput
                     awaitEachGesture {
@@ -347,7 +358,6 @@ fun ChessBoard(
                     cell * 0.62f, centre,
                 )
             }
-            if (showCoordinates) drawCoordinates(cell, orientation, measurer)
 
             // Pieces, the moving one last so it passes over the others.
             val sliding = lastMove?.takeIf { slide.value < 1f }
@@ -367,13 +377,15 @@ fun ChessBoard(
 
             // Where the chosen piece may go.
             (dragging ?: selected)?.let { from ->
-                for (move in moves) {
-                    if (move.from != from) continue
-                    val centre = origin(move.to) + Offset(cell / 2, cell / 2)
-                    val onDark = (move.to.file + move.to.rank) % 2 == 0
-                    val color = if (onDark || position.pieceAt(move.to) != null) BoardColors.hintOnDark else BoardColors.hint
-                    if (position.pieceAt(move.to) != null) drawCircle(color, cell * 0.44f, centre, style = Stroke(cell * 0.07f))
-                    else drawCircle(color, cell * 0.16f, centre)
+                for (square in moves.filter { it.from == from }.map { it.to }.distinct()) {
+                    val centre = origin(square) + Offset(cell / 2, cell / 2)
+                    if (position.pieceAt(square) != null) {
+                        drawCircle(BoardColors.hintRim, cell * 0.405f, centre, style = Stroke(cell * 0.115f))
+                        drawCircle(BoardColors.hint, cell * 0.405f, centre, style = Stroke(cell * 0.068f))
+                    } else {
+                        drawCircle(BoardColors.hintRim, cell * 0.17f, centre)
+                        drawCircle(BoardColors.hint, cell * 0.13f, centre)
+                    }
                 }
             }
 
@@ -505,22 +517,23 @@ private fun DrawScope.drawPiece(image: ImageBitmap?, topLeft: Offset, cell: Floa
     )
 }
 
-private fun DrawScope.drawCoordinates(cell: Float, orientation: PieceColor, measurer: TextMeasurer) {
-    val size = (cell / density / 5.2f).coerceIn(8f, 13f).sp
+private fun DrawScope.drawCoordinates(rim: Float, orientation: PieceColor, measurer: TextMeasurer) {
+    val cell = (size.width - rim) / 8
+    val style = androidx.compose.ui.text.TextStyle(
+        fontSize = maxOf(7.dp.toPx(), rim * 0.46f).toSp(),
+        fontWeight = FontWeight.Medium,
+        color = Theatre.ivoryFaint,
+    )
+    fun label(value: String, x: Float, y: Float) {
+        val text = measurer.measure(value, style)
+        drawText(text, topLeft = Offset(x - text.size.width / 2f, y - text.size.height / 2f))
+    }
     for (i in 0 until 8) {
         val file = if (orientation == PieceColor.WHITE) i else 7 - i
-        val rank = if (orientation == PieceColor.WHITE) 7 - i else i
-        // Each label takes the colour of the other kind of square, so it reads on its own.
-        val fileOnLight = (7 + i) % 2 == 0
-        val rankOnLight = i % 2 == 0
-        fun style(onLight: Boolean) = androidx.compose.ui.text.TextStyle(
-            fontSize = size, fontWeight = FontWeight.SemiBold,
-            color = if (onLight) BoardColors.dark.copy(alpha = 0.95f) else BoardColors.light.copy(alpha = 0.9f),
-        )
-        val letter = measurer.measure(('a' + file).toString(), style(fileOnLight))
-        drawText(letter, topLeft = Offset((i + 1) * cell - letter.size.width - cell * 0.06f, 8 * cell - letter.size.height - cell * 0.02f))
-        val number = measurer.measure(('1' + rank).toString(), style(rankOnLight))
-        drawText(number, topLeft = Offset(cell * 0.06f, i * cell + cell * 0.03f))
+        val rank = if (orientation == PieceColor.WHITE) 8 - i else i + 1
+        val centre = (i + 0.5f) * cell
+        label(('A' + file).toString(), rim + centre, size.height - rim / 2)
+        label(rank.toString(), rim / 2, centre)
     }
 }
 

@@ -11,7 +11,8 @@ struct OnlineScreen: View {
     @Environment(Navigator.self) private var navigator
     private var matchmaker: GameCenterMatchmaker { app.matchmaker }
 
-    @State private var timeControl = TimeControl.five
+    private static let clockStorageKey = "brasspawn.onlineClockMinutes"
+    @State private var timeControl = TimeControl(rawValue: UserDefaults.standard.integer(forKey: Self.clockStorageKey)) ?? .five
     @State private var settled: MatchResult?
     @State private var ratingCall: RatingCall?
     @State private var scoring: Scoring?
@@ -20,6 +21,7 @@ struct OnlineScreen: View {
     @State private var choosingFriends = false
     @State private var showsOnlineProfile = false
     @State private var people: PeopleScreen.Kind?
+    @State private var premoves = PremoveQueue()
 
     private enum LobbyDecision {
         case leave, kick, withdraw
@@ -156,6 +158,7 @@ struct OnlineScreen: View {
             consumePendingInviteCodeIfReady()
         }
         .task(id: timeControl) {
+            UserDefaults.standard.set(timeControl.rawValue, forKey: Self.clockStorageKey)
             await app.boards.refreshLooking(using: app.service)
         }
         .appCover(item: $people) { kind in
@@ -385,18 +388,19 @@ struct OnlineScreen: View {
                         Text((TimeControl(rawValue: active.minutes) ?? timeControl).label)
                             .appFont(.subheadline).foregroundStyle(Theatre.ivoryDim)
                     }
-                    Text(verbatim: active.code)
+                    Text(verbatim: active.code.uppercased())
                         .appFont(size: 30, weight: .semibold)
                         .monospacedDigit()
                         .tracking(5)
                         .foregroundStyle(Theatre.brassHot)
                         .padding(.vertical, 4)
                     Button {
+                        let code = active.code.uppercased()
                         #if canImport(UIKit)
-                        UIPasteboard.general.string = active.code
+                        UIPasteboard.general.string = code
                         #elseif canImport(AppKit)
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(active.code, forType: .string)
+                        NSPasteboard.general.setString(code, forType: .string)
                         #endif
                         copiedRoomCode = active.code
                     } label: {
@@ -482,15 +486,7 @@ struct OnlineScreen: View {
                 HStack(spacing: 8) {
                     TextField(
                         L.t("online.inviteCode", "Invitation code"),
-                        text: Binding(
-                            get: { inviteCodeInput },
-                            set: { raw in
-                                let filtered = raw.uppercased().unicodeScalars.filter {
-                                    ($0.value >= 65 && $0.value <= 90) || ($0.value >= 48 && $0.value <= 57)
-                                }
-                                inviteCodeInput = String(String.UnicodeScalarView(filtered).prefix(6))
-                            }
-                        )
+                        text: $inviteCodeInput
                     )
                     .appFont(.subheadline, weight: .semibold)
                     .monospacedDigit()
@@ -499,6 +495,14 @@ struct OnlineScreen: View {
                     #if canImport(UIKit)
                     .textInputAutocapitalization(.characters)
                     #endif
+                    .onChange(of: inviteCodeInput) { _, raw in
+                        let filtered = String(
+                            raw.uppercased().unicodeScalars.filter {
+                                ($0.value >= 65 && $0.value <= 90) || ($0.value >= 48 && $0.value <= 57)
+                            }.prefix(6)
+                        )
+                        if filtered != raw { inviteCodeInput = filtered }
+                    }
                     .onSubmit {
                         if inviteCodeInput.count == 6 && !isSearching {
                             matchmaker.joinServiceInvite(code: inviteCodeInput)
@@ -711,8 +715,17 @@ struct OnlineScreen: View {
                     orientation: session.myColor,
                     legalDestinations: session.legalDestinations,
                     lastMove: session.lastMove,
+                    premoveDestinations: isPlaying(session) && !session.isMyTurn
+                        ? premoves.destinations(in: session.position, for: session.myColor)
+                        : [:],
+                    premove: isPlaying(session) ? premoves.squares : nil,
                     onMove: { from, to, promotion in
+                        premoves.clear()
                         session.play(from: from, to: to, promotion: promotion)
+                    },
+                    onPremove: { from, to, promotion in
+                        guard isPlaying(session), !session.isMyTurn else { return }
+                        premoves.queue(from: from, to: to, promotion: promotion, in: session.position, for: session.myColor)
                     }
                 )
             }
@@ -754,6 +767,7 @@ struct OnlineScreen: View {
         .onChange(of: session.gameNumber) { _, _ in
             settled = nil
             scoring = nil
+            premoves.clear()
             #if DEBUG
             autoMoveCursor = 0
             lastAutoPlayedTurn = ""
@@ -761,6 +775,12 @@ struct OnlineScreen: View {
         }
         .onChange(of: session.moves.count) { _, _ in
             SoundBoard.shared.play(.move)
+            playQueuedPremoveIfReady(session)
+        }
+        .onChange(of: session.isMyTurn) { _, isMyTurn in
+            if isMyTurn {
+                playQueuedPremoveIfReady(session)
+            }
         }
         .onAppear {
             #if DEBUG
@@ -769,14 +789,13 @@ struct OnlineScreen: View {
             #endif
             if isPlaying(session) {
                 decideRating(session)
-                holdWhilePlaying(session)
             }
         }
         .onChange(of: isPlaying(session)) { _, playing in
             if playing {
                 decideRating(session)
-                holdWhilePlaying(session)
             } else {
+                premoves.clear()
                 activity.release()
             }
         }
@@ -842,6 +861,25 @@ struct OnlineScreen: View {
                 Text(L.t("online.drawOfferedWaitingForAn", "Draw offered — waiting for an answer."))
                     .appFont(.footnote).foregroundStyle(Theatre.ivoryDim)
             }
+            if isPlaying(session), premoves.count > 0 {
+                Label {
+                    Text(premoves.count == 1
+                         ? L.t("play.oneQueued", "1 move queued — it plays as soon as the engine has moved.")
+                         : L.t("play.movesQueued", "%lld moves queued — they play in order, and stop if one becomes impossible.", premoves.count))
+                } icon: {
+                    BrassIcon("bolt.horizontal.circle", size: 18)
+                }
+                .appFont(.footnote)
+                .foregroundStyle(Theatre.brass)
+            } else if isPlaying(session), premoves.wasDropped {
+                Label {
+                    Text(L.t("play.theQueueWasDroppedThe", "The queue was dropped — the engine's move made it impossible."))
+                } icon: {
+                    BrassIcon("exclamationmark.triangle", size: 18)
+                }
+                .appFont(.footnote)
+                .foregroundStyle(Theatre.ivoryDim)
+            }
         }
     }
 
@@ -858,17 +896,33 @@ struct OnlineScreen: View {
         }
     }
 
+    private func playQueuedPremoveIfReady(_ session: MatchSession) {
+        guard isPlaying(session), session.isMyTurn, premoves.count > 0 else { return }
+        if let queued = premoves.next(in: session.position) {
+            session.play(from: queued.from, to: queued.to, promotion: queued.promotion)
+        }
+    }
+
     private func controls(_ session: MatchSession) -> some View {
-        ActionBar(items: isPlaying(session)
-            ? [
-                ActionItem(title: L.t("online.resign", "Resign"), iconName: "flag.fill", emphasis: .destructive) {
-                    requestResignation(session)
-                },
-                ActionItem(title: L.t("online.offerDraw", "Offer draw"), iconName: "equal.circle",
-                           isEnabled: !session.drawOfferSent) {
-                    session.offerDraw()
-                },
-            ]
+        var playingItems: [ActionItem] = [
+            ActionItem(title: L.t("online.resign", "Resign"), iconName: "flag.fill", emphasis: .destructive) {
+                requestResignation(session)
+            },
+            ActionItem(title: L.t("online.offerDraw", "Offer draw"), iconName: "equal.circle",
+                       isEnabled: !session.drawOfferSent) {
+                session.offerDraw()
+            },
+        ]
+        if premoves.count > 0 {
+            playingItems.append(
+                ActionItem(title: L.t("play.cancelPremoves", "Cancel %lld", premoves.count), iconName: "xmark.circle",
+                           emphasis: .destructive) {
+                    premoves.clear()
+                }
+            )
+        }
+        return ActionBar(items: isPlaying(session)
+            ? playingItems
             : [
                 ActionItem(title: L.t("online.lobby", "Lobby"), iconName: "chevron.backward", emphasis: .primary) {
                     matchmaker.leaveMatch()

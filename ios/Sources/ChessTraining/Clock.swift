@@ -62,6 +62,19 @@ public struct ChessClock: Equatable, Sendable {
         self.startedAt = nil
     }
 
+    public init(
+        timeControl: TimeControl,
+        white: TimeInterval,
+        black: TimeInterval,
+        turn: PieceColorKey,
+        startedAt: Date? = nil
+    ) {
+        self.timeControl = timeControl
+        self.turn = turn
+        self.remaining = [.white: max(0, white), .black: max(0, black)]
+        self.startedAt = startedAt
+    }
+
     public var isRunning: Bool { startedAt != nil }
 
     public func remaining(_ side: PieceColorKey, at now: Date = Date()) -> TimeInterval {

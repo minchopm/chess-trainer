@@ -92,6 +92,11 @@ public final class AppModel {
     /// Restore the account and its records from the referee service.
     func announceOnline() async {
         guard let login = try? await service.signIn() else { return }
+        if matchmaker.session == nil,
+           let active = try? await service.api.matchState(),
+           active.phase == "playing" {
+            matchmaker.restoreServiceMatch(active)
+        }
         if onScreen || matchmaker.session != nil {
             service.startEvents()
         }

@@ -142,6 +142,11 @@ class OnlineModel(context: Context, private val player: String? = null) {
                 remember(login.alias)
                 state = State.Lobby
                 listen()
+                if (game == null) {
+                    runCatching { service.matchState() }.getOrNull()
+                        ?.takeIf { it.phase == "playing" }
+                        ?.let(::restore)
+                }
                 startPresence()
                 refreshFriends()
             } catch (cancelled: CancellationException) {
@@ -424,13 +429,16 @@ class OnlineModel(context: Context, private val player: String? = null) {
     /** Leave the game: said to the opponent, and to the service. Loses a game still being played. */
     fun leaveGame() {
         val current = game ?: return
-        current.session.leave()
+        val service = api
         ticker?.cancel()
         outbox?.close()
         outbox = null
         game = null
         state = State.Lobby
-        scope.launch { runCatching { api?.leave(current.info.id) } }
+        scope.launch {
+            runCatching { service?.send(current.info.id, MatchPacket.Goodbye.toJson()) }
+            runCatching { service?.leave(current.info.id) }
+        }
         startPresence()
     }
 
@@ -479,6 +487,72 @@ class OnlineModel(context: Context, private val player: String? = null) {
         // The service's random match ID keeps the opening deal stable across reconnects.
         val hostPlaysWhite = info.id.lastOrNull()?.digitToIntOrNull(16)?.let { it % 2 == 0 }
         session.begin(whiteIsHost = hostPlaysWhite)
+        ticker?.cancel()
+        ticker = scope.launch {
+            while (isActive) {
+                delay(200)
+                session.tick()
+                started.revision++
+            }
+        }
+        startPresence()
+    }
+
+    private fun restore(matchState: MatchState) {
+        val info = matchState.info
+        if (game?.info?.id == info.id) return
+        val service = api ?: return
+        val queue = Channel<String>(Channel.UNLIMITED)
+        outbox?.close()
+        outbox = queue
+        scope.launch {
+            for (packet in queue) {
+                var attempt = 0
+                while (isActive) {
+                    val sent = try {
+                        service.send(info.id, packet)
+                        true
+                    } catch (error: OnlineException) {
+                        true
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        false
+                    }
+                    if (sent || ++attempt >= 5) break
+                    delay(600L * attempt)
+                }
+            }
+        }
+        val clock = TimeControl.fromMinutes(info.minutes) ?: TimeControl.FIVE
+        val session = MatchSession(
+            transport = MatchTransport { data -> queue.trySend(data) },
+            me = MatchPacket.Hello(
+                playerID = account, name = alias, rating = info.me.rating, games = info.me.games, deviation = info.me.deviation,
+            ),
+            isHost = info.host,
+            timeControl = clock,
+            openPool = info.open,
+        )
+        val started = Game(info, session)
+        session.onChange = { started.revision++ }
+        val myColor = if (matchState.white == account) com.artesoft.brasspawn.chess.PieceColor.WHITE else com.artesoft.brasspawn.chess.PieceColor.BLACK
+        session.restore(
+            myColor = myColor,
+            opponent = MatchPacket.Hello(
+                playerID = info.opponent.id,
+                name = info.opponent.alias,
+                rating = info.opponent.record.rating,
+                games = info.opponent.record.games,
+                deviation = info.opponent.record.deviation,
+            ),
+            gameNumber = matchState.game,
+            uciMoves = matchState.moves,
+            whiteSeconds = matchState.whiteClock,
+            blackSeconds = matchState.blackClock,
+        )
+        game = started
+        state = State.Playing
         ticker?.cancel()
         ticker = scope.launch {
             while (isActive) {

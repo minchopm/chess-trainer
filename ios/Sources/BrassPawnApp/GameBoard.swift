@@ -34,6 +34,7 @@ struct GameBoard: View {
                 orientation: orientation,
                 legalDestinations: legalDestinations,
                 premoveDestinations: premoveDestinations,
+                premove: premove,
                 lastMove: lastMove,
                 shapes: shapes,
                 moveValues: moveValues,
@@ -80,6 +81,7 @@ private struct DimensionalBoard: View {
     let orientation: PieceColor
     let legalDestinations: [Square: [Square]]
     let premoveDestinations: [Square: [Square]]
+    let premove: [Square]?
     let lastMove: (from: Square, to: Square)?
     let shapes: [BoardShape]
     let moveValues: MoveValues?
@@ -97,6 +99,7 @@ private struct DimensionalBoard: View {
                     position: position,
                     legalDestinations: legalDestinations,
                     premoveDestinations: premoveDestinations,
+                    premoveSquares: premove ?? [],
                     lastMove: lastMove,
                     orientation: orientation
                 )

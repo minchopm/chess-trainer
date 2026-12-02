@@ -158,6 +158,14 @@ class ChessClock private constructor(
         "ChessClock(${timeControl.minutes} min, white=$white, black=$black, turn=${turn.rawValue}, startedAt=$startedAt)"
 
     companion object {
+        fun restored(
+            timeControl: TimeControl,
+            white: Double,
+            black: Double,
+            turn: PieceColorKey,
+            startedAt: Double? = nowSeconds(),
+        ): ChessClock = ChessClock(timeControl, maxOf(0.0, white), maxOf(0.0, black), turn, startedAt)
+
         fun text(seconds: Double): String {
             val whole = ceil(seconds).toInt()
             if (whole >= 60) return "${whole / 60}:${(whole % 60).toString().padStart(2, '0')}"

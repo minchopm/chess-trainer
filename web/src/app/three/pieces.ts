@@ -406,6 +406,14 @@ export function buildPieceGeometry(kind: PieceKind, segments = SEGMENTS): Buffer
   return merged;
 }
 
+/** The unbanded king and queen retain their wooden cross and crown. */
+export function buildPlainRoyal(kind: 'king' | 'queen'): BufferGeometry {
+  const scale = HEIGHT[kind];
+  const geometry = merge([BUILD[kind](scale), finial(kind, scale)!.geometry]);
+  geometry.addGroup(0, geometry.getAttribute('position').count, 0);
+  return geometry;
+}
+
 /** All six, in one go. Convenient, and blocking — prefer the staged form. */
 export function buildPieceGeometries(): Record<PieceKind, BufferGeometry> {
   const out = {} as Record<PieceKind, BufferGeometry>;

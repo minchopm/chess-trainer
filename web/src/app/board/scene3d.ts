@@ -1,6 +1,5 @@
 import {
   ACESFilmicToneMapping,
-  AdditiveBlending,
   AmbientLight,
   BoxGeometry,
   BufferGeometry,
@@ -24,6 +23,7 @@ import {
   Vector2,
   PMREMGenerator,
   Scene,
+  ShadowMaterial,
   SpotLight,
   SRGBColorSpace,
   Texture,
@@ -36,9 +36,10 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { boardTexture, Canvas2D, scratch } from '../three/board';
 import { PlayingBoard, squareToPosition } from '../three/board-play';
 import { buildParlourGeometries, PARLOUR_HEIGHT } from '../three/parlour-set';
-import { buildPieceGeometries, PieceKind } from '../three/pieces';
+import { buildPieceGeometries, buildPlainRoyal, PieceKind } from '../three/pieces';
 import { BoardConfig, Carving } from './config';
 import type { Position2D } from './draw2d';
+import type { gameLighting } from './game-lighting';
 import { letters, parlourRoom } from './parlour';
 
 const KINDS: Record<string, PieceKind> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
@@ -91,6 +92,8 @@ export class Board3D {
   private readonly marks: Mesh[] = [];
   private readonly disposables: { dispose(): void }[] = [];
 
+  private readonly effects?: ReturnType<typeof gameLighting>;
+  private readonly playable: boolean;
   private readonly theatre: Room;
   private readonly banded: Turned;
   private readonly plain: Turned;
@@ -112,7 +115,9 @@ export class Board3D {
     private readonly canvas: HTMLCanvasElement,
     private readonly afterDraw?: () => void,
     private readonly canMoveFrom?: (square: string) => boolean,
+    createGameLighting?: typeof gameLighting,
   ) {
+    this.playable = createGameLighting !== undefined;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -124,11 +129,11 @@ export class Board3D {
 
     const geometries = buildPieceGeometries();
     const ivory = new MeshPhysicalMaterial({
-      color: new Color(0xe8dcc0),
+      color: new Color(this.playable ? 0xe7d2ab : 0xe8dcc0),
       roughness: 0.36,
       clearcoat: 0.55,
       clearcoatRoughness: 0.3,
-      sheen: 0.35,
+      sheen: this.playable ? 0 : 0.35,
       sheenColor: new Color(0xfff4dd),
     });
     const ebony = new MeshPhysicalMaterial({
@@ -144,6 +149,14 @@ export class Board3D {
     const bare = new MeshBasicMaterial({ visible: false });
     this.banded = { geometries, light: [ivory, brass], dark: [ebony, brass] };
     this.plain = { geometries, light: [ivory, bare], dark: [ebony, bare] };
+    if (this.playable) {
+      const king = buildPlainRoyal('king'), queen = buildPlainRoyal('queen');
+      const boxwood = ivory.clone(), darkWood = ebony.clone();
+      boxwood.color.setHex(0xe6dfcd);
+      darkWood.color.setHex(0x11131a);
+      this.plain = { geometries: { ...geometries, king, queen }, light: [boxwood, bare], dark: [darkWood, bare] };
+      this.disposables.push(king, queen, boxwood, darkWood);
+    }
     this.disposables.push(ivory, ebony, brass, bare, ...Object.values(geometries));
 
     // Sixteen of each side: no position has more, and a promoted piece is a
@@ -153,15 +166,9 @@ export class Board3D {
       this.black.push(this.piece());
     }
 
-    // Highlights.trail: the squares the last move left and reached, in brass
-    // light added to whatever is under them rather than painted over it.
-    const markGeometry = new PlaneGeometry(0.98, 0.98);
+    const markGeometry = new PlaneGeometry(0.96, 0.96);
     const markMaterial = new MeshBasicMaterial({
-      color: 0xd6a95f,
-      transparent: true,
-      opacity: 0.16,
-      blending: AdditiveBlending,
-      depthWrite: false,
+      color: 0xd6a95f, transparent: true, opacity: 0.24, depthWrite: false, toneMapped: false,
     });
     for (let i = 0; i < 2; i++) {
       const mark = new Mesh(markGeometry, markMaterial);
@@ -173,6 +180,8 @@ export class Board3D {
     }
     this.disposables.push(markMaterial, markGeometry);
 
+    this.effects = createGameLighting?.(this.renderer, this.scene, this.camera);
+    if (this.effects) this.disposables.push(this.effects);
     this.dragToTurn();
   }
 
@@ -259,12 +268,78 @@ export class Board3D {
     if (width === this.size.width && height === this.size.height) return;
     this.size = { width, height };
     this.renderer.setSize(width, height, false);
+    this.effects?.resize(width, height);
     this.camera.aspect = width / height;
   }
 
   screenPoint(square: string): { x: number; y: number } {
     const p = squareToPosition(square).project(this.camera);
     return { x: (p.x + 1) * this.size.width / 2, y: (1 - p.y) * this.size.height / 2 };
+  }
+
+  /** Board-space artwork follows the camera and is occluded by the pieces. */
+  private moveOverlay?: { canvas: HTMLCanvasElement; texture: CanvasTexture; signature: string };
+
+  setMoveIndicators(selected: string | undefined, premoves: string[], dots: string[], captures: string[]): void {
+    const cell = 128;
+    if (!this.moveOverlay) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = cell * 8;
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      const material = new MeshStandardMaterial({
+        map: texture, roughness: 0.8, transparent: true, depthWrite: false,
+      });
+      const geometry = new PlaneGeometry(8, 8);
+      const overlay = new Mesh(geometry, material);
+      overlay.rotation.x = -Math.PI / 2;
+      overlay.position.y = 0.009;
+      overlay.renderOrder = 11;
+      overlay.receiveShadow = true;
+      this.scene.add(overlay);
+      this.disposables.push(geometry, material, texture);
+      this.moveOverlay = { canvas, texture, signature: '' };
+    }
+    const signature = [selected, premoves.join(), dots.join(), captures.join()].join('|');
+    if (signature === this.moveOverlay.signature) return;
+    this.moveOverlay.signature = signature;
+    const { canvas, texture } = this.moveOverlay;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function at(square: string, draw: () => void) {
+      ctx.save();
+      ctx.translate((square.charCodeAt(0) - 97 + 0.5) * cell, (8.5 - Number(square[1])) * cell);
+      ctx.scale(cell, cell);
+      draw();
+      ctx.restore();
+    }
+    function tint(square: string, colour: string) {
+      at(square, () => {
+        ctx.fillStyle = colour;
+        ctx.fillRect(-0.48, -0.48, 0.96, 0.96);
+      });
+    }
+    for (const square of premoves) tint(square, 'rgba(91,155,213,.55)');
+    if (selected) tint(selected, 'rgba(217,164,65,.52)');
+    for (const square of [...dots, ...captures]) {
+      at(square, () => {
+        const ring = captures.includes(square);
+        for (const rim of [true, false]) {
+          const colour = rim ? 'rgba(20,22,28,.72)' : 'rgba(242,210,150,.95)';
+          ctx.beginPath();
+          ctx.arc(0, 0, ring ? .405 : rim ? .17 : .13, 0, Math.PI * 2);
+          if (ring) {
+            ctx.lineWidth = rim ? .115 : .068;
+            ctx.strokeStyle = colour;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = colour;
+            ctx.fill();
+          }
+        }
+      });
+    }
+    texture.needsUpdate = true;
   }
 
   squareAt(x: number, y: number): string | null {
@@ -351,7 +426,8 @@ export class Board3D {
     this.camera.projectionMatrix.elements[8] = shift.x;
     this.camera.projectionMatrix.elements[9] = shift.y;
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
-    this.renderer.render(this.scene, this.camera);
+    if (this.effects) this.effects.draw(this.room !== this.theatre);
+    else this.renderer.render(this.scene, this.camera);
     this.afterDraw?.();
   }
 
@@ -362,6 +438,10 @@ export class Board3D {
       target.y + Math.sin(this.elevation) * distance,
       target.z + Math.cos(this.azimuth) * Math.cos(this.elevation) * distance,
     );
+    if (this.playable) {
+      this.camera.up.set(-Math.sin(this.elevation) * Math.sin(this.azimuth), Math.cos(this.elevation),
+        -Math.sin(this.elevation) * Math.cos(this.azimuth));
+    }
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
   }
@@ -374,12 +454,18 @@ export class Board3D {
    * off and the frame does not breathe as the pieces move.
    */
   private fit(): { distance: number; shift: { x: number; y: number } } {
+    const game = this.playable;
     const { half, top, bottom } = this.room!.bounds;
     const pieces = this.bronze && this.turned === this.bronze ? PARLOUR_HEIGHT : this.room!.bounds.pieces;
     const corners: [number, number, number][] = [];
     for (const x of [-1, 1]) {
       for (const z of [-1, 1]) {
         // A back-rank corner piece's top: the square's centre and a king's foot out from it.
+        if (game) {
+          // LiveBoard frames the four plinth corners on the playing plane.
+          corners.push([x * 4.55, 0, z * 4.55]);
+          continue;
+        }
         corners.push([x * half, top, z * half], [x * half, bottom, z * half], [x * 3.9, pieces, z * 3.9]);
       }
     }
@@ -401,15 +487,21 @@ export class Board3D {
       }
       return { left, right, low, high };
     };
-    let tooClose = 6;
-    let farEnough = 40;
+    const oblique = this.camera.aspect > 1.15 ? 0.96 : 1.12;
+    const overhead = Math.min(1, Math.max(0, (this.elevation - 0.9) / (Math.PI / 2 - 0.9)));
+    const allowed = game ? oblique + (0.98 - oblique) * overhead : Board3D.allowed;
+    let tooClose = game ? 7.5 : 6;
+    let farEnough = game ? 32 : 40;
     for (let i = 0; i < 24; i++) {
       const middle = (tooClose + farEnough) / 2;
       const e = extent(middle);
-      const reach = e ? Math.max(e.right - e.left, e.high - e.low) / 2 : Infinity;
-      if (reach > Board3D.allowed) tooClose = middle;
+      const reach = !e ? Infinity : game
+        ? Math.max(-e.left, e.right, -e.low, e.high)
+        : Math.max(e.right - e.left, e.high - e.low) / 2;
+      if (reach > allowed) tooClose = middle;
       else farEnough = middle;
     }
+    if (game) return { distance: farEnough, shift: { x: 0, y: 0 } };
     const e = extent(farEnough)!;
     return { distance: farEnough, shift: { x: (e.left + e.right) / 2, y: (e.low + e.high) / 2 } };
   }
@@ -447,7 +539,9 @@ export class Board3D {
     // The squares: the title board's two woods under its drawn grain. The
     // app's field is 0.02 thick and stands 0.004 proud of the plinth it is set
     // into; lifted so its top is at y = 0.
-    const { map, roughness } = boardTexture(1024);
+    // Match the two stained woods after the WebGL filmic tone curve.
+    const stain = this.playable ? { light: '#cbb896', dark: '#494238' } : undefined;
+    const { map, roughness } = boardTexture(1024, stain);
     const top = new BoxGeometry(8, 0.02, 8);
     const surface = new MeshPhysicalMaterial({
       map,
@@ -467,7 +561,7 @@ export class Board3D {
     // The ebony plinth and the dark floor it stands on.
     const plinthGeometry = new RoundedBoxGeometry(9.1, 0.25, 9.1, 2, 0.02);
     const plinthMaterial = new MeshPhysicalMaterial({
-      color: 0x0e1017,
+      color: this.playable ? 0x191a1d : 0x0e1017,
       roughness: 0.34,
       metalness: 0.12,
       clearcoat: 0.7,
@@ -494,6 +588,20 @@ export class Board3D {
     coordinates.rotation.x = -Math.PI / 2;
     coordinates.position.y = -0.0155;
 
+    if (this.playable) {
+      // SceneKit's deferred shadows also shade the light reflected from the room.
+      // Keep that shadow over the inlays and the plinth as the board turns.
+      const shadowMaterial = new ShadowMaterial({ opacity: 0.32, depthWrite: false });
+      const shadowPlane = new PlaneGeometry(9.1, 9.1);
+      const shadow = new Mesh(shadowPlane, shadowMaterial);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.011;
+      shadow.receiveShadow = true;
+      shadow.renderOrder = 12;
+      group.add(shadow);
+      this.disposables.push(shadowPlane, shadowMaterial);
+    }
+
     group.add(field, plinth, floor, coordinates);
     this.disposables.push(
       top, surface, map, roughness, plinthGeometry, plinthMaterial, floorGeometry, floorMaterial,
@@ -505,9 +613,9 @@ export class Board3D {
       group,
       lights: this.theatreLights(),
       environment,
-      environmentIntensity: 0.1,
-      fog: null,
-      background: null,
+      environmentIntensity: this.playable ? 0.34 : 0.1,
+      fog: this.playable ? new Fog(0x05060a, 16, 44) : null,
+      background: this.playable ? new Color(0x05060a) : null,
       coordinates,
       bounds: { half: 4.55, top: -0.017, bottom: -0.267, pieces: 1.44 },
     };
@@ -515,25 +623,29 @@ export class Board3D {
 
   /** TitleSequence.buildEnvironment: a gradient for the brass and the lacquer to reflect. */
   private gradientEnvironment(): Texture {
-    const strip = scratch(8, 32);
+    // PMREM derives its cube-map face size from one quarter of the input width.
+    // The playable board needs the full reflection map for the ebony and brass.
+    const width = this.playable ? 512 : 8;
+    const height = this.playable ? 256 : 32;
+    const strip = scratch(width, height);
     const ctx = strip.getContext('2d') as Canvas2D;
-    const sky = ctx.createLinearGradient(0, 0, 0, 32);
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
     sky.addColorStop(0, '#fff6e6');
     sky.addColorStop(0.35, '#c8c2b4');
     sky.addColorStop(0.52, '#5c6070');
     sky.addColorStop(0.7, '#22262f');
     sky.addColorStop(1, '#0a0b10');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 8, 32);
+    ctx.fillRect(0, 0, width, height);
     const equirect = new CanvasTexture(strip as HTMLCanvasElement);
     equirect.mapping = EquirectangularReflectionMapping;
     equirect.colorSpace = SRGBColorSpace;
     const pmrem = new PMREMGenerator(this.renderer);
-    const environment = pmrem.fromEquirectangular(equirect).texture;
+    const target = pmrem.fromEquirectangular(equirect);
     equirect.dispose();
     pmrem.dispose();
-    this.disposables.push(environment);
-    return environment;
+    this.disposables.push(target);
+    return target.texture;
   }
 
   /**
@@ -544,11 +656,15 @@ export class Board3D {
   private theatreLights(): Object3D[] {
     // SceneKit's cone is 34°/78° across; three.js takes half the outer angle
     // and the soft part as a fraction of it.
-    const key = new SpotLight(0xffcf94, 290, 36, (39 * Math.PI) / 180, 1 - 17 / 39, 2);
+    const key = new SpotLight(this.playable ? 0xffbd76 : 0xffcf94, this.playable ? 390 : 290, 36, (39 * Math.PI) / 180, 1 - 17 / 39, 2);
     key.position.set(6.5, 8.5, -5.0);
     key.target.position.set(0, 0, -0.3);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
+    if (this.playable) {
+      key.shadow.radius = 4;
+      key.shadow.intensity = 0.95;
+    }
     key.shadow.bias = -0.0012;
     key.shadow.normalBias = 0.022;
     key.shadow.camera.near = 1;
@@ -558,7 +674,7 @@ export class Board3D {
     const rim = new SpotLight(0x7c93b8, 123, 36, (39 * Math.PI) / 180, 1 - 15 / 39, 2);
     rim.position.set(-8.5, 3.2, -6.0);
     rim.target.position.set(0, 0.3, 0);
-    const fill = new DirectionalLight(0x8ea6cc, 0.65);
+    const fill = new DirectionalLight(0x8ea6cc, this.playable ? 0.32 : 0.65);
     fill.position.set(-3, 6, 8);
     this.disposables.push({ dispose: () => key.shadow.dispose() });
     return [key, key.target, rim, rim.target, fill, new AmbientLight(0x2a3246, 1.6)];
@@ -578,8 +694,11 @@ export class Board3D {
     });
     this.canvas.addEventListener('pointermove', (event) => {
       if (!last) return;
-      this.azimuth -= (event.clientX - last.x) * 0.008;
-      this.elevation = Math.min(1.45, Math.max(0.45, this.elevation + (event.clientY - last.y) * 0.005));
+      const game = this.playable;
+      const scale = game ? Math.PI * 1.4 / Math.max(1, this.size.width) : 0.008;
+      this.azimuth -= (event.clientX - last.x) * scale;
+      const elevation = this.elevation + (event.clientY - last.y) * (game ? scale * 0.7 : 0.005);
+      this.elevation = Math.min(game ? Math.PI / 2 : 1.45, Math.max(game ? 0.06 : 0.45, elevation));
       last = { x: event.clientX, y: event.clientY };
       this.render();
     });

@@ -288,6 +288,34 @@ public struct OnlineMatchInfo: Equatable, Sendable {
     }
 }
 
+public struct OnlineMatchState: Equatable, Sendable {
+    public let info: OnlineMatchInfo
+    public let game: Int
+    public let phase: String
+    public let moves: [String]
+    public let white: String?
+    public let whiteClock: Double
+    public let blackClock: Double
+
+    public init(
+        info: OnlineMatchInfo,
+        game: Int,
+        phase: String,
+        moves: [String],
+        white: String?,
+        whiteClock: Double,
+        blackClock: Double
+    ) {
+        self.info = info
+        self.game = game
+        self.phase = phase
+        self.moves = moves
+        self.white = white
+        self.whiteClock = whiteClock
+        self.blackClock = blackClock
+    }
+}
+
 public struct OnlineGameResult: Equatable, Sendable {
     public let match: String
     public let game: Int
@@ -606,6 +634,31 @@ public final class OnlineAPI {
 
     public func leave(match: String) async throws {
         _ = try await post("/match/leave", body: ["match": match])
+    }
+
+    public func matchState() async throws -> OnlineMatchState? {
+        let reply = try await post("/match/state")
+        guard let matchID = reply.string("match"), !matchID.isEmpty else { return nil }
+        let opponent = reply.dict("opponent").map(Self.parsePlayer) ?? OnlinePlayer(id: "", alias: "")
+        let info = OnlineMatchInfo(
+            id: matchID,
+            host: reply.bool("host") ?? false,
+            minutes: reply.int("minutes") ?? 5,
+            open: reply.bool("open") ?? true,
+            opponent: opponent,
+            me: Self.parseRecord(reply.dict("me"))
+        )
+        let clocks = reply.dict("clocks")
+        let defaultSeconds = Double(info.minutes * 60)
+        return OnlineMatchState(
+            info: info,
+            game: reply.int("game") ?? 1,
+            phase: reply.string("phase") ?? "waiting",
+            moves: (reply["moves"] as? [String]) ?? [],
+            white: reply.string("white"),
+            whiteClock: clocks?.double("white") ?? defaultSeconds,
+            blackClock: clocks?.double("black") ?? defaultSeconds
+        )
     }
 
     // MARK: Ratings, Lists & Search
@@ -1025,6 +1078,25 @@ public final class OnlineMatchDriver {
         // must produce the same deal, even if the host has lost its local state.
         let assignedWhite = info.id.last?.hexDigitValue.map { $0.isMultiple(of: 2) }
         session.begin(whiteIsHost: whiteIsHost ?? assignedWhite)
+    }
+
+    public func restore(from state: OnlineMatchState, account: String) {
+        let myColor: PieceColor = (state.white == account) ? .white : .black
+        let opp = MatchPacket.Hello(
+            playerID: state.info.opponent.id,
+            name: state.info.opponent.alias,
+            rating: state.info.opponent.record.rating,
+            games: state.info.opponent.record.games,
+            deviation: state.info.opponent.record.deviation
+        )
+        session.restore(
+            myColor: myColor,
+            opponent: opp,
+            gameNumber: state.game,
+            uciMoves: state.moves,
+            whiteSeconds: state.whiteClock,
+            blackSeconds: state.blackClock
+        )
     }
 
     public func handle(_ event: OnlineEvent) {

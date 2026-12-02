@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -85,7 +86,8 @@ fun PeopleScreen(model: OnlineModel, initial: PeopleKind, initialClock: TimeCont
     var loaded by remember(model.account, clock, scope) { mutableStateOf(false) }
     var directory by remember(model.account, clock) { mutableStateOf(emptyList<Player>()) }
     val rankedFriends = if (kind == PeopleKind.RANKS && scope == 2) model.friends.friends else emptyList()
-    LaunchedEffect(model, model.account, model.isSignedIn, kind, clock, scope, revision, rankedFriends) {
+    LaunchedEffect(model, model.account, model.isSignedIn, kind, clock, scope, revision, rankedFriends, model.records, model.totals) {
+        if (!model.isSignedIn) return@LaunchedEffect
         when (kind) {
             PeopleKind.RANKS -> {
                 board = model.leaderboard(clock, listOf("top", "around", "friends")[scope])
@@ -160,7 +162,7 @@ private fun Ranks(model: OnlineModel, list: Leaderboard?, loaded: Boolean, query
         matches.isNotEmpty() -> Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             matches.forEachIndexed { index, player ->
                 if (index > 0) Spacer(Modifier.fillMaxWidth().height(.5.dp).background(Theatre.rule))
-                PlayerRow(model, player, showRank = query.isEmpty(), showRating = player.record.games > 0, showPresence = false)
+                PlayerRow(model, player, showRank = query.isEmpty(), showRating = player.record.games > 0, showPresence = false, allowRemove = false)
             }
         }
         !loaded -> Body(t("online.android.loadingPlayers", "Reading the lists…"), color = Theatre.ivoryDim)
@@ -318,11 +320,17 @@ private fun FriendsList(model: OnlineModel, requests: Boolean, open: () -> Unit)
             }
             BasicTextField(
                 value = code,
-                onValueChange = { code = it.take(80); feedback = "" },
+                onValueChange = { raw ->
+                    code = raw.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(32)
+                    feedback = ""
+                },
                 singleLine = true,
                 textStyle = LocalFaces.current.body(15, Theatre.ivory, FontWeight.SemiBold),
                 cursorBrush = SolidColor(Theatre.brassHot),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Done,
+                ),
                 keyboardActions = KeyboardActions(onDone = { submitFriendRequest() }),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -454,7 +462,7 @@ internal fun FriendActivity() {
 
 /** One player on a list: who they are, what they are doing now, and what can be asked of them. */
 @Composable
-private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, showRating: Boolean = true, showPresence: Boolean = true) {
+private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, showRating: Boolean = true, showPresence: Boolean = true, allowRemove: Boolean = true) {
     val busy = model.changingFriend(player.id)
     val mine = player.id == model.account
     val isFriend = model.friends.friends.any { it.id == player.id }
@@ -510,7 +518,7 @@ private fun PlayerRow(model: OnlineModel, player: Player, showRank: Boolean, sho
     }
     val rowBg = if (mine) Modifier.clip(BrassPlateShape(7.dp)).background(Theatre.ink4.copy(alpha = 0.9f)) else Modifier
     Column(Modifier.fillMaxWidth().then(rowBg).padding(vertical = 8.dp, horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (isFriend && !mine && !busy) PlayerActionMenuRow(player.alias, t("online.removeFriend", "Remove friend"), { model.removeFriend(player) }, content)
+        if (allowRemove && isFriend && !mine && !busy) PlayerActionMenuRow(player.alias, t("online.removeFriend", "Remove friend"), { model.removeFriend(player) }, content)
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = content)
         if (!mine && !busy && (asked || received)) {
             val action = if (received) t("online.decline", "Decline") else t("online.cancelRequest", "Take the request back")

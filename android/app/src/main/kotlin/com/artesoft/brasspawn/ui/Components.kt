@@ -125,7 +125,7 @@ fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
 @Composable
 fun ChipButton(
     title: String, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true,
-    icon: String? = null, destructive: Boolean = false, bodySize: Boolean = false, onClick: () -> Unit,
+    icon: String? = null, destructive: Boolean = false, bodySize: Boolean = false, busy: Boolean = false, onClick: () -> Unit,
 ) {
     val color = if (destructive) Theatre.bad else if (primary) Theatre.brassHot else Theatre.ivory
     Row(
@@ -136,7 +136,14 @@ fun ChipButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (icon != null) {
+        if (busy) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.size(15.dp),
+                color = color,
+                strokeWidth = 2.dp,
+            )
+            Spacer(Modifier.width(8.dp))
+        } else if (icon != null) {
             BrassIcon(icon, 18.dp)
             Spacer(Modifier.width(8.dp))
         }
@@ -301,6 +308,7 @@ internal val readingWidth = 720.dp
 fun Screen(
     title: String?, onBack: (() -> Unit)?, modifier: Modifier = Modifier,
     trailing: @Composable (RowScope.() -> Unit)? = null,
+    header: @Composable (RowScope.() -> Unit)? = null,
     maxWidth: Dp = 1480.dp,
     subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -315,13 +323,17 @@ fun Screen(
                     BackButton(com.artesoft.brasspawn.data.t("common.back", "Back"), onBack)
                     Spacer(Modifier.width(12.dp))
                 }
-                if (title != null) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        BasicText(title, style = LocalFaces.current.body(20, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        subtitle?.let { Body(it, size = 12, color = Theatre.ivoryDim, maxLines = 1) }
-                    }
-                } else Spacer(Modifier.weight(1f))
-                if (trailing != null) trailing.invoke(this) else if (onBack != null) Spacer(Modifier.width(52.dp))
+                if (header != null) {
+                    header.invoke(this)
+                } else {
+                    if (title != null) {
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            BasicText(title, style = LocalFaces.current.body(20, weight = androidx.compose.ui.text.font.FontWeight.SemiBold).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            subtitle?.let { Body(it, size = 12, color = Theatre.ivoryDim, maxLines = 1) }
+                        }
+                    } else Spacer(Modifier.weight(1f))
+                    if (trailing != null) trailing.invoke(this) else if (onBack != null) Spacer(Modifier.width(52.dp))
+                }
             }
             content()
         }

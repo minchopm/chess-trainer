@@ -150,8 +150,8 @@ struct PeopleScreen: View {
                 await boards.refresh(using: app.service)
             }
         }
-        .task(id: "\(clock.minutes)-\(rankScope.rawValue)") {
-            guard kind != .friends else { return }
+        .task(id: "\(clock.minutes)-\(rankScope.rawValue)-\(app.service.isSignedIn)") {
+            guard kind != .friends, app.service.isSignedIn else { return }
             await boards.loadScope(rankScope, on: clock, using: app.service)
             await boards.refreshLooking(using: app.service)
         }
@@ -339,7 +339,18 @@ struct PeopleScreen: View {
             HStack(spacing: 8) {
                 TextField(L.t("online.friendCode", "Friend code"), text: $friendCode)
                     .textFieldStyle(.plain).autocorrectionDisabled()
-                    .onChange(of: friendCode) { _, _ in requestFeedback = nil }
+                    #if canImport(UIKit)
+                    .textInputAutocapitalization(.characters)
+                    #endif
+                    .onChange(of: friendCode) { _, newValue in
+                        requestFeedback = nil
+                        let filtered = String(
+                            newValue.uppercased().unicodeScalars.filter {
+                                ($0.value >= 48 && $0.value <= 57) || ($0.value >= 65 && $0.value <= 70)
+                            }.prefix(32)
+                        )
+                        if filtered != newValue { friendCode = filtered }
+                    }
                     .onSubmit { if app.service.isSignedIn { sendFriendRequest() } }
                     .padding(.horizontal, 12).frame(minHeight: 48)
                     .friendSurface()
@@ -433,7 +444,7 @@ struct PeopleScreen: View {
                 ForEach(list) { player in
                     let row = PlayerRow(player: player, showsRank: showsRank, showsPresence: kind != .ranks,
                                         friendship: friendship(player), busy: busy.contains(player.id))
-                    if boards.friendState(of: player) == .friend, !app.service.gameCenterFriendIDs.contains(player.id) {
+                    if kind != .ranks, boards.friendState(of: player) == .friend, !app.service.gameCenterFriendIDs.contains(player.id) {
                         PlayerActionsRow(alias: player.alias, title: L.t("online.removeFriend", "Remove friend"), action: {
                             pendingDecision = FriendDecision(player: player, state: .friend, title: L.t("online.removeFriend", "Remove friend"))
                         }) { row }

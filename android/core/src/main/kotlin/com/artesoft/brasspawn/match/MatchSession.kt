@@ -219,6 +219,55 @@ class MatchSession(
         dealColours()
     }
 
+    /** Restore an active game reported by `POST /match/state` after app restart. */
+    fun restore(
+        myColor: PieceColor,
+        opponent: MatchPacket.Hello,
+        gameNumber: Int,
+        uciMoves: List<String>,
+        whiteSeconds: Double,
+        blackSeconds: Double,
+        at: Double = nowSeconds(),
+    ): Unit = change {
+        this.myColor = myColor
+        this.opponent = opponent
+        this.gameNumber = maxOf(1, gameNumber)
+        this.hasBegun = true
+        var pos = Position.start
+        val sanMoves = mutableListOf<String>()
+        val appliedUci = mutableListOf<String>()
+        var last: LastMove? = null
+        for (uci in uciMoves) {
+            val parsed = Move.fromUci(uci) ?: break
+            val move = pos.legalMove(parsed) ?: break
+            sanMoves += pos.san(move)
+            pos = pos.make(move)
+            appliedUci += move.uci
+            last = LastMove(from = move.from, to = move.to)
+        }
+        this.position = pos
+        this.moves = sanMoves
+        this.uciMoves = appliedUci
+        this.lastMove = last
+        this.ply = appliedUci.size
+        this.drawOffered = false
+        this.drawOfferSent = false
+        this.rematchOffered = false
+        this.rematchOfferSent = false
+        this.rematchDeclined = false
+        this.opponentLeft = false
+        this.opponentFlaggedSince = null
+        this.clock = ChessClock.restored(
+            timeControl = timeControl,
+            white = whiteSeconds,
+            black = blackSeconds,
+            turn = key(pos.sideToMove),
+            startedAt = at,
+        )
+        this.phase = Phase.Playing
+        refreshDestinations()
+    }
+
     /**
      * Deal the colours, once there is somebody to deal them to.
      *

@@ -120,6 +120,56 @@ public final class MatchSession {
         dealColours()
     }
 
+    /// Restore an active game reported by `POST /match/state` after app restart.
+    public func restore(
+        myColor: PieceColor,
+        opponent: MatchPacket.Hello,
+        gameNumber: Int,
+        uciMoves: [String],
+        whiteSeconds: TimeInterval,
+        blackSeconds: TimeInterval,
+        at now: Date = Date()
+    ) {
+        self.myColor = myColor
+        self.opponent = opponent
+        self.gameNumber = max(1, gameNumber)
+        self.hasBegun = true
+        var pos = Position()
+        var sanMoves: [String] = []
+        var appliedUci: [String] = []
+        var last: (from: Square, to: Square)?
+        for uci in uciMoves {
+            guard let parsed = Move(uci: uci),
+                  let move = pos.legalMoves().first(where: { $0.matchesNotation(of: parsed) })
+            else { break }
+            sanMoves.append(pos.san(for: move))
+            pos.make(move)
+            appliedUci.append(move.uci)
+            last = (from: move.from, to: move.to)
+        }
+        self.position = pos
+        self.moves = sanMoves
+        self.uciMoves = appliedUci
+        self.lastMove = last
+        self.ply = appliedUci.count
+        self.drawOffered = false
+        self.drawOfferSent = false
+        self.rematchOffered = false
+        self.rematchOfferSent = false
+        self.rematchDeclined = false
+        self.opponentLeft = false
+        self.opponentFlaggedSince = nil
+        self.clock = ChessClock(
+            timeControl: timeControl,
+            white: whiteSeconds,
+            black: blackSeconds,
+            turn: Self.key(pos.sideToMove),
+            startedAt: now
+        )
+        self.phase = .playing
+        refreshDestinations()
+    }
+
     /// Deal the colours, once there is somebody to deal them to.
     ///
     /// The host used to do this in `begin`, the instant Game Center handed back

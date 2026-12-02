@@ -16,6 +16,7 @@ public struct LiveBoardView: UIViewRepresentable {
     private let position: Position
     private let legalDestinations: [Square: [Square]]
     private let premoveDestinations: [Square: [Square]]
+    private let premoveSquares: [Square]
     private let lastMove: (from: Square, to: Square)?
     private let orientation: PieceColor
 
@@ -24,6 +25,7 @@ public struct LiveBoardView: UIViewRepresentable {
         position: Position,
         legalDestinations: [Square: [Square]] = [:],
         premoveDestinations: [Square: [Square]] = [:],
+        premoveSquares: [Square] = [],
         lastMove: (from: Square, to: Square)? = nil,
         orientation: PieceColor = .white
     ) {
@@ -31,6 +33,7 @@ public struct LiveBoardView: UIViewRepresentable {
         self.position = position
         self.legalDestinations = legalDestinations
         self.premoveDestinations = premoveDestinations
+        self.premoveSquares = premoveSquares
         self.lastMove = lastMove
         self.orientation = orientation
     }
@@ -55,7 +58,7 @@ public struct LiveBoardView: UIViewRepresentable {
         context.coordinator.start(board: board, orientation: orientation)
         context.coordinator.view = view
         board.apply(position: position, legalDestinations: legalDestinations,
-                    premoveDestinations: premoveDestinations, lastMove: lastMove)
+                    premoveDestinations: premoveDestinations, premoveSquares: premoveSquares, lastMove: lastMove)
         return view
     }
 
@@ -66,7 +69,7 @@ public struct LiveBoardView: UIViewRepresentable {
         context.coordinator.fit(view.bounds.size)
         context.coordinator.look(orientation)
         board.apply(position: position, legalDestinations: legalDestinations,
-                    premoveDestinations: premoveDestinations, lastMove: lastMove)
+                    premoveDestinations: premoveDestinations, premoveSquares: premoveSquares, lastMove: lastMove)
     }
 
     public static func dismantleUIView(_ view: SCNView, coordinator: Driver) {

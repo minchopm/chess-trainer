@@ -44,7 +44,7 @@ fun MenuScreen(navigator: Navigator) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Column(Modifier.align(if (wide) Alignment.CenterStart else Alignment.Center)
                 .padding(start = if (wide) 26.dp else 0.dp).width(width).fillMaxHeight()
-                .padding(top = if (wide) 16.dp else 40.dp, bottom = 14.dp),
+                .padding(top = if (wide) 64.dp else 68.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 if (wide) Spacer(Modifier.weight(1f))
                 BasicText(t("menu.title", "Brass Pawn"), style = face.display(44, FontWeight.SemiBold).copy(fontFamily = face.serif))

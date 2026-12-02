@@ -1,8 +1,10 @@
+import { gameLighting } from '../../web/src/app/board/game-lighting';
 import { Board3D } from '../../web/src/app/board/scene3d';
 import { DEFAULT_CONFIG, type Carving } from '../../web/src/app/board/config';
 
 type Board = {fen:string, flip:boolean, coordinates:boolean, carving:Carving, last?:{from:string,to:string},
-  movable:string[], labels:Record<string,string>, dots:string[], rings:{square:string,color:string}[], arrows:{from:string,to:string,color:string}[]};
+  movable:string[], labels:Record<string,string>, dots:string[], captures?:string[], premoves?:string[], selected?:string,
+  rings:{square:string,color:string}[], arrows:{from:string,to:string,color:string}[]};
 
 const board = document.querySelector<HTMLCanvasElement>('#board')!;
 const marks = document.querySelector<HTMLCanvasElement>('#marks')!;
@@ -12,17 +14,12 @@ let scene: Board3D;
 function annotate() {
   ctx.clearRect(0, 0, marks.width, marks.height);
   if (!state) return;
-  const radius = Math.max(3, marks.width / 60);
+  const radius = Math.max(4, marks.width / 56);
   ctx.lineWidth = radius * .42;
-  ctx.fillStyle = '#e5cda0';
-  for (const square of state.dots) {
-    const {x,y} = scene.screenPoint(square);
-    ctx.beginPath(); ctx.arc(x, y, radius * .7, 0, 2*Math.PI); ctx.fill();
-  }
   for (const mark of state.rings) {
     const {x,y} = scene.screenPoint(mark.square);
     ctx.strokeStyle = mark.color;
-    ctx.beginPath(); ctx.arc(x, y, radius * 1.8, 0, 2*Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, radius * 1.9, 0, 2*Math.PI); ctx.stroke();
   }
   ctx.font = `bold ${Math.max(10, marks.width / 42)}px sans-serif`;
   ctx.textAlign = 'center';
@@ -46,10 +43,12 @@ function render(next: Board) {
   state = next;
   marks.width = board.clientWidth; marks.height = board.clientWidth;
   scene.resize(marks.width, marks.height);
+  scene.setMoveIndicators(next.selected, next.premoves ?? [], next.dots, next.captures ?? []);
   scene.show(next, {...DEFAULT_CONFIG, carving:next.carving, coordinates:next.coordinates});
+  annotate();
 }
 try {
-  scene = new Board3D(board, annotate, s => state?.movable.includes(s) ?? false);
+  scene = new Board3D(board, annotate, s => state?.movable.includes(s) ?? false, gameLighting);
   Object.assign(window, { updateBoard: render });
   new ResizeObserver(() => { if (state) render(state); }).observe(board);
   let down: { event: PointerEvent; square: string | null } | undefined;

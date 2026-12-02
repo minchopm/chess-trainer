@@ -46,6 +46,11 @@ data class MatchInfo(
     val opponent: Player, val me: Record,
 )
 
+data class MatchState(
+    val info: MatchInfo, val game: Int, val phase: String, val moves: List<String>,
+    val white: String?, val whiteClock: Double, val blackClock: Double,
+)
+
 data class GameResult(
     val match: String, val game: Int, val winner: String?, val reason: String,
     val rated: Boolean, val unrated: String?, val minutes: Int, val delta: Int, val record: Record, val totals: List<Int>?,
@@ -157,6 +162,32 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
     }
 
     suspend fun leave(match: String) { post("/match/leave", buildJsonObject { put("match", match) }) }
+
+    suspend fun matchState(): MatchState? {
+        val reply = post("/match/state")
+        val id = reply.string("match")?.takeIf { it.isNotEmpty() } ?: return null
+        val minutes = reply.int("minutes") ?: 5
+        val info = MatchInfo(
+            id = id,
+            host = reply.bool("host") ?: false,
+            minutes = minutes,
+            open = reply.bool("open") ?: true,
+            opponent = reply.obj("opponent")?.let(::player) ?: Player("", ""),
+            me = Record.from(reply.obj("me")),
+        )
+        val clocks = reply.obj("clocks")
+        val defaultSeconds = minutes * 60.0
+        val moves = (reply["moves"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+        return MatchState(
+            info = info,
+            game = reply.int("game") ?: 1,
+            phase = reply.string("phase") ?: "waiting",
+            moves = moves,
+            white = reply.string("white"),
+            whiteClock = clocks?.double("white") ?: defaultSeconds,
+            blackClock = clocks?.double("black") ?: defaultSeconds,
+        )
+    }
 
     suspend fun leaderboard(minutes: Int, scope: String, limit: Int = 100): Leaderboard {
         val reply = post("/leaderboard", buildJsonObject {

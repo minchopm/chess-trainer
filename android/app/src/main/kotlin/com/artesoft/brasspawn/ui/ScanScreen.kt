@@ -231,7 +231,7 @@ fun ScanScreen(navigator: Navigator) {
                     }
                 }
                 ChipButton(if (reading) t("photo.recognizing", "Recognizing board…") else t("photo.recognizeAI", "Recognize Position (AI)"),
-                    Modifier.fillMaxWidth(), primary = true, enabled = !reading, icon = "sparkles") { failure = null; reading = true }
+                    Modifier.fillMaxWidth(), primary = true, enabled = !reading, icon = if (reading) null else "sparkles", bodySize = true, busy = reading) { failure = null; reading = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChipButton(t("photo.again", "Start again"), Modifier.weight(1f), enabled = !reading) { selectImage(null) }
                     ChipButton(t("photo.manualCrop", "Manual corner crop"), Modifier.weight(1f), enabled = !reading) { manual = true }
