@@ -134,3 +134,13 @@ went into it.
   squares** are renders of this project's own models, built in Blender.
 - The **sounds** are synthesised, not recorded: a burst of noise for the contact
   and two decaying tones for the board under it.
+
+## Android translations
+
+Some short chess terms and interface labels are adapted from the Lichess
+translation catalog. Copyright 2012–2026 the lila authors and translation
+contributors. Licensed under the GNU Affero General Public License, version 3
+or later. The full license ships alongside this notice in AGPL.txt.
+
+Source: https://github.com/lichess-org/lila/tree/master/translation
+Contributors: https://github.com/lichess-org/lila/graphs/contributors

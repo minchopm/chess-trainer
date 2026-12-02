@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -59,14 +60,17 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.artesoft.brasspawn.chess.Move
+import com.artesoft.brasspawn.chess.MoveValues
 import com.artesoft.brasspawn.chess.Piece
 import com.artesoft.brasspawn.chess.PieceColor
 import com.artesoft.brasspawn.chess.PieceKind
 import com.artesoft.brasspawn.chess.Position
 import com.artesoft.brasspawn.chess.Square
 import com.artesoft.brasspawn.data.t
+import com.artesoft.brasspawn.engine.EngineException
+import com.artesoft.brasspawn.engine.StockfishEngine
+import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.min
@@ -177,19 +181,25 @@ fun ChessBoard(
     val report by rememberUpdatedState(onMove)
     val side by rememberUpdatedState(orientation)
 
-    val values by androidx.compose.runtime.produceState<Map<String, String>>(emptyMap(), position, showValues, legalMoves.isEmpty()) {
-        value = emptyMap()
-        if (!showValues || legalMoves.isEmpty()) return@produceState
+    val evaluatesMoves = showValues && legalMoves.isNotEmpty()
+    var values by remember(position, evaluatesMoves) { mutableStateOf<MoveValues?>(null) }
+    LaunchedEffect(position, evaluatesMoves) {
+        if (!evaluatesMoves) return@LaunchedEffect
         try {
-            val analysis = com.artesoft.brasspawn.engine.StockfishEngine.shared(context)
-                .analyse(position.fen, 10, 900, legalMoves.size)
-            value = analysis.lines.mapNotNull { line -> line.bestMove?.let { it to line.score.text } }.toMap()
-        } catch (_: com.artesoft.brasspawn.engine.EngineException) {}
+            val analysis = StockfishEngine.shared(context).analyse(position.fen, 10, 900, position.legalMoves().size)
+            val scores = analysis.lines.mapNotNull { line -> line.bestMove?.let { it to line.score.comparable } }.toMap()
+            values = MoveValues(scores, scores.values.maxOrNull() ?: 0)
+        } catch (_: EngineException) {}
     }
-    val labels = remember(values, selected, dragging, showValues, legalMoves) {
+    val locale = Locale.getDefault()
+    val formatter = remember(locale) { BoardValueFormatter(locale) }
+    val labelStyle = LocalFaces.current.figures(color = Color.White).copy(fontWeight = FontWeight.Bold)
+    val labels = remember(values, selected, dragging, legalMoves, formatter) {
+        val scores = values
         val from = dragging ?: selected
-        if (!showValues || from == null) emptyMap() else legalMoves.filter { it.from == from }
-            .mapNotNull { move -> values[move.uci]?.let { move.to to it } }.toMap()
+        if (scores == null || from == null) emptyMap() else legalMoves.asSequence()
+            .filter { it.from == from }.map { it.to }.distinct()
+            .mapNotNull { to -> formatter.badge(scores, from, to)?.let { to to it } }.toMap()
     }
 
     // A new position ends whatever was half done on the old one.
@@ -259,8 +269,12 @@ fun ChessBoard(
                 put("movable", org.json.JSONArray(legalMoves.map { it.from.name }.distinct()))
                 put("carving", look.carving.rawValue)
                 lastMove?.let { put("last", org.json.JSONObject().put("from", it.first.name).put("to", it.second.name)) }
-                put("labels", org.json.JSONObject(labels.mapKeys { it.key.name }))
-                val dests = legalMoves.filter { it.from == selected }.map { it.to }.distinct()
+                put("labels", org.json.JSONObject().apply {
+                    for ((square, badge) in labels) {
+                        put(square.name, org.json.JSONObject().put("text", badge.text).put("color", badge.tint.css()))
+                    }
+                })
+                val dests = legalMoves.filter { it.from == selected }.map { it.to }.distinct().filterNot(labels::containsKey)
                 put("dots", org.json.JSONArray(dests.filter { position.pieceAt(it) == null }.map { it.name }))
                 put("captures", org.json.JSONArray(dests.filter { position.pieceAt(it) != null }.map { it.name }))
                 put("premoves", org.json.JSONArray(premoveSquares.distinct().map { it.name }))
@@ -378,6 +392,7 @@ fun ChessBoard(
             // Where the chosen piece may go.
             (dragging ?: selected)?.let { from ->
                 for (square in moves.filter { it.from == from }.map { it.to }.distinct()) {
+                    if (square in labels) continue
                     val centre = origin(square) + Offset(cell / 2, cell / 2)
                     if (position.pieceAt(square) != null) {
                         drawCircle(BoardColors.hintRim, cell * 0.405f, centre, style = Stroke(cell * 0.115f))
@@ -395,12 +410,14 @@ fun ChessBoard(
             }
             for (arrow in arrows) drawArrow(origin(arrow.from) + Offset(cell / 2, cell / 2), origin(arrow.to) + Offset(cell / 2, cell / 2), cell, arrow.color)
 
-            for ((square, label) in labels) {
-                val style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, color = Theatre.ivory, fontSize = (cell / density / 4).sp)
-                val text = measurer.measure(label, style)
-                val at = origin(square) + Offset((cell - text.size.width) / 2f, cell * .63f)
-                drawRect(Theatre.ink3, at, Size(text.size.width.toFloat(),text.size.height.toFloat()))
-                drawText(text, topLeft = at)
+            for ((square, badge) in labels) {
+                val text = measurer.measure(badge.text, labelStyle.copy(fontSize = (cell * .24f).toSp()), maxLines = 1)
+                val padX = cell * .07f
+                val padY = cell * .03f
+                val size = Size(text.size.width + 2 * padX, text.size.height + 2 * padY)
+                val at = origin(square) + Offset((cell - size.width) / 2, cell * .96f - size.height)
+                drawRoundRect(badge.tint.copy(alpha = .92f), at, size, CornerRadius(size.height / 2))
+                drawText(text, topLeft = at + Offset(padX, padY))
             }
             dragging?.let { from ->
                 position.pieceAt(from)?.let { piece ->

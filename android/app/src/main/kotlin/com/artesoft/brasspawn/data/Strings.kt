@@ -47,7 +47,7 @@ object Strings {
         }
         val available = availableTables(context)
         english = readAssetTable(context, "en")
-        val chosen = (0 until locales.size()).firstNotNullOfOrNull { match(locales[it], available) } ?: "en"
+        val chosen = (0 until locales.size()).firstNotNullOfOrNull { matchLocale(locales[it], available) } ?: "en"
         language = chosen
         val base = chosen.substringBefore('-')
         table = when {
@@ -77,33 +77,13 @@ object Strings {
         } else loadExplicit(context, tag)
     }
 
-    /**
-     * Loads a named catalog table directly for debug storefront captures,
-     * falling back from a regional tag to its base language and then English.
-     */
+    /** Load the user's language selection, including its regional formatting rules. */
     fun loadExplicit(context: Context, tag: String) {
         val normalized = tag.trim().replace('_', '-')
         val available = availableTables(context)
         english = readAssetTable(context, "en")
-        val rawBase = normalized.substringBefore('-')
-        val base = when (rawBase) {
-            "iw" -> "he"
-            "in" -> "id"
-            "nn" -> "nb"
-            else -> rawBase
-        }
-        val candidates = buildList {
-            add(normalized)
-            if (rawBase != base && '-' in normalized) add("$base-${normalized.substringAfter('-')}")
-            if (base == "zh") {
-                val traditional = "Hant" in normalized || normalized.endsWith("-TW") || normalized.endsWith("-HK") || normalized.endsWith("-MO")
-                add(if (traditional) "zh-Hant" else "zh-Hans")
-            }
-            add(base)
-            if (base == "nb") add("no")
-            if (base == "no") add("nb")
-        }
-        val chosen = candidates.firstOrNull { it in available } ?: "en"
+        val chosen = matchLocale(Locale.forLanguageTag(normalized), available) ?: "en"
+        val base = chosen.substringBefore('-')
         language = normalized.ifEmpty { chosen }
         table = when {
             chosen == "en" -> english
@@ -114,24 +94,31 @@ object Strings {
         L.resolver = Strings::lookup
     }
 
-    /** The table for a locale: the exact tag, then script, then the language alone. */
-    private fun match(locale: Locale, available: List<String>): String? {
+    /** Prefer the exact region and script before falling back to a shared translation. */
+    internal fun matchLocale(locale: Locale, available: List<String>): String? {
         val language = when (locale.language) {
             "iw" -> "he"
             "in" -> "id"
-            "nb", "nn" -> "nb"
+            "nn" -> "nb"
+            "tl" -> "fil"
             else -> locale.language
         }
         val candidates = buildList {
+            add(locale.toLanguageTag())
             if (language == "zh") {
-                val traditional = locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO")
-                add(if (traditional) "zh-Hant" else "zh-Hans")
+                val script = locale.script.ifEmpty {
+                    if (locale.country in setOf("TW", "HK", "MO")) "Hant" else "Hans"
+                }
+                if (locale.country.isNotEmpty()) add("zh-$script-${locale.country}")
+                add("zh-$script")
             }
             if (locale.country.isNotEmpty()) add("$language-${locale.country}")
             add(language)
             if (language == "nb") add("no")
+            if (language == "no") add("nb")
         }
         return candidates.firstOrNull { it in available }
+            ?: available.singleOrNull { it.startsWith("$language-") }
     }
 
     /** The string for a key, or `null` when no table has it. */

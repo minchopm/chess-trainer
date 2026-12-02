@@ -874,9 +874,6 @@ struct DimensionChoice: View {
                     .foregroundStyle(Theatre.ivoryFaint)
                     .frame(maxWidth: .infinity, alignment: .center)
                 #endif
-                Text(L.t("settings.dimensionalCaveat", "Arrows and move values are drawn on the flat board only."))
-                    .appFont(.footnote)
-                    .foregroundStyle(Theatre.ivoryFaint)
             }
         }
     }

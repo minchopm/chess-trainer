@@ -189,7 +189,6 @@ fun SettingsScreen(navigator: Navigator) {
                     }
                     ChessBoard(Position.start, Modifier.fillMaxWidth().aspectRatio(1f))
                     Body(t("settings.previewNote", "Drag to turn it."), size = 12, color = Theatre.ivoryDim)
-                    Body(t("settings.dimensionalCaveat", "Arrows and move values are drawn on the flat board only."), size = 12, color = Theatre.ivoryDim)
                 }
             }
             if (!appearance.dimension.isDimensional) {

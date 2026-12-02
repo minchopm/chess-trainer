@@ -6,8 +6,8 @@
 One JSON object per language, keyed exactly as on iOS, with Swift's format
 specifiers left as they are: the app substitutes them itself (core's `L.t`),
 so a translation is never touched on its way from one platform to the other.
-Strings that exist only on Android live in android/localization/<lang>.json
-(en.json is the source) and are laid over the catalog's.
+Android-only languages and strings live in android/localization/<lang>.json
+and override the shared catalog. en.json supplies the Android-only source text.
 """
 import json
 import sys
@@ -45,6 +45,9 @@ def main() -> None:
         **{f"en-{region}": "en" for region in ("AU", "CA", "GB", "IE", "IN", "NZ", "SG", "US", "ZA")},
     }
 
+    # These store regions share all copy with the parent language.
+    region_tables = {"fa-AE": "fa", "fa-IR": "fa", "ms-MY": "ms"}
+
     def resolve_extra(lang: str) -> dict[str, str]:
         parent = parents.get(lang)
         inherited = resolve_extra(parent) if parent else {}
@@ -54,6 +57,10 @@ def main() -> None:
         merged = resolve_extra(language)
         if merged:
             tables.setdefault(language, {}).update(merged)
+
+    for region, parent in region_tables.items():
+        if parent in tables:
+            tables[region] = tables[parent] | tables.get(region, {})
 
     out_dir.mkdir(parents=True, exist_ok=True)
     wanted = set()

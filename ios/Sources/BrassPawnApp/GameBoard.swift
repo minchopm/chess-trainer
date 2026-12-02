@@ -116,8 +116,8 @@ private struct DimensionalBoard: View {
             }
         }
         .onAppear(perform: build)
-        .onChange(of: valuesBySquare) { _, values in board?.show(values: values) }
-        .task(id: valuesBySquare) { board?.show(values: valuesBySquare) }
+        .onChange(of: valuesByMove) { _, values in board?.show(values: values) }
+        .task(id: valuesByMove) { board?.show(values: valuesByMove) }
         .onChange(of: boardArrows) { _, arrows in board?.show(arrows: arrows) }
         .task(id: boardArrows) { board?.show(arrows: boardArrows) }
         .onChange(of: boardRings) { _, rings in board?.show(rings: rings) }
@@ -127,23 +127,16 @@ private struct DimensionalBoard: View {
         }
     }
 
-    /// The values the scene needs, keyed by where the move lands and formatted
-    /// the way the reader's language writes a number.
-    ///
-    /// Only for a square that can actually be reached from the piece in hand —
-    /// the scene decides which of these to draw, but there is no reason to hand
-    /// it the whole position's worth.
-    private var valuesBySquare: [Square: ValuePlate] {
+    /// Keep the origin as well as the destination: two pieces landing on the same square can have different scores.
+    private var valuesByMove: [Square: [Square: ValuePlate]] {
         guard let moveValues else { return [:] }
-        var plates: [Square: ValuePlate] = [:]
-        for (uci, score) in moveValues.byMove {
-            guard uci.count >= 4,
-                  let to = Square(uci.dropFirst(2).prefix(2)) else { continue }
-            let plate = ValuePlate(text: BoardView.pawns(score),
-                                   loss: max(0, moveValues.best - score))
-            // A promotion offers the same square four times; the queen's value
-            // is the one worth showing.
-            if plates[to] == nil || plate.loss < plates[to]!.loss { plates[to] = plate }
+        var plates: [Square: [Square: ValuePlate]] = [:]
+        for (from, destinations) in legalDestinations {
+            for to in destinations {
+                guard let score = moveValues.score(from: from, to: to) else { continue }
+                plates[from, default: [:]][to] = ValuePlate(text: BoardView.pawns(score),
+                                                           loss: max(0, moveValues.best - score))
+            }
         }
         return plates
     }
@@ -198,7 +191,7 @@ private struct DimensionalBoard: View {
             }
         }
         live.stage.setCoordinates(app.progress.appearance.showsCoordinates)
-        live.show(values: valuesBySquare)
+        live.show(values: valuesByMove)
         live.show(arrows: boardArrows)
         live.show(rings: boardRings)
         board = live

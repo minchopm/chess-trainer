@@ -272,9 +272,12 @@ export class Board3D {
     this.camera.aspect = width / height;
   }
 
-  screenPoint(square: string): { x: number; y: number } {
-    const p = squareToPosition(square).project(this.camera);
-    return { x: (p.x + 1) * this.size.width / 2, y: (1 - p.y) * this.size.height / 2 };
+  screenPoint(square: string, height = 0): { x: number; y: number; pixelsPerSquare: number } {
+    const p = squareToPosition(square).setY(height).applyMatrix4(this.camera.matrixWorldInverse);
+    // Project one camera-facing board unit at the same depth as this square.
+    const pixelsPerSquare = this.size.height * this.camera.projectionMatrix.elements[5] / (-2 * p.z);
+    p.applyMatrix4(this.camera.projectionMatrix);
+    return { x: (p.x + 1) * this.size.width / 2, y: (1 - p.y) * this.size.height / 2, pixelsPerSquare };
   }
 
   /** Board-space artwork follows the camera and is occluded by the pieces. */

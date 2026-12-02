@@ -22,5 +22,15 @@ public struct MoveValues: Sendable {
         byMove[uci].map { max(0, best - $0) }
     }
 
+    /// Promotions share a destination badge. Prefer the queen when its line is available.
+    public func score(from: Square, to: Square) -> Int? {
+        let move = "\(from)\(to)"
+        if let score = byMove[move] { return score }
+        for suffix in ["q", "r", "b", "n"] {
+            if let score = byMove[move + suffix] { return score }
+        }
+        return nil
+    }
+
     public func score(for uci: String) -> Int? { byMove[uci] }
 }

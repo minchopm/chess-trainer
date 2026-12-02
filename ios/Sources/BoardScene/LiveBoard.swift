@@ -145,9 +145,9 @@ public final class LiveBoard: SceneDriver {
     /// Given as text rather than as numbers: the formatting belongs to the app
     /// layer, which knows the reader's locale — Arabic writes the value in its
     /// own digits — and the scene has no business knowing that.
-    private var values: [Square: ValuePlate] = [:]
+    private var values: [Square: [Square: ValuePlate]] = [:]
 
-    public func show(values: [Square: ValuePlate]) {
+    public func show(values: [Square: [Square: ValuePlate]]) {
         self.values = values
         refresh()
     }
@@ -173,16 +173,19 @@ public final class LiveBoard: SceneDriver {
         refresh()
     }
 
-    private var valueTags: [ValueTag] {
-        destinationsForSelection.compactMap { square in
-            guard let value = values[square] else { return nil }
+    var valueTags: [ValueTag] {
+        guard let selected, let scores = values[selected], !legal.isEmpty else { return [] }
+        return destinationsForSelection.compactMap { square in
+            guard let value = scores[square] else { return nil }
             return ValueTag(square: square, text: value.text, loss: value.loss)
         }
     }
 
     private var destinationsForSelection: [Square] {
         guard let selected else { return [] }
-        return (legal.isEmpty ? premoves : legal)[selected] ?? []
+        let candidates = (legal.isEmpty ? premoves : legal)[selected] ?? []
+        var seen = Set<Square>()
+        return candidates.filter { seen.insert($0).inserted }
     }
 
     public func advance(delta: Float) {
@@ -210,7 +213,9 @@ public final class LiveBoard: SceneDriver {
     }
 
     private func refresh() {
-        let dests = destinationsForSelection
+        let badges = valueTags
+        let labelled = Set(badges.map(\.square))
+        let dests = destinationsForSelection.filter { !labelled.contains($0) }
         let occupied = Set(dests.filter { position[$0] != nil })
         highlights.show(
             selected: selected,
@@ -221,7 +226,7 @@ public final class LiveBoard: SceneDriver {
         )
         arrows.show(coachArrows)
         rings.show(coachRings)
-        tags.show(valueTags)
+        tags.show(badges)
     }
 
     public func place() {

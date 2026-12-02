@@ -264,7 +264,7 @@ public struct BoardView: View {
     /// move you have not been told.
     private func value(moving from: Square?, to square: Square) -> Int? {
         guard let from, !isQueueing, let values = moveValues else { return nil }
-        return matchingScore(from: from, to: square, in: values)
+        return values.score(from: from, to: square)
     }
 
     private func valueBadge(score: Int, squareSize: CGFloat) -> some View {
@@ -284,15 +284,6 @@ public struct BoardView: View {
             // Sit low in the square so the piece it covers stays readable.
             .frame(width: squareSize, height: squareSize, alignment: .bottom)
             .padding(.bottom, squareSize * 0.04)
-    }
-
-    /// Promotions have four entries per destination; the queen stands for them.
-    private func matchingScore(from: Square, to: Square, in values: MoveValues) -> Int? {
-        if let exact = values.score(for: "\(from)\(to)") { return exact }
-        for suffix in ["q", "r", "b", "n"] {
-            if let promoted = values.score(for: "\(from)\(to)\(suffix)") { return promoted }
-        }
-        return nil
     }
 
     /// The number on a move's badge, in the reader's own numerals.

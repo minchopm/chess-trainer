@@ -136,7 +136,8 @@ struct MenuScreen: View {
     }
 
     private func menuTopClearance(in geometry: GeometryProxy) -> CGFloat {
-        #if compiler(>=6.4)
+        // Xcode can ship different SwiftUI SDK versions for iOS and Mac Catalyst.
+        #if compiler(>=6.4) && canImport(SwiftUICore, _version: 8.0.85)
         if #available(iOS 27.1, macOS 27.1, *) {
             // Region frames include the system's interaction margin and change when the phone folds.
             let toolbar = CGRect(x: 0, y: 0, width: geometry.size.width, height: Self.actionRowHeight)
