@@ -57,6 +57,7 @@ object UrlConnectionTransport : HttpTransport {
         withContext(Dispatchers.IO) {
             val connection = URL(url).openConnection() as HttpURLConnection
             try {
+                connection.instanceFollowRedirects = false
                 connection.requestMethod = method
                 connection.connectTimeout = 10_000
                 connection.readTimeout = timeoutMs

@@ -48,6 +48,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="brasspawn" android:host="today" />
+                <data android:scheme="brasspawn" android:host="review-access" />
             </intent-filter>
         </activity>
     </application>

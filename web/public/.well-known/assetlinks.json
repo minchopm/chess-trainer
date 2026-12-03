@@ -5,7 +5,9 @@
       "namespace": "android_app",
       "package_name": "com.artesoft.brasspawn",
       "sha256_cert_fingerprints": [
-        "93:58:CA:EF:25:09:E1:BA:C9:41:FC:52:5F:5C:A2:C8:8D:E2:FE:D6:6C:E5:F9:BA:5D:FD:00:F0:B8:AA:40:2F"
+        "93:58:CA:EF:25:09:E1:BA:C9:41:FC:52:5F:5C:A2:C8:8D:E2:FE:D6:6C:E5:F9:BA:5D:FD:00:F0:B8:AA:40:2F",
+        "A4:F8:49:41:70:E8:0C:03:CD:1C:1D:C3:01:19:F2:F9:6B:6D:5C:9C:3D:4A:9D:A2:63:A0:E5:DA:31:DD:A0:A0",
+        "60:80:B8:6C:AC:AD:7F:3E:9E:B4:41:DB:BF:A3:35:70:79:E5:EF:F8:88:DE:E9:56:23:C5:B2:68:43:AF:64:C0"
       ]
     }
   }

@@ -1,0 +1,23 @@
+location = /brasspawn/review-access {
+    alias /var/www/brasspawn-review/launcher.html;
+    default_type text/html;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Cache-Control "no-store" always;
+    add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'" always;
+}
+location = /brasspawn/review-access/ { return 308 /brasspawn/review-access; }
+location = /brasspawn/review-api/login {
+    limit_req zone=brasspawn_review burst=6 nodelay;
+    limit_req_status 429;
+    auth_basic "Brass Pawn review";
+    auth_basic_user_file /etc/nginx/brasspawn-review.htpasswd;
+    proxy_set_header Authorization "";
+    proxy_pass http://127.0.0.1:19183/brasspawn/v1/login;
+}
+location ^~ /brasspawn/review-api/ {
+    # Only this exact login path may reach the service's normalized login handler.
+    if ($uri ~* /login(?:/|$)) { return 404; }
+    proxy_buffering off;
+    proxy_read_timeout 40s;
+    proxy_pass http://127.0.0.1:19183/brasspawn/v1/;
+}

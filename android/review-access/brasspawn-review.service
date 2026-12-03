@@ -1,0 +1,15 @@
+[Unit]
+Description=Brass Pawn isolated Play review server
+After=network.target
+
+[Service]
+DynamicUser=true
+ExecStart=/opt/brasspawn-review/server -listen 127.0.0.1:19183
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

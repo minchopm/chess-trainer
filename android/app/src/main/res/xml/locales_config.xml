@@ -110,4 +110,5 @@
     <locale android:name="zh-Hant" />
     <locale android:name="zh-Hant-HK" />
     <locale android:name="zh-Hant-TW" />
+    <locale android:name="zu" />
 </locale-config>

@@ -85,8 +85,8 @@ class EventBatch(val events: List<OnlineEvent>, val next: Long)
  * The online service, call by call — see PROTOCOL.md in the Cloud Rush
  * repository (SharedExtensions/go/transport/chessplay), which this follows.
  */
-class OnlineApi(private val transport: HttpTransport, baseUrl: String, private val device: String) {
-    private val root = baseUrl.trimEnd('/') + "/brasspawn/v1"
+class OnlineApi(private val transport: HttpTransport, baseUrl: String, private val device: String, private val reviewAuthorization: String? = null) {
+    private val root = baseUrl.trimEnd('/') + if (reviewAuthorization == null) "/brasspawn/v1" else "/brasspawn/review-api"
     @Volatile var session: String? = null
 
     suspend fun login(alias: String?, proof: DeviceIdentity.Proof? = null, code: String? = null): Login {
@@ -279,6 +279,7 @@ class OnlineApi(private val transport: HttpTransport, baseUrl: String, private v
         val headers = buildMap {
             put("Accept", "application/json")
             put("X-Device-ID", device)
+            if (!authorized && reviewAuthorization != null) put("Authorization", reviewAuthorization)
             if (authorized) put("Authorization", "Bearer ${session ?: throw OnlineException(401, "session")}")
         }
         val reply = withTimeout(timeoutMs + 2_000L) { transport.send(method, root + path, headers, body?.toString(), timeoutMs) }

@@ -290,7 +290,7 @@ class Billing(private val context: Context) : PurchasesUpdatedListener {
         true
     }
 
-    val hasAccess: Boolean get() = hasLifetime || hasSubscription
+    val hasAccess: Boolean get() = hasLifetime || hasSubscription || com.artesoft.brasspawn.online.ReviewSession.access != null
 
     fun purchase(activity: Activity, offer: PlanOffer) {
         if (isLoading || isPurchasing || isRestoring || offer !in offers || !canPurchase(offer.plan)) return

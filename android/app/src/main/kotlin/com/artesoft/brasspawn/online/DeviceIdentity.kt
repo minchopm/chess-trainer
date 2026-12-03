@@ -20,8 +20,9 @@ import java.security.spec.ECGenParameterSpec
  * signing a fresh timestamp with it — nothing to type, nothing to remember,
  * and nothing about the person is sent.
  */
-class DeviceIdentity(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences("online", Context.MODE_PRIVATE)
+class DeviceIdentity(context: Context, review: Boolean = false) {
+    private val alias = if (review) "brasspawn.review.device" else ALIAS
+    private val preferences = context.applicationContext.getSharedPreferences(if (review) "online_review" else "online", Context.MODE_PRIVATE)
 
     /** A random name for this install, which sessions are bound to. Not an identifier of the device. */
     val device: String = preferences.getString("device", null) ?: run {
@@ -49,22 +50,22 @@ class DeviceIdentity(context: Context) {
 
     /** Forget the key: the next login is a new account. For "delete my account". */
     fun reset() {
-        KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(ALIAS)
+        KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(alias)
     }
 
     private fun keyEntry(): KeyStore.PrivateKeyEntry {
         val store = KeyStore.getInstance(STORE).apply { load(null) }
-        (store.getEntry(ALIAS, null) as? KeyStore.PrivateKeyEntry)?.let { return it }
+        (store.getEntry(alias, null) as? KeyStore.PrivateKeyEntry)?.let { return it }
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, STORE).apply {
             initialize(
-                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN)
+                KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
                     .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                     .setDigests(KeyProperties.DIGEST_SHA256)
                     .build()
             )
             generateKeyPair()
         }
-        return store.getEntry(ALIAS, null) as KeyStore.PrivateKeyEntry
+        return store.getEntry(alias, null) as KeyStore.PrivateKeyEntry
     }
 
     private companion object {

@@ -202,7 +202,7 @@ internal fun SocialDestination(navigator: Navigator) {
     val model = com.artesoft.brasspawn.online.OnlineModel.shared(context)
     val kind = if (navigator.current == Destination.FRIENDS) PeopleKind.FRIENDS else PeopleKind.RANKS
     val profile = com.artesoft.brasspawn.online.PlayGamesAccount
-    if (profile.player == null && (profile.connected(context) || model.alias.isBlank())) {
+    if (com.artesoft.brasspawn.online.ReviewSession.access == null && profile.player == null && (profile.connected(context) || model.alias.isBlank())) {
         Screen(title = if (kind == PeopleKind.FRIENDS) t("online.friends", "Friends") else t("online.rankList", "Rank list"), onBack = navigator::back) { PlayGamesSignIn() }
         return
     }

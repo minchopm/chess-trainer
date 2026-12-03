@@ -76,7 +76,7 @@ fun OnlineScreen(navigator: Navigator, privateGame: Boolean = false) {
     var leaving by remember { mutableStateOf(false) }
 
     val profile = com.artesoft.brasspawn.online.PlayGamesAccount
-    val awaitingAccount = profile.player == null && (profile.connected(context) || model.alias.isBlank())
+    val awaitingAccount = com.artesoft.brasspawn.online.ReviewSession.access == null && profile.player == null && (profile.connected(context) || model.alias.isBlank())
     DisposableEffect(model, awaitingAccount) {
         if (!awaitingAccount) model.appear()
         onDispose { model.disappear() }

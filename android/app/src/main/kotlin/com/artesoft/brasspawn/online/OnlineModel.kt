@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * from the event stream instead of a peer connection. The rating is the
  * service's: it is told here, never computed here.
  */
-class OnlineModel(context: Context, private val player: String? = null) {
+class OnlineModel internal constructor(context: Context, private val player: String? = null, private val review: ReviewSession.Access? = null) {
     sealed interface State {
         /** Nothing asked of the service yet. */
         data object Idle : State
@@ -61,8 +61,8 @@ class OnlineModel(context: Context, private val player: String? = null) {
     }
 
     private val app = context.applicationContext
-    private val identity = DeviceIdentity(app)
-    private val preferences = app.getSharedPreferences(player?.let { "online_pgs_$it" } ?: "online", Context.MODE_PRIVATE)
+    private val identity = DeviceIdentity(app, review != null)
+    private val preferences = app.getSharedPreferences(if (review != null) "online_review" else player?.let { "online_pgs_$it" } ?: "online", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var api: OnlineApi? = null
@@ -117,7 +117,8 @@ class OnlineModel(context: Context, private val player: String? = null) {
     }
 
     private suspend fun login(service: OnlineApi, nickname: String?): Login =
-        if (player != null) service.login(nickname ?: PlayGamesAccount.name, code = PlayGamesAccount.code(player))
+        if (review != null) service.login(nickname, identity.proof())
+        else if (player != null) service.login(nickname ?: PlayGamesAccount.name, code = PlayGamesAccount.code(player))
         else {
             check(!PlayGamesAccount.connected(app))
             service.login(nickname, identity.proof())
@@ -128,9 +129,9 @@ class OnlineModel(context: Context, private val player: String? = null) {
         state = State.Connecting
         scope.launch {
             try {
-                val service = api ?: OnlineApi(
+                val service = api ?: (review?.let { ReviewSession.service(identity, it) } ?: OnlineApi(
                     Transports.forBaseUrl(app, BuildConfig.ONLINE_BASE_URL), BuildConfig.ONLINE_BASE_URL, identity.device,
-                ).also { api = it }
+                )).also { api = it }
                 val login = login(service, nickname ?: alias.ifBlank { null })
                 account = login.account
                 totals = login.totals
@@ -676,13 +677,14 @@ class OnlineModel(context: Context, private val player: String? = null) {
         @Volatile private var instance: OnlineModel? = null
 
         fun shared(context: Context): OnlineModel {
-            val selected = PlayGamesAccount.player
+            val review = ReviewSession.access
+            val selected = if (review == null) PlayGamesAccount.player else null
             val current = instance
-            if (current != null && current.player == selected) return current
+            if (current != null && current.player == selected && current.review === review) return current
             val oldService = current?.api
             current?.scope?.cancel()
             if (oldService?.session != null) CoroutineScope(Dispatchers.Main).launch { runCatching { oldService.gone() } }
-            return OnlineModel(context, selected).also { instance = it }
+            return OnlineModel(context, selected, review).also { instance = it }
         }
     }
 }

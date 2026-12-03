@@ -21,8 +21,8 @@ android {
         applicationId = "com.artesoft.brasspawn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 10
+        versionName = "1.6.0"
 
         ndk {
             // arm64 phones, tablets and the Apple-silicon emulator. Add x86_64 with -Pabis=arm64-v8a,x86_64.

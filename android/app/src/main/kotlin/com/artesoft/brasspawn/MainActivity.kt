@@ -48,6 +48,7 @@ import com.artesoft.brasspawn.ui.training.TacticsScreen
 
 class MainActivity : ComponentActivity() {
     private val navigator = Navigator()
+    private var reviewPrompt by mutableStateOf(false)
     private var storefrontScene by mutableStateOf<StorefrontScene?>(null)
     private var storefrontLocale by mutableStateOf<String?>(null)
     private var storefrontRevision by mutableIntStateOf(0)
@@ -77,7 +78,11 @@ class MainActivity : ComponentActivity() {
                             if (activeScene != null) {
                                 StorefrontSceneScreen(activeScene, navigator)
                             } else {
-                                Root(navigator)
+                                key(com.artesoft.brasspawn.online.ReviewSession.access) { Root(navigator) }
+                                if (reviewPrompt) ReviewAccessDialog({ reviewPrompt = false }) {
+                                    reviewPrompt = false
+                                    navigator.reset(Destination.ONLINE)
+                                }
                             }
                         }
                     }
@@ -121,6 +126,10 @@ class MainActivity : ComponentActivity() {
      */
     private fun handle(intent: Intent?) {
         intent?.data?.takeIf { it.isHierarchical }?.let { link ->
+            if (intent.action == Intent.ACTION_VIEW && link.toString() == "brasspawn://review-access") {
+                reviewPrompt = true
+                return
+            }
             val parts = link.pathSegments
             val story = when {
                 link.scheme == "brasspawn" && link.host == "today" -> parts.singleOrNull()
