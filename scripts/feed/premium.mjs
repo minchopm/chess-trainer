@@ -653,7 +653,10 @@ async function translateBatch({ apiKey, englishArticle, langs }) {
 
 /**
  * Generates an English Premium Article via `gpt-6.1-terra` (`effort: "high"`) and
- * translates it into all 16 indexed SEO languages + remaining `LANGS` + 50+ app locales.
+ * fills every other language without further OpenAI requests: the free localized
+ * template's headline, lede and body (article.mjs), else the English text, with the
+ * English premium sections. Machine translation (8 more requests per article) is off
+ * unless `translate` is set or FEED_TRANSLATE=1.
  */
 export async function generatePremiumStoryWords(
   story,
@@ -662,6 +665,7 @@ export async function generatePremiumStoryWords(
     clocks = null,
     region = process.env.FEED_REGION ?? process.env.AWS_REGION ?? 'eu-central-1',
     includeExtendedAppLocales = !process.env.AWS_LAMBDA_FUNCTION_NAME,
+    translate = process.env.FEED_TRANSLATE === '1',
     log = console.error,
   } = {},
 ) {
@@ -681,12 +685,13 @@ export async function generatePremiumStoryWords(
     ...REMAINING_SITE_LANGS,
     ...(includeExtendedAppLocales ? EXTRA_APP_LANGS : []),
   ];
+  const translatedLangs = translate ? targetLangs : [];
 
   // Chunk into batches of 4 languages with concurrency 8 so translations complete in a single parallel wave.
   const batches = [];
   const BATCH_SIZE = 4;
-  for (let i = 0; i < targetLangs.length; i += BATCH_SIZE) {
-    batches.push(targetLangs.slice(i, i + BATCH_SIZE));
+  for (let i = 0; i < translatedLangs.length; i += BATCH_SIZE) {
+    batches.push(translatedLangs.slice(i, i + BATCH_SIZE));
   }
 
   const words = {};
